@@ -18,7 +18,7 @@ if (process.env.DATABASE_URL) {
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false },
-    max: 3
+    max: 1, allowExitOnIdle: true
   });
 } else {
   try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { /* começa zerado */ }
@@ -29,25 +29,21 @@ async function loadDb() {
   const r = await pool.query('SELECT data FROM app_state WHERE id = 1');
   if (r.rows.length && r.rows[0].data && Array.isArray(r.rows[0].data.families)) db = r.rows[0].data;
 }
-let saveTimer = null;
-let saving = Promise.resolve();
-function save() {
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    const snapshot = JSON.stringify(db);
-    saving = saving.then(async () => {
-      if (pool) {
-        await pool.query(
-          'INSERT INTO app_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
-          [snapshot]
-        );
-      } else {
-        const tmp = DATA_FILE + '.tmp';
-        fs.writeFileSync(tmp, snapshot);
-        fs.renameSync(tmp, DATA_FILE); // escrita atômica
-      }
-    }).catch(e => console.error('Erro ao salvar:', e.message));
-  }, 100);
+// Salva e espera concluir antes de responder: em hospedagem serverless
+// (Vercel) a instância pode congelar logo após a resposta, então nada de
+// salvar "daqui a pouco" com timer.
+async function save() {
+  const snapshot = JSON.stringify(db);
+  if (pool) {
+    await pool.query(
+      'INSERT INTO app_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
+      [snapshot]
+    );
+  } else {
+    const tmp = DATA_FILE + '.tmp';
+    fs.writeFileSync(tmp, snapshot);
+    fs.renameSync(tmp, DATA_FILE); // escrita atômica
+  }
 }
 
 const CATEGORIES = ['Mercado','Moradia','Transporte','Saúde','Lazer','Assinaturas','Contas da casa','Imprevistos','Outros'];
@@ -86,7 +82,19 @@ function authFamily(req) {
 
 const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
 
-const server = http.createServer(async (req, res) => {
+let queue = Promise.resolve();
+function handler(req, res) {
+  // Serializa as requisições desta instância e recarrega o estado do
+  // Postgres a cada chamada de API: outra instância (o celular da outra
+  // pessoa) pode ter gravado depois que esta carregou.
+  queue = queue.then(async () => {
+    const url0 = new URL(req.url, 'http://x');
+    if (pool && url0.pathname.startsWith('/api/')) await loadDb();
+    await handle(req, res);
+  }).catch(e => { console.error(e); try { send(res, 500, { error: 'Erro no servidor.' }); } catch (_) {} });
+  return queue;
+}
+async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname === '/api/register' && req.method === 'POST') {
@@ -100,7 +108,7 @@ const server = http.createServer(async (req, res) => {
       const fam = { id: crypto.randomUUID(), name: String(familyName || 'Minha família').slice(0, 80),
         email: em, salt, hash: hashPassword(password, salt), data: emptyData(), createdAt: Date.now() };
       db.families.push(fam);
-      const token = newToken(); db.sessions[token] = fam.id; save();
+      const token = newToken(); db.sessions[token] = fam.id; await save();
       return send(res, 201, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
     }
     if (url.pathname === '/api/login' && req.method === 'POST') {
@@ -109,7 +117,7 @@ const server = http.createServer(async (req, res) => {
       const fam = db.families.find(f => f.email === em);
       if (!fam || hashPassword(String(password || ''), fam.salt) !== fam.hash)
         return send(res, 401, { error: 'E-mail ou senha incorretos.' });
-      const token = newToken(); db.sessions[token] = fam.id; save();
+      const token = newToken(); db.sessions[token] = fam.id; await save();
       return send(res, 200, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
     }
     if (url.pathname === '/api/data' && req.method === 'GET') {
@@ -122,13 +130,13 @@ const server = http.createServer(async (req, res) => {
       if (!fam) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
       const { data } = await readBody(req);
       if (!data || typeof data !== 'object') return send(res, 400, { error: 'Dados inválidos.' });
-      fam.data = data; save();
+      fam.data = data; await save();
       return send(res, 200, { ok: true });
     }
     if (url.pathname === '/api/logout' && req.method === 'POST') {
       const h = req.headers.authorization || '';
       if (h.startsWith('Bearer ')) delete db.sessions[h.slice(7)];
-      save(); return send(res, 200, { ok: true });
+      await save(); return send(res, 200, { ok: true });
     }
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Não encontrado.' });
 
@@ -143,9 +151,13 @@ const server = http.createServer(async (req, res) => {
   } catch (e) {
     send(res, 500, { error: 'Erro no servidor.' });
   }
-});
-loadDb()
-  .then(() => server.listen(PORT, () => console.log(
-    'App Financeiro da Família rodando na porta ' + PORT +
-    (pool ? ' (dados no Postgres externo)' : ' (dados em arquivo local)'))))
-  .catch(e => { console.error('Falha ao carregar o banco:', e.message); process.exit(1); });
+}
+module.exports = handler;
+if (require.main === module) {
+  const server = http.createServer(handler);
+  loadDb()
+    .then(() => server.listen(PORT, () => console.log(
+      'App Financeiro da Família rodando na porta ' + PORT +
+      (pool ? ' (dados no Postgres externo)' : ' (dados em arquivo local)'))))
+    .catch(e => { console.error('Falha ao carregar o banco:', e.message); process.exit(1); });
+}
