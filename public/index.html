@@ -49,6 +49,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;t
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<div id="syncBar" class="hidden" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#141736f2;border:1px solid #ffffff33;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;z-index:20;box-shadow:0 8px 24px #0009;white-space:nowrap"></div>
 <button id="installBtn" class="hidden" style="position:fixed;right:14px;bottom:84px;width:auto;padding:12px 18px;border-radius:99px;z-index:10;box-shadow:0 8px 24px #0009">📲 Instalar app</button>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
@@ -68,10 +69,52 @@ let family=null,D=null,profileId=localStorage.getItem('ff_profile')||'',tab='ini
 async function api(path,method='GET',body){
   const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||'Erro de conexão');
+  if(!r.ok){const e=new Error(j.error||'Erro de conexão');e.status=r.status;throw e;}
   return j;
 }
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>api('/api/data','PUT',{data:D}).catch(e=>alert(e.message)),400);}
+/* ---- modo offline: cópia no celular + sincronização ao voltar a internet ---- */
+let syncing=false;
+const COLLS=['profiles','incomes','expenses','fixed','cards','future','investments','goals'];
+function cacheLocal(){try{localStorage.setItem('ff_cache',JSON.stringify({family,D}));}catch(e){}}
+function loadCache(){try{const c=JSON.parse(localStorage.getItem('ff_cache')||'null');if(c&&c.D){family=c.family;D=c.D;return true;}}catch(e){}return false;}
+function tombstones(){try{return JSON.parse(localStorage.getItem('ff_deleted')||'[]');}catch(e){return[];}}
+function addTombstone(id){const t=tombstones();if(!t.includes(id)){t.push(id);localStorage.setItem('ff_deleted',JSON.stringify(t));}}
+function syncBar(msg,show=true){const b=document.querySelector('#syncBar');if(!b)return;b.textContent=msg;b.classList.toggle('hidden',!show);}
+function mergeData(server,local){
+  const dead=new Set(tombstones());const out=JSON.parse(JSON.stringify(server||{}));
+  for(const c of COLLS){
+    const map=new Map();
+    for(const it of (server&&server[c])||[])if(it&&it.id&&!dead.has(it.id))map.set(it.id,it);
+    for(const it of (local&&local[c])||[])if(it&&it.id&&!dead.has(it.id))map.set(it.id,it); // local vence no mesmo item
+    out[c]=[...map.values()];
+  }
+  const deadCats=new Set([...dead].filter(x=>String(x).startsWith('cat:')).map(x=>String(x).slice(4)));
+  out.categories=[...new Set([...((server&&server.categories)||[]),...((local&&local.categories)||[])])].filter(c=>!deadCats.has(c));
+  out.settings=(local&&local.settings)||out.settings||{alert1:70,alert2:85,saved:0};
+  return out;
+}
+async function syncNow(rerender){
+  if(!token||!D||syncing)return;
+  if(!navigator.onLine){syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet');return;}
+  syncing=true;syncBar('⏳ Sincronizando…');
+  try{
+    const r=await api('/api/data');family=r.family;
+    const merged=mergeData(r.data,D);
+    await api('/api/data','PUT',{data:merged});
+    D=merged;localStorage.removeItem('ff_dirty');localStorage.removeItem('ff_deleted');cacheLocal();
+    syncBar('✅ Sincronizado');setTimeout(()=>{if(navigator.onLine)syncBar('',false);},2500);
+    if(rerender)render();
+  }catch(e){
+    if(e.status===401){token='';D=null;family=null;localStorage.removeItem('ff_token');localStorage.removeItem('ff_cache');render();}
+    else syncBar('📴 Sem conexão — guardado no celular, sincroniza ao voltar a internet');
+  }finally{syncing=false;}
+}
+function save(){cacheLocal();localStorage.setItem('ff_dirty','1');
+  if(!navigator.onLine)syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet');
+  clearTimeout(saveT);saveT=setTimeout(()=>syncNow(false),400);}
+window.addEventListener('online',()=>syncNow(true));
+window.addEventListener('offline',()=>syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet'));
+setInterval(()=>{if(token&&D&&navigator.onLine&&!document.hidden)syncNow(false);},60000);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monthKey=d=>{const x=new Date(d+'T12:00:00');return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
 const curMonth=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
@@ -110,7 +153,8 @@ function render(){
 function head(title){const p=profile(profileId);
   return `<div class="row"><div><h1>${title}</h1><div class="mut">${esc(family.name)} · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}</div></div>
   <button class="sec sm" onclick="profileId='';localStorage.removeItem('ff_profile');render()">Trocar perfil</button></div>`;}
-function del(coll,id){if(!confirm('Excluir este item?'))return;D[coll]=D[coll].filter(x=>x.id!==id);save();render();}
+function del(coll,id){if(!confirm('Excluir este item?'))return;addTombstone(id);D[coll]=D[coll].filter(x=>x.id!==id);save();render();}
+function delCategory(i){addTombstone('cat:'+D.categories[i]);D.categories.splice(i,1);save();render();}
 const delBtn=(coll,id)=>`<button class="danger sm" onclick="del('${coll}','${id}')">Excluir</button>`;
 
 function authScreen(){
@@ -130,9 +174,9 @@ function authScreen(){
     <p class="mut" style="margin-top:8px">Depois do cadastro vocês criam os perfis (tipo Netflix), um para cada pessoa.</p></div></div>`;
 }
 async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li_email').value,password:$('#li_pw').value});
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);render();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
 async function doRegister(){try{const r=await api('/api/register','POST',{familyName:$('#rg_name').value,email:$('#rg_email').value,password:$('#rg_pw').value});
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);render();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
 function profileScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div class="center" style="margin-top:5vh"><h1>Quem está usando?</h1><p class="mut">${esc(family.name)}</p>
@@ -150,7 +194,7 @@ function addProfile(){const n=$('#np_name').value.trim();if(!n)return alert('Dig
   const p={id:uid(),name:n,color:window._nc||COLORS[D.profiles.length%COLORS.length]};
   D.profiles.push(p);save();pickProfile(p.id);}
 async function logout(){try{await api('/api/logout','POST',{});}catch(e){}
-  token='';D=null;profileId='';localStorage.removeItem('ff_token');localStorage.removeItem('ff_profile');render();}
+  token='';D=null;family=null;profileId='';['ff_token','ff_profile','ff_cache','ff_dirty','ff_deleted'].forEach(k=>localStorage.removeItem(k));render();}
 
 /* Início */
 function inicio(){
@@ -469,7 +513,7 @@ function ajustes(){
     <p class="mut">Para adicionar perfil, toque em "Trocar perfil" no topo.</p></div>
   <div class="card"><h3>🏷️ Categorias</h3>
     ${D.categories.map((c,i)=>`<div class="item"><div>${esc(c)}</div>
-      <button class="danger sm" onclick="D.categories.splice(${i},1);save();render()">Excluir</button></div>`).join('')}
+      <button class="danger sm" onclick="delCategory(${i})">Excluir</button></div>`).join('')}
     <div class="row"><input id="new_cat" placeholder="Nova categoria">
     <button class="sm" onclick="const v=document.querySelector('#new_cat').value.trim();if(v){D.categories.push(v);save();render();}">Adicionar</button></div></div>
   <div class="card"><h3>🚦 Alertas de renda comprometida</h3>
@@ -481,7 +525,7 @@ function ajustes(){
 }
 
 /* início: retoma sessão */
-(async()=>{if(token){try{const r=await api('/api/data');family=r.family;D=r.data;}catch(e){token='';localStorage.removeItem('ff_token');}}render();})();
+(async()=>{if(token){loadCache();render();await syncNow(true);}else render();})();
 </script>
 </body>
 </html>
