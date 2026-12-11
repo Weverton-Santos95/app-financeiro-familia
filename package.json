@@ -1,0 +1,16 @@
+{
+  "description": "Planejamento financeiro familiar compartilhado: gastos, cartões, pontos, investimentos e projeções.",
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "main": "server.js",
+  "name": "app-financeiro-familia",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "version": "1.1.0",
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

@@ -1,0 +1,151 @@
+// App Financeiro da Família — servidor Node.js.
+// Cadastro por família (e-mail+senha com hash scrypt), sessão por token,
+// dados isolados por família. Persistência: Postgres gratuito externo
+// (DATABASE_URL, ex.: Neon) quando definido; senão arquivo JSON (DATA_FILE).
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const PORT = process.env.PORT || 3000;
+const DATA_FILE = process.env.DATA_FILE || path.join(__dirname, 'data.json');
+const PUBLIC = path.join(__dirname, 'public');
+
+let db = { families: [], sessions: {} };
+let pool = null;
+if (process.env.DATABASE_URL) {
+  const { Pool } = require('pg');
+  pool = new Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false },
+    max: 3
+  });
+} else {
+  try { db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')); } catch (e) { /* começa zerado */ }
+}
+async function loadDb() {
+  if (!pool) return;
+  await pool.query('CREATE TABLE IF NOT EXISTS app_state (id INT PRIMARY KEY, data JSONB NOT NULL)');
+  const r = await pool.query('SELECT data FROM app_state WHERE id = 1');
+  if (r.rows.length && r.rows[0].data && Array.isArray(r.rows[0].data.families)) db = r.rows[0].data;
+}
+let saveTimer = null;
+let saving = Promise.resolve();
+function save() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    const snapshot = JSON.stringify(db);
+    saving = saving.then(async () => {
+      if (pool) {
+        await pool.query(
+          'INSERT INTO app_state (id, data) VALUES (1, $1::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data',
+          [snapshot]
+        );
+      } else {
+        const tmp = DATA_FILE + '.tmp';
+        fs.writeFileSync(tmp, snapshot);
+        fs.renameSync(tmp, DATA_FILE); // escrita atômica
+      }
+    }).catch(e => console.error('Erro ao salvar:', e.message));
+  }, 100);
+}
+
+const CATEGORIES = ['Mercado','Moradia','Transporte','Saúde','Lazer','Assinaturas','Contas da casa','Imprevistos','Outros'];
+function emptyData() {
+  return {
+    profiles: [], categories: CATEGORIES.slice(),
+    incomes: [], expenses: [], fixed: [], cards: [],
+    future: [], investments: [], goals: [],
+    settings: { alert1: 70, alert2: 85, saved: 0 }
+  };
+}
+function hashPassword(pw, salt) {
+  return crypto.scryptSync(pw, salt, 64).toString('hex');
+}
+function newToken() { return crypto.randomBytes(32).toString('hex'); }
+
+function send(res, code, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(body);
+}
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > 5e6) { reject(new Error('grande demais')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => { try { resolve(chunks.length ? JSON.parse(Buffer.concat(chunks).toString()) : {}); } catch (e) { reject(e); } });
+    req.on('error', reject);
+  });
+}
+function authFamily(req) {
+  const h = req.headers.authorization || '';
+  const token = h.startsWith('Bearer ') ? h.slice(7) : null;
+  if (!token || !db.sessions[token]) return null;
+  return db.families.find(f => f.id === db.sessions[token]) || null;
+}
+
+const MIME = { '.html':'text/html; charset=utf-8', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png', '.svg':'image/svg+xml', '.ico':'image/x-icon' };
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://x');
+  try {
+    if (url.pathname === '/api/register' && req.method === 'POST') {
+      const { familyName, email, password } = await readBody(req);
+      const em = String(email || '').trim().toLowerCase();
+      if (!em.includes('@') || !password || password.length < 6)
+        return send(res, 400, { error: 'Informe um e-mail válido e senha com pelo menos 6 caracteres.' });
+      if (db.families.some(f => f.email === em))
+        return send(res, 409, { error: 'Já existe uma família cadastrada com esse e-mail.' });
+      const salt = crypto.randomBytes(16).toString('hex');
+      const fam = { id: crypto.randomUUID(), name: String(familyName || 'Minha família').slice(0, 80),
+        email: em, salt, hash: hashPassword(password, salt), data: emptyData(), createdAt: Date.now() };
+      db.families.push(fam);
+      const token = newToken(); db.sessions[token] = fam.id; save();
+      return send(res, 201, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
+    }
+    if (url.pathname === '/api/login' && req.method === 'POST') {
+      const { email, password } = await readBody(req);
+      const em = String(email || '').trim().toLowerCase();
+      const fam = db.families.find(f => f.email === em);
+      if (!fam || hashPassword(String(password || ''), fam.salt) !== fam.hash)
+        return send(res, 401, { error: 'E-mail ou senha incorretos.' });
+      const token = newToken(); db.sessions[token] = fam.id; save();
+      return send(res, 200, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
+    }
+    if (url.pathname === '/api/data' && req.method === 'GET') {
+      const fam = authFamily(req);
+      if (!fam) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
+      return send(res, 200, { family: { name: fam.name, email: fam.email }, data: fam.data });
+    }
+    if (url.pathname === '/api/data' && req.method === 'PUT') {
+      const fam = authFamily(req);
+      if (!fam) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
+      const { data } = await readBody(req);
+      if (!data || typeof data !== 'object') return send(res, 400, { error: 'Dados inválidos.' });
+      fam.data = data; save();
+      return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/logout' && req.method === 'POST') {
+      const h = req.headers.authorization || '';
+      if (h.startsWith('Bearer ')) delete db.sessions[h.slice(7)];
+      save(); return send(res, 200, { ok: true });
+    }
+    if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Não encontrado.' });
+
+    // arquivos estáticos
+    let file = url.pathname === '/' ? '/index.html' : url.pathname;
+    const full = path.normalize(path.join(PUBLIC, file));
+    if (!full.startsWith(PUBLIC) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Não encontrado');
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(full)] || 'application/octet-stream' });
+    fs.createReadStream(full).pipe(res);
+  } catch (e) {
+    send(res, 500, { error: 'Erro no servidor.' });
+  }
+});
+loadDb()
+  .then(() => server.listen(PORT, () => console.log(
+    'App Financeiro da Família rodando na porta ' + PORT +
+    (pool ? ' (dados no Postgres externo)' : ' (dados em arquivo local)'))))
+  .catch(e => { console.error('Falha ao carregar o banco:', e.message); process.exit(1); });
