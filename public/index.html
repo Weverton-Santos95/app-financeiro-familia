@@ -230,9 +230,10 @@ function inicio(){
   </div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
-  return `<div class="item"><div><b>${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
+  return `<div class="item"><div><b>${esc(e.desc)}</b> ${e.paid?'✅':'⏳'} ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
   ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}</div></div>
-  <div class="row" style="flex:none"><b>${BRL(e.amount)}</b>${delBtn('expenses',e.id)}</div></div>`;}
+  <div class="row" style="flex:none"><b>${BRL(e.amount)}</b><button class="sec sm" onclick="togglePaidExpense('${e.id}')">${e.paid?'Desmarcar':'Paguei'}</button>${delBtn('expenses',e.id)}</div></div>`;}
+function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 
 /* Lançar + OCR */
 function lancar(prefill={}){
@@ -327,8 +328,8 @@ function fixas(){
     <div style="height:8px"></div><button onclick="addIncome()">Adicionar renda</button></div>
 
   <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
-    ${D.fixed.map(f=>`<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div>
-      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${delBtn('fixed',f.id)}</div></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
+    ${D.fixed.map(f=>`<div class="item"><div><b>${esc(f.desc)}</b> ${f.paidMonth===mk?'✅ pago':'⏳'}<div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${f.paidMonth===mk?' · pago em '+monthName(mk):''}</div></div>
+      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b><button class="sec sm" onclick="togglePaidFixed('${f.id}')">${f.paidMonth===mk?'Desmarcar':'Paguei'}</button>${delBtn('fixed',f.id)}</div></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
     <label>Descrição</label><input id="f_desc" placeholder="Ex.: Aluguel, luz, internet">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
     <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
@@ -354,6 +355,7 @@ function fixas(){
 }
 function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   D.incomes.push({id:uid(),desc:$('#i_desc').value.trim(),amount:a,profileId:$('#i_profile').value,month:$('#i_month').value||curMonth(),recurring:$('#i_rec').checked});save();render();}
+function togglePaidFixed(id){const f=D.fixed.find(x=>x.id===id);if(f){f.paidMonth=f.paidMonth===curMonth()?'':curMonth();save();render();}}
 function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   D.fixed.push({id:uid(),desc:$('#f_desc').value.trim(),amount:a,day:$('#f_day').value,category:$('#f_cat').value});save();render();}
 function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
