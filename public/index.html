@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Finanças da Família</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f1226">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Finanças">
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
@@ -41,6 +49,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;t
 </head>
 <body>
 <div class="wrap" id="app"></div>
+<button id="installBtn" class="hidden" style="position:fixed;right:14px;bottom:84px;width:auto;padding:12px 18px;border-radius:99px;z-index:10;box-shadow:0 8px 24px #0009">📲 Instalar app</button>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
+let deferredInstall=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;document.querySelector('#installBtn').classList.remove('hidden');});
+document.querySelector('#installBtn').addEventListener('click',async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;document.querySelector('#installBtn').classList.add('hidden');});
+window.addEventListener('appinstalled',()=>document.querySelector('#installBtn').classList.add('hidden'));
+</script>
 <nav id="nav" class="hidden"></nav>
 <script>
 const $=s=>document.querySelector(s);
