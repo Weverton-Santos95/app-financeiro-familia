@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanças da Família</title>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#0f1226;--card:#1b1f3d;--card2:#232850;--txt:#f2f3ff;--mut:#a7abd0;--grn:#22c55e;--yel:#f59e0b;--red:#ef4444}
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{background:linear-gradient(160deg,#0f1226,#1a1040 60%,#0b2a3a);color:var(--txt);min-height:100vh}
+.wrap{max-width:980px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:26px}h2{font-size:19px;margin:18px 0 10px}h3{font-size:15px;margin-bottom:6px}
+.mut{color:var(--mut);font-size:13px}.big{font-size:30px;font-weight:800}
+.card{background:linear-gradient(150deg,var(--card2),var(--card));border:1px solid #ffffff1f;border-radius:18px;padding:16px;margin:10px 0;box-shadow:0 8px 24px #0006}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border-radius:16px;padding:14px;color:#0b0e22;font-weight:700}
+.kpi small{display:block;font-weight:600;opacity:.75}.kpi b{font-size:21px}
+input,select,button{font-size:15px;border-radius:12px;border:1px solid #ffffff33;background:#12142e;color:var(--txt);padding:11px;width:100%}
+button{background:linear-gradient(90deg,#6366f1,#a855f7);border:none;font-weight:700;cursor:pointer}
+button.sec{background:#2a2f5c}button.danger{background:#7f1d1d}button.sm{width:auto;padding:6px 12px;font-size:13px}
+label{font-size:13px;color:var(--mut);display:block;margin:8px 0 4px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.sm{flex:none}
+.bar{height:18px;background:#ffffff22;border-radius:99px;overflow:hidden;margin:8px 0}
+.bar>div{height:100%;border-radius:99px;transition:width .5s}
+.item{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid #ffffff14;align-items:center}
+.item:last-child{border-bottom:none}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#141736f2;backdrop-filter:blur(8px);display:flex;overflow-x:auto;border-top:1px solid #ffffff22;z-index:9}
+nav button{background:none;border-radius:0;padding:10px 6px;font-size:11px;color:var(--mut);min-width:74px}
+nav button.on{color:#fff;border-top:3px solid #a78bfa}
+.prof{width:96px;text-align:center;cursor:pointer;background:none}
+.avatar{width:76px;height:76px;border-radius:22px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;color:#0b0e22}
+.alert{border-radius:14px;padding:12px 14px;font-weight:700;margin:10px 0}
+.a-grn{background:#14532d}.a-yel{background:#713f12}.a-red{background:#7f1d1d}
+.hidden{display:none!important}.center{text-align:center}
+.legend span{margin-right:12px;font-size:12px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;text-align:right;border-bottom:1px solid #ffffff14}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav id="nav" class="hidden"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const BRL=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const uid=()=>Math.random().toString(36).slice(2,10);
+const COLORS=['#38bdf8','#f472b6','#22c55e','#f59e0b','#a78bfa','#fb923c','#34d399','#f87171'];
+let token=localStorage.getItem('ff_token')||'';
+let family=null,D=null,profileId=localStorage.getItem('ff_profile')||'',tab='inicio',saveT=null,pendingItems=[];
+async function api(path,method='GET',body){
+  const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Erro de conexão');
+  return j;
+}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>api('/api/data','PUT',{data:D}).catch(e=>alert(e.message)),400);}
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const monthKey=d=>{const x=new Date(d+'T12:00:00');return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
+const curMonth=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
+function addMonths(mk,n){let[y,m]=mk.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12)+1;return y+'-'+String(m).padStart(2,'0');}
+const monthName=mk=>{const[y,m]=mk.split('-');return['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m-1]+'/'+y.slice(2);};
+const profile=id=>D.profiles.find(p=>p.id===id);
+const card=id=>D.cards.find(c=>c.id===id);
+const today=()=>new Date().toISOString().slice(0,10);
+
+/* cálculos */
+function incomeOf(mk){return D.incomes.filter(i=>i.month===mk||i.recurring).reduce((s,i)=>s+ +i.amount,0);}
+function expensesOf(mk,unexpected){return D.expenses.filter(e=>monthKey(e.date)===mk&&(unexpected===undefined||!!e.unexpected===unexpected)).reduce((s,e)=>s+ +e.amount,0);}
+function fixedTotal(){return D.fixed.reduce((s,f)=>s+ +f.amount,0);}
+function installmentsOf(mk){let t=0;for(const e of D.expenses){const n=+e.installments||1;if(n<=1)continue;
+  for(let k=0;k<n;k++)if(addMonths(monthKey(e.date),k)===mk)t+= +e.amount/n;}return t;}
+function futureOf(mk){return D.future.filter(f=>f.month===mk).reduce((s,f)=>s+ +f.amount,0);}
+function avgExpenses(){let t=0,c=0;for(let k=1;k<=3;k++){const v=expensesOf(addMonths(curMonth(),-k),false);if(v>0){t+=v;c++;}}
+  return c?t/c:expensesOf(curMonth(),false);}
+function cardPoints(c){const spent=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+ +e.amount,0);
+  const gen=c.pointsType==='dollar'?spent/(+c.dollarRate||5.7)*(+c.pointsRate||0):spent*(+c.pointsRate||0);
+  return{spent,gen,total:(+c.pointsBalance||0)+gen};}
+function fv(inv,years){const m=years*12;const r=inv.ratePeriod==='ano'?Math.pow(1+ +inv.rate/100,1/12)-1:+inv.rate/100;
+  let v=+inv.amount||0;for(let i=0;i<m;i++)v=v*(1+r)+(+inv.monthly||0);return v;}
+function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal()-avgExpenses()-installmentsOf(addMonths(curMonth(),1));
+  const sug=Math.max(0,Math.round(sobra*0.5));return{inc,sobra,sug,pct:inc?sug/inc*100:0};}
+
+/* navegação */
+function render(){
+  if(!token||!D)return authScreen();
+  if(!profile(profileId))return profileScreen();
+  $('#nav').classList.remove('hidden');
+  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
+  $('#nav').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
+  ({inicio,lancar,fixas,futuros,imprevistos,pontos,invest,graficos,ajustes}[tab])();
+}
+function head(title){const p=profile(profileId);
+  return `<div class="row"><div><h1>${title}</h1><div class="mut">${esc(family.name)} · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}</div></div>
+  <button class="sec sm" onclick="profileId='';localStorage.removeItem('ff_profile');render()">Trocar perfil</button></div>`;}
+function del(coll,id){if(!confirm('Excluir este item?'))return;D[coll]=D[coll].filter(x=>x.id!==id);save();render();}
+const delBtn=(coll,id)=>`<button class="danger sm" onclick="del('${coll}','${id}')">Excluir</button>`;
+
+function authScreen(){
+  $('#nav').classList.add('hidden');
+  $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto">
+  <div class="center"><div style="font-size:54px">💰</div><h1>Finanças da Família</h1>
+  <p class="mut">Planejamento compartilhado: gastos, cartões, pontos, investimentos e projeções — sincronizado em todos os aparelhos.</p></div>
+  <div class="card"><h3>Entrar</h3>
+    <label>E-mail da família</label><input id="li_email" type="email" autocomplete="email">
+    <label>Senha</label><input id="li_pw" type="password" autocomplete="current-password">
+    <div style="height:10px"></div><button onclick="doLogin()">Entrar</button></div>
+  <div class="card"><h3>Criar conta da família</h3>
+    <label>Nome da família</label><input id="rg_name" placeholder="Ex.: Família Silva">
+    <label>E-mail</label><input id="rg_email" type="email" autocomplete="email">
+    <label>Senha (mín. 6 caracteres)</label><input id="rg_pw" type="password" autocomplete="new-password">
+    <div style="height:10px"></div><button onclick="doRegister()">Cadastrar família</button>
+    <p class="mut" style="margin-top:8px">Depois do cadastro vocês criam os perfis (tipo Netflix), um para cada pessoa.</p></div></div>`;
+}
+async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li_email').value,password:$('#li_pw').value});
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);render();}catch(e){alert(e.message);}}
+async function doRegister(){try{const r=await api('/api/register','POST',{familyName:$('#rg_name').value,email:$('#rg_email').value,password:$('#rg_pw').value});
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);render();}catch(e){alert(e.message);}}
+function profileScreen(){
+  $('#nav').classList.add('hidden');
+  $('#app').innerHTML=`<div class="center" style="margin-top:5vh"><h1>Quem está usando?</h1><p class="mut">${esc(family.name)}</p>
+  <div class="row" style="justify-content:center;margin-top:24px">
+  ${D.profiles.map(p=>`<button class="prof" onclick="pickProfile('${p.id}')"><div class="avatar" style="background:${p.color}">${esc((p.name[0]||'?').toUpperCase())}</div>${esc(p.name)}</button>`).join('')}
+  </div>
+  <div class="card" style="max-width:420px;margin:24px auto;text-align:left"><h3>Novo perfil</h3>
+    <label>Nome</label><input id="np_name" placeholder="Ex.: Maria">
+    <label>Cor</label><div class="row">${COLORS.map(c=>`<button class="sm" style="background:${c};height:36px" onclick="window._nc='${c}'"></button>`).join('')}</div>
+    <div style="height:10px"></div><button onclick="addProfile()">Adicionar perfil</button></div>
+  <button class="sec sm" onclick="logout()">Sair da conta</button></div>`;
+}
+function pickProfile(id){profileId=id;localStorage.setItem('ff_profile',id);render();}
+function addProfile(){const n=$('#np_name').value.trim();if(!n)return alert('Digite o nome.');
+  const p={id:uid(),name:n,color:window._nc||COLORS[D.profiles.length%COLORS.length]};
+  D.profiles.push(p);save();pickProfile(p.id);}
+async function logout(){try{await api('/api/logout','POST',{});}catch(e){}
+  token='';D=null;profileId='';localStorage.removeItem('ff_token');localStorage.removeItem('ff_profile');render();}
+
+/* Início */
+function inicio(){
+  const mk=curMonth(),inc=incomeOf(mk),exp=expensesOf(mk),fix=fixedTotal();
+  const committed=exp+fix,pct=inc?committed/inc*100:0;
+  const a1=+D.settings.alert1||70,a2=+D.settings.alert2||85;
+  const color=pct>=a2?'#ef4444':pct>=a1?'#f59e0b':'#22c55e';
+  const alert=pct>=100?`<div class="alert a-red">🚨 Renda do mês estourada: ${pct.toFixed(0)}% comprometida.</div>`
+    :pct>=a2?`<div class="alert a-red">🔴 Atenção: ${pct.toFixed(0)}% da renda comprometida (limite forte ${a2}%).</div>`
+    :pct>=a1?`<div class="alert a-yel">🟡 Fiquem de olho: ${pct.toFixed(0)}% da renda comprometida (aviso em ${a1}%).</div>`
+    :inc?`<div class="alert a-grn">🟢 Tudo sob controle: ${pct.toFixed(0)}% da renda comprometida.</div>`:'';
+  const sug=suggestion();
+  const pts=D.cards.reduce((s,c)=>s+cardPoints(c).total,0);
+  const invTotal=D.investments.reduce((s,i)=>s+ +i.amount,0);
+  $('#app').innerHTML=head('🏠 Início')+alert+`
+  <div class="card"><div class="mut">Renda comprometida em ${monthName(mk)}</div>
+    <div class="big" style="color:${color}">${pct.toFixed(0)}%</div>
+    <div class="bar"><div style="width:${Math.min(100,pct)}%;background:${color}"></div></div>
+    <div class="mut">${BRL(committed)} de ${BRL(inc)} · sobra ${BRL(inc-committed)}</div></div>
+  <div class="grid">
+    <div class="kpi" style="background:#38bdf8"><small>Renda do mês</small><b>${BRL(inc)}</b></div>
+    <div class="kpi" style="background:#f472b6"><small>Gastos do mês</small><b>${BRL(exp)}</b></div>
+    <div class="kpi" style="background:#fb923c"><small>Contas fixas</small><b>${BRL(fix)}</b></div>
+    <div class="kpi" style="background:#f87171"><small>Imprevistos</small><b>${BRL(expensesOf(mk,true))}</b></div>
+    <div class="kpi" style="background:#a78bfa"><small>Pontos acumulados</small><b>${Math.floor(pts).toLocaleString('pt-BR')}</b></div>
+    <div class="kpi" style="background:#34d399"><small>Guardado + investido</small><b>${BRL((+D.settings.saved||0)+invTotal)}</b></div>
+  </div>
+  <div class="card"><h3>💡 Sugestão de investimento</h3>
+    <p class="mut">Analisando renda, contas fixas, parcelas e média de gastos, a sobra estimada é <b style="color:#fff">${BRL(sug.sobra)}</b>.
+    Sugerimos guardar <b style="color:#34d399">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda), mantendo margem para imprevistos.</p></div>
+  <div class="card"><h3>Últimos gastos</h3>
+    ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto ainda. Toque em Lançar.</p>'}
+  </div>`;
+}
+function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
+  return `<div class="item"><div><b>${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
+  ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}</div></div>
+  <div class="row" style="flex:none"><b>${BRL(e.amount)}</b>${delBtn('expenses',e.id)}</div></div>`;}
+
+/* Lançar + OCR */
+function lancar(prefill={}){
+  $('#app').innerHTML=head('➕ Lançar gasto')+`
+  <div class="card"><h3>📷 Foto da nota ou PDF (nota/fatura)</h3>
+    <p class="mut">O app lê o arquivo no seu aparelho e preenche os dados para você conferir. Nada é salvo sem sua confirmação.</p>
+    <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)">
+    <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
+  <div class="card"><h3>Novo gasto</h3>
+    <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" placeholder="Ex.: Mercado da semana">
+    <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" min="0" value="${prefill.amount||''}"></div>
+    <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
+    <div class="row"><div><label>Categoria</label><select id="e_cat">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <div><label>Cartão (opcional)</label><select id="e_card"><option value="">Sem cartão / débito / pix</option>
+      ${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+    <div><label>Parcelas</label><input id="e_inst" type="number" min="1" max="48" value="1"></div></div>
+    <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label>
+    <div style="height:10px"></div><button onclick="addExpense()">Salvar gasto</button></div>
+  <div class="card"><h3>Gastos recentes</h3>
+    ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto ainda.</p>'}</div>`;
+}
+function addExpense(){
+  const desc=$('#e_desc').value.trim(),amount=parseFloat($('#e_amount').value);
+  if(!desc||!(amount>0))return alert('Preencha descrição e valor.');
+  D.expenses.push({id:uid(),desc,amount,date:$('#e_date').value||today(),category:$('#e_cat').value,
+    cardId:$('#e_card').value||null,installments:Math.max(1,+$('#e_inst').value||1),
+    unexpected:$('#e_unexp').checked,profileId});
+  save();tab='inicio';render();
+}
+function parseMoney(s){return parseFloat(s.replace(/\./g,'').replace(',','.'));}
+function extractItems(text){
+  const items=[];const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean);
+  const dateM=text.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+  const date=dateM?`${dateM[3]}-${dateM[2]}-${dateM[1]}`:today();
+  for(const line of lines){
+    const m=line.match(/(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})\s*$/);
+    if(m){const desc=line.replace(m[0],'').replace(/[-–·]+$/,'').trim();
+      if(desc.length>=3)items.push({desc:desc.slice(0,60),amount:parseMoney(m[1]),date});}
+  }
+  if(!items.length){const all=[...text.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g)];
+    if(all.length)items.push({desc:(lines[0]||'Compra').slice(0,60),amount:Math.max(...all.map(m=>parseMoney(m[1]))),date});}
+  return items;
+}
+async function readFile(input){
+  const f=input.files[0];if(!f)return;
+  const st=$('#ocr_status');st.textContent='⏳ Lendo arquivo...';
+  try{
+    let text='';
+    if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
+      pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
+        text+=tc.items.map(it=>it.str).join('\n')+'\n';}
+    }else{
+      const r=await Tesseract.recognize(f,'por');
+      text=r.data.text;
+    }
+    pendingItems=extractItems(text);
+    if(!pendingItems.length){st.textContent='Não consegui identificar valores. Preencha manualmente abaixo.';return;}
+    st.textContent=`Encontrei ${pendingItems.length} item(ns). Confira e confirme:`;
+    $('#ocr_items').innerHTML=pendingItems.map((it,i)=>`
+      <div class="item"><div style="flex:1"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
+      <div style="width:120px"><input id="pi_amt_${i}" type="number" step="0.01" value="${it.amount.toFixed(2)}"></div>
+      <input type="hidden" id="pi_date_${i}" value="${it.date}"></div>`).join('')
+      +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
+        <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão</option>${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div></div>
+        <div style="height:10px"></div><button onclick="confirmItems()">Confirmar e salvar ${pendingItems.length} item(ns)</button>`;
+  }catch(e){st.textContent='Erro ao ler: '+e.message+'. Preencha manualmente.';}
+}
+function confirmItems(){
+  pendingItems.forEach((it,i)=>{
+    const desc=$('#pi_desc_'+i).value.trim(),amount=parseFloat($('#pi_amt_'+i).value);
+    if(desc&&amount>0)D.expenses.push({id:uid(),desc,amount,date:$('#pi_date_'+i).value,
+      category:$('#pi_cat').value,cardId:$('#pi_card').value||null,installments:1,unexpected:false,profileId});
+  });
+  pendingItems=[];save();tab='inicio';render();
+}
+
+/* Fixas e cartões */
+function fixas(){
+  const mk=curMonth();
+  $('#app').innerHTML=head('🧾 Fixas e cartões')+`
+  <div class="card"><h3>💵 Renda familiar (editável)</h3>
+    ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><div><b>${esc(i.desc)}</b>
+      <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div></div>
+      <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${delBtn('incomes',i.id)}</div></div>`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
+    <label>Descrição</label><input id="i_desc" placeholder="Ex.: Salário + benefícios">
+    <div class="row"><div><label>Valor (R$)</label><input id="i_amount" type="number" step="0.01"></div>
+    <div><label>De quem</label><select id="i_profile">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div><label>Mês</label><input id="i_month" type="month" value="${mk}"></div></div>
+    <label><input type="checkbox" id="i_rec" checked style="width:auto"> Repete todo mês</label>
+    <div style="height:8px"></div><button onclick="addIncome()">Adicionar renda</button></div>
+
+  <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
+    ${D.fixed.map(f=>`<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div>
+      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${delBtn('fixed',f.id)}</div></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
+    <label>Descrição</label><input id="f_desc" placeholder="Ex.: Aluguel, luz, internet">
+    <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
+    <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
+    <div><label>Categoria</label><select id="f_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div></div>
+    <div style="height:8px"></div><button onclick="addFixed()">Adicionar conta fixa</button></div>
+
+  <div class="card"><h3>💳 Cartões de crédito</h3>
+    ${D.cards.map(c=>{const p=profile(c.ownerId),pts=cardPoints(c);
+      const fatura=D.expenses.filter(e=>e.cardId===c.id&&monthKey(e.date)===mk).reduce((s,e)=>s+ +e.amount/(+e.installments||1),0);
+      return `<div class="item"><div><b>${esc(c.name)}</b><div class="mut">${p?esc(p.name):''} · limite ${BRL(c.limit)} · fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}<br>
+      Fatura estimada do mês: ${BRL(fatura)} · Pontos: ${Math.floor(pts.total).toLocaleString('pt-BR')}</div></div>${delBtn('cards',c.id)}</div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
+    <label>Nome do cartão</label><input id="c_name" placeholder="Ex.: Nubank, C6 Black">
+    <div class="row"><div><label>Dono</label><select id="c_owner">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div><label>Limite (R$)</label><input id="c_limit" type="number" step="0.01"></div>
+    <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
+    <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
+    <div class="row"><div><label>Regra de pontos</label><select id="c_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
+    <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1" placeholder="Ex.: 2.2"></div>
+    <div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
+    <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div>
+    <div style="height:8px"></div><button onclick="addCard()">Cadastrar cartão</button>
+    <p class="mut" style="margin-top:6px">Compra no cartão conta no mês da compra; a fatura entra só na projeção de caixa — sem contar duas vezes.</p></div>`;
+}
+function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  D.incomes.push({id:uid(),desc:$('#i_desc').value.trim(),amount:a,profileId:$('#i_profile').value,month:$('#i_month').value||curMonth(),recurring:$('#i_rec').checked});save();render();}
+function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  D.fixed.push({id:uid(),desc:$('#f_desc').value.trim(),amount:a,day:$('#f_day').value,category:$('#f_cat').value});save();render();}
+function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
+  D.cards.push({id:uid(),name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:parseFloat($('#c_limit').value)||0,
+    closing:$('#c_closing').value,due:$('#c_due').value,pointsType:$('#c_ptype').value,
+    pointsRate:parseFloat($('#c_prate').value)||0,dollarRate:parseFloat($('#c_dollar').value)||5.7,
+    pointsBalance:parseFloat($('#c_pbal').value)||0});save();render();}
+
+/* Futuros */
+function futuros(){
+  const rows=[];for(let k=0;k<12;k++){const mk=addMonths(curMonth(),k);
+    const inc=incomeOf(mk),proj=fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses();
+    rows.push({mk,inc,proj,ok:proj<=inc});}
+  $('#app').innerHTML=head('🔮 Gastos futuros')+`
+  <div class="card"><h3>Planejar um gasto futuro</h3>
+    <label>O que vocês querem fazer/comprar</label><input id="fu_desc" placeholder="Ex.: Trocar a geladeira, viagem">
+    <div class="row"><div><label>Valor (R$)</label><input id="fu_amount" type="number" step="0.01"></div>
+    <div><label>Mês</label><input id="fu_month" type="month" value="${addMonths(curMonth(),1)}"></div></div>
+    <div style="height:8px"></div><button onclick="addFuture()">Adicionar ao planejamento</button></div>
+  <div class="card"><h3>Planejados</h3>
+    ${D.future.slice().sort((a,b)=>a.month.localeCompare(b.month)).map(f=>{
+      const inc=incomeOf(f.month),proj=fixedTotal()+installmentsOf(f.month)+futureOf(f.month)+avgExpenses();
+      return `<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${monthName(f.month)} · ${proj<=inc?'✅ cabe no orçamento':'❌ estoura o orçamento'} (projeção ${BRL(proj)} de ${BRL(inc)})</div></div>
+      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${delBtn('future',f.id)}</div></div>`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
+  <div class="card"><h3>Projeção dos próximos 12 meses</h3>
+    <table><tr><th>Mês</th><th>Renda</th><th>Projeção</th><th>Sobra</th></tr>
+    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.inc)}</td><td style="color:${r.ok?'#34d399':'#f87171'}">${BRL(r.proj)}</td><td>${BRL(r.inc-r.proj)}</td></tr>`).join('')}</table>
+    <p class="mut">Projeção = contas fixas + parcelas de cartão + gastos futuros planejados + média de gastos.</p></div>`;
+}
+function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  D.future.push({id:uid(),desc:$('#fu_desc').value.trim(),amount:a,month:$('#fu_month').value||curMonth()});save();render();}
+
+/* Imprevistos */
+function imprevistos(){
+  const mk=curMonth();const reserveTarget=avgExpenses()*3+(fixedTotal()*3);
+  const have=(+D.settings.saved||0)+D.investments.reduce((s,i)=>s+ +i.amount,0);
+  const pct=reserveTarget?Math.min(100,have/reserveTarget*100):0;
+  $('#app').innerHTML=head('⚠️ Imprevistos')+`
+  <div class="card"><h3>Reserva de emergência</h3>
+    <p class="mut">Sugerimos mirar 3 meses de gastos+fixas: <b style="color:#fff">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p>
+    <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#22c55e)"></div></div>
+    <div class="mut">${pct.toFixed(0)}% da reserva · faltam ${BRL(Math.max(0,reserveTarget-have))}</div>
+    <label>Valor guardado (editável, R$)</label>
+    <div class="row"><input id="saved_val" type="number" step="0.01" value="${D.settings.saved||0}">
+    <button class="sm" onclick="D.settings.saved=parseFloat(document.querySelector('#saved_val').value)||0;save();render()">Salvar</button></div></div>
+  <div class="card"><h3>Imprevistos de ${monthName(mk)} — ${BRL(expensesOf(mk,true))}</h3>
+    ${D.expenses.filter(e=>e.unexpected).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum imprevisto registrado. Ao lançar um gasto, marque "É imprevisto".</p>'}</div>`;
+}
+
+/* Pontos */
+function pontos(){
+  $('#app').innerHTML=head('✈️ Pontos e metas')+`
+  ${D.cards.map(c=>{const p=cardPoints(c);return `<div class="card"><h3>💳 ${esc(c.name)}</h3>
+    <div class="big" style="color:#a78bfa">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
+    <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
+    (${c.pointsRate} pts por ${c.pointsType==='dollar'?'dólar':'real'}${c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):''})</div></div>`;}).join('')||'<div class="card"><p class="mut">Cadastre um cartão em "Fixas e cartões" com a regra de pontos.</p></div>'}
+  <div class="card"><h3>🎯 Metas (viagem, brinde...)</h3>
+    ${D.goals.map(g=>{const c=card(g.cardId);const have=c?cardPoints(c).total:0;
+      const pct=Math.min(100,have/g.points*100);
+      const monthlyGen=c?cardPoints(c).gen/Math.max(1,new Set(D.expenses.filter(e=>e.cardId===c.id).map(e=>monthKey(e.date))).size):0;
+      const months=monthlyGen>0?Math.ceil((g.points-have)/monthlyGen):null;
+      return `<div class="item"><div style="flex:1"><b>${esc(g.name)}</b>
+        <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#38bdf8,#a78bfa)"></div></div>
+        <div class="mut">${Math.floor(have).toLocaleString('pt-BR')} de ${(+g.points).toLocaleString('pt-BR')} pts (${pct.toFixed(0)}%)
+        ${have>=g.points?'· 🎉 meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
+        ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${delBtn('goals',g.id)}</div>`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
+    <label>Nome da meta</label><input id="g_name" placeholder="Ex.: Viagem para o Nordeste, air fryer">
+    <div class="row"><div><label>Pontos necessários</label><input id="g_points" type="number" min="1"></div>
+    <div><label>Cartão</label><select id="g_card">${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
+    <div><label>Prazo (opcional)</label><input id="g_deadline" type="date"></div></div>
+    <div style="height:8px"></div><button onclick="addGoal()">Criar meta</button></div>`;
+}
+function addGoal(){const pts=parseFloat($('#g_points').value);if(!$('#g_name').value.trim()||!(pts>0))return alert('Preencha nome e pontos.');
+  if(!D.cards.length)return alert('Cadastre um cartão primeiro.');
+  D.goals.push({id:uid(),name:$('#g_name').value.trim(),points:pts,cardId:$('#g_card').value,deadline:$('#g_deadline').value});save();render();}
+
+/* Investimentos */
+function invest(){
+  const sug=suggestion();
+  const years=[1,2,5,10];
+  $('#app').innerHTML=head('📈 Investimentos')+`
+  <div class="card"><h3>💡 Quanto guardar?</h3>
+    <p class="mut">Sobra estimada analisando renda e gastos: <b style="color:#fff">${BRL(sug.sobra)}/mês</b>.
+    Sugestão: investir <b style="color:#34d399">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda familiar de ${BRL(sug.inc)}).</p></div>
+  ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
+    <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
+    ${delBtn('investments',inv.id)}</div>
+    <div class="big" style="color:#34d399">${BRL(inv.amount)}</div>
+    <table><tr><th>Se continuar assim</th>${years.map(y=>`<th>${y} ano${y>1?'s':''}</th>`).join('')}</tr>
+    <tr><td>Valor projetado</td>${years.map(y=>`<td><b>${BRL(fv(inv,y))}</b></td>`).join('')}</tr></table></div>`).join('')}
+  ${D.investments.length>1?`<div class="card"><h3>Total de todos os investimentos</h3>
+    <table><tr><th></th>${years.map(y=>`<th>${y} ano${y>1?'s':''}</th>`).join('')}</tr>
+    <tr><td>Projeção total</td>${years.map(y=>`<td><b>${BRL(D.investments.reduce((s,i)=>s+fv(i,y),0))}</b></td>`).join('')}</tr></table></div>`:''}
+  <div class="card"><h3>Cadastrar investimento</h3>
+    <div class="row"><div><label>Nome</label><input id="inv_name" placeholder="Ex.: Tesouro Selic, CDB, caixinha"></div>
+    <div><label>Onde investiu</label><input id="inv_where" placeholder="Ex.: Banco X, corretora Y"></div></div>
+    <div class="row"><div><label>Valor atual (R$, editável)</label><input id="inv_amount" type="number" step="0.01"></div>
+    <div><label>Aporte mensal (R$)</label><input id="inv_monthly" type="number" step="0.01"></div>
+    <div><label>Taxa de juros (%)</label><input id="inv_rate" type="number" step="0.01" placeholder="Ex.: 1"></div>
+    <div><label>Período da taxa</label><select id="inv_period"><option value="mes">ao mês</option><option value="ano">ao ano</option></select></div></div>
+    <div style="height:8px"></div><button onclick="addInvestment()">Cadastrar investimento</button>
+    <p class="mut" style="margin-top:6px">A projeção usa juros compostos com a taxa de cada investimento — cadastre a taxa real do produto.</p></div>`;
+}
+function addInvestment(){if(!$('#inv_name').value.trim())return alert('Digite o nome do investimento.');
+  D.investments.push({id:uid(),name:$('#inv_name').value.trim(),where:$('#inv_where').value.trim(),
+    amount:parseFloat($('#inv_amount').value)||0,monthly:parseFloat($('#inv_monthly').value)||0,
+    rate:parseFloat($('#inv_rate').value)||0,ratePeriod:$('#inv_period').value});save();render();}
+
+/* Gráficos */
+function graficos(){
+  const months=[];for(let k=-5;k<=6;k++)months.push(addMonths(curMonth(),k));
+  const data=months.map(mk=>({mk,inc:incomeOf(mk),
+    val:mk<=curMonth()?expensesOf(mk)+fixedTotal():fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses(),
+    future:mk>curMonth()}));
+  const max=Math.max(1,...data.map(d=>Math.max(d.inc,d.val)));
+  const W=720,H=260,bw=W/months.length;
+  let bars='',labels='';
+  data.forEach((d,i)=>{const x=i*bw;
+    const h1=d.val/max*(H-40),h2=d.inc/max*(H-40);
+    bars+=`<rect x="${x+6}" y="${H-24-h2}" width="${bw/2-8}" height="${h2}" rx="4" fill="#38bdf8" opacity=".55"/>`;
+    bars+=`<rect x="${x+bw/2}" y="${H-24-h1}" width="${bw/2-8}" height="${h1}" rx="4" fill="${d.future?'#a78bfa':(d.val>d.inc?'#ef4444':'#22c55e')}"/>`;
+    labels+=`<text x="${x+bw/2}" y="${H-6}" fill="#a7abd0" font-size="11" text-anchor="middle">${monthName(d.mk)}</text>`;});
+  const pts=data.map((d,i)=>`${i*bw+bw/2},${H-24-d.val/max*(H-40)}`).join(' ');
+  // pizza por categoria (mês atual)
+  const mk=curMonth();const byCat={};
+  D.expenses.filter(e=>monthKey(e.date)===mk).forEach(e=>byCat[e.category]=(byCat[e.category]||0)+ +e.amount);
+  const tot=Object.values(byCat).reduce((s,v)=>s+v,0);
+  let ang=-Math.PI/2,slices='',legend='';
+  Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([cat,v],i)=>{
+    const a2=ang+v/tot*Math.PI*2;const c=COLORS[i%COLORS.length];
+    const x1=110+95*Math.cos(ang),y1=110+95*Math.sin(ang),x2=110+95*Math.cos(a2),y2=110+95*Math.sin(a2);
+    slices+=tot===v?`<circle cx="110" cy="110" r="95" fill="${c}"/>`
+      :`<path d="M110,110 L${x1},${y1} A95,95 0 ${v/tot>.5?1:0} 1 ${x2},${y2} Z" fill="${c}"/>`;
+    legend+=`<span><span class="dot" style="background:${c}"></span>${esc(cat)} ${BRL(v)} (${(v/tot*100).toFixed(0)}%)</span>`;
+    ang=a2;});
+  $('#app').innerHTML=head('📊 Comparativo e projeção')+`
+  <div class="card"><h3>Mês a mês: renda x gastos (passado) e projeção (futuro)</h3>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}<polyline points="${pts}" fill="none" stroke="#f59e0b" stroke-width="2.5"/>${labels}</svg>
+    <div class="legend"><span><span class="dot" style="background:#38bdf8"></span>Renda</span>
+    <span><span class="dot" style="background:#22c55e"></span>Gastos</span>
+    <span><span class="dot" style="background:#a78bfa"></span>Projeção futura</span>
+    <span><span class="dot" style="background:#f59e0b"></span>Linha de tendência</span></div></div>
+  <div class="card"><h3>Gastos por categoria em ${monthName(mk)}</h3>
+    ${tot?`<div class="row"><svg viewBox="0 0 220 220" style="width:220px;flex:none">${slices}</svg>
+    <div class="legend" style="line-height:2">${legend}</div></div>`:'<p class="mut">Sem gastos neste mês ainda.</p>'}</div>
+  <div class="card"><h3>Resumo</h3><table><tr><th>Mês</th><th>Renda</th><th>Gastos/Projeção</th><th>Sobra</th></tr>
+    ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' 🔮':''}</td><td>${BRL(d.inc)}</td>
+    <td style="color:${d.val>d.inc?'#f87171':'#34d399'}">${BRL(d.val)}</td><td>${BRL(d.inc-d.val)}</td></tr>`).join('')}</table></div>`;
+}
+
+/* Ajustes */
+function ajustes(){
+  $('#app').innerHTML=head('⚙️ Ajustes')+`
+  <div class="card"><h3>👨‍👩‍👧 Perfis da família</h3>
+    ${D.profiles.map(p=>`<div class="item"><div><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b></div>
+      ${D.profiles.length>1?`<button class="danger sm" onclick="del('profiles','${p.id}')">Excluir</button>`:''}</div>`).join('')}
+    <p class="mut">Para adicionar perfil, toque em "Trocar perfil" no topo.</p></div>
+  <div class="card"><h3>🏷️ Categorias</h3>
+    ${D.categories.map((c,i)=>`<div class="item"><div>${esc(c)}</div>
+      <button class="danger sm" onclick="D.categories.splice(${i},1);save();render()">Excluir</button></div>`).join('')}
+    <div class="row"><input id="new_cat" placeholder="Nova categoria">
+    <button class="sm" onclick="const v=document.querySelector('#new_cat').value.trim();if(v){D.categories.push(v);save();render();}">Adicionar</button></div></div>
+  <div class="card"><h3>🚦 Alertas de renda comprometida</h3>
+    <div class="row"><div><label>Aviso leve (%)</label><input id="al1" type="number" value="${D.settings.alert1}"></div>
+    <div><label>Aviso forte (%)</label><input id="al2" type="number" value="${D.settings.alert2}"></div></div>
+    <div style="height:8px"></div><button onclick="D.settings.alert1=+document.querySelector('#al1').value||70;D.settings.alert2=+document.querySelector('#al2').value||85;save();render()">Salvar alertas</button></div>
+  <div class="card"><h3>Conta</h3><p class="mut">${esc(family.name)} · ${esc(family.email)}</p>
+    <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button></div>`;
+}
+
+/* início: retoma sessão */
+(async()=>{if(token){try{const r=await api('/api/data');family=r.family;D=r.data;}catch(e){token='';localStorage.removeItem('ff_token');}}render();})();
+</script>
+</body>
+</html>
