@@ -253,9 +253,9 @@ function authScreen(){
     <p class="mut" style="margin-top:8px">Depois do cadastro vocês criam os perfis (tipo Netflix), um para cada pessoa.</p></div></div>`;
 }
 async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li_email').value,password:$('#li_pw').value});
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
 async function doRegister(){try{const r=await api('/api/register','POST',{familyName:$('#rg_name').value,email:$('#rg_email').value,password:$('#rg_pw').value});
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
 function profileScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div class="center" style="margin-top:5vh"><h1>Quem está usando?</h1><p class="mut">${esc(family.name)}</p>
@@ -675,11 +675,12 @@ function invest(){
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
     <div class="big" style="color:var(--grn)">${BRL(inv.amount)}</div>
-    <table><tr><th>Se continuar assim</th>${years.map(y=>`<th>${y} ano${y>1?'s':''}</th>`).join('')}</tr>
-    <tr><td>Valor projetado</td>${years.map(y=>`<td><b>${BRL(fv(inv,y))}</b></td>`).join('')}</tr></table></div>`).join('')}
+    <div style="height:8px"></div>
+    <button onclick="projId=projId==='${inv.id}'?'':'${inv.id}';render()">${projId===inv.id?'Fechar projeção':'📈 Ver projeção'}</button>
+    ${projId===inv.id?projPanel(inv):''}</div>`).join('')}
   ${D.investments.length>1?`<div class="card"><h3>Total de todos os investimentos</h3>
-    <table><tr><th></th>${years.map(y=>`<th>${y} ano${y>1?'s':''}</th>`).join('')}</tr>
-    <tr><td>Projeção total</td>${years.map(y=>`<td><b>${BRL(D.investments.reduce((s,i)=>s+fv(i,y),0))}</b></td>`).join('')}</tr></table></div>`:''}
+    <div class="big" style="color:var(--grn)">${BRL(D.investments.reduce((s,i)=>s+ +i.amount,0))}</div>
+    <p class="mut">Toque em “Ver projeção” em cada investimento pra ver o gráfico dele.</p></div>`:''}
   <div class="card"><h3>Cadastrar investimento</h3>
     <div class="row"><div><label>Nome</label><input id="inv_name" placeholder="Ex.: Tesouro Selic, CDB, caixinha"></div>
     <div><label>Onde investiu</label><input id="inv_where" placeholder="Ex.: Banco X, corretora Y"></div></div>
@@ -689,6 +690,40 @@ function invest(){
     <div><label>Período da taxa</label><select id="inv_period"><option value="mes">ao mês</option><option value="ano">ao ano</option></select></div></div>
     <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Cadastrar investimento</button>
     <p class="mut" style="margin-top:6px">A projeção usa juros compostos com a taxa de cada investimento — cadastre a taxa real do produto.</p></div>`;
+}
+let projId='',projMonths=60,projAportes=true;
+function projSeries(inv,months,aportes){
+  const r=inv.ratePeriod==='ano'?Math.pow(1+ +inv.rate/100,1/12)-1:+inv.rate/100;
+  let v=+inv.amount||0;const out=[v];
+  for(let i=0;i<months;i++){v=v*(1+r)+(aportes?+inv.monthly||0:0);out.push(v);}
+  return out;
+}
+function projPanel(inv){
+  const months=projMonths,ser=projSeries(inv,months,projAportes);
+  const invested=(+inv.amount||0)+(projAportes?(+inv.monthly||0)*months:0);
+  const final=ser[ser.length-1],juros=final-invested;
+  const W=520,H=200,max=Math.max(...ser)*1.05||1;
+  const pts=ser.map((v,i)=>`${(i/months*W).toFixed(1)},${(H-v/max*H).toFixed(1)}`).join(' ');
+  const anos=(months/12).toFixed(months%12?1:0);
+  const opts=[[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[60,'5 anos'],[120,'10 anos'],[240,'20 anos'],[360,'30 anos']];
+  return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+    <div class="row">${opts.map(([m,l])=>`<button class="sm ${months===m?'':'sec'}" onclick="projMonths=${m};render()">${l}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><div><label>Ou quantos meses?</label>
+      <input type="number" min="1" max="600" value="${months}" onchange="projMonths=Math.max(1,Math.min(600,+this.value||60));render()"></div>
+    <div><label>Aportes mensais de ${BRL(inv.monthly)}</label>
+      <button class="sm ${projAportes?'':'sec'}" onclick="projAportes=true;render()">Com aportes</button>
+      <button class="sm ${projAportes?'sec':''}" onclick="projAportes=false;render()">Sem aportes</button></div></div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px;background:#f8fafc;border-radius:14px">
+      <polyline points="${pts}" fill="none" stroke="#0a9d58" stroke-width="3"/>
+      <circle cx="${W}" cy="${(H-final/max*H).toFixed(1)}" r="5" fill="#0a9d58"/></svg>
+    <div class="row mut"><span>hoje</span><span style="text-align:right">em ${anos} ano(s)</span></div>
+    <div class="grid" style="margin-top:8px">
+      <div class="kpi" style="border-left-color:#22c55e"><small>Valor final</small><b class="hv">${BRL(final)}</b></div>
+      <div class="kpi" style="border-left-color:#38bdf8"><small>Total investido</small><b class="hv">${BRL(invested)}</b></div>
+      <div class="kpi" style="border-left-color:#a78bfa"><small>Juros ganhos</small><b class="hv">${BRL(juros)}</b></div>
+      <div class="kpi" style="border-left-color:#f59e0b"><small>Taxa usada</small><b>${inv.rate}%/${inv.ratePeriod}</b></div>
+    </div>
+    <p class="mut" style="margin-top:6px">${projAportes?`Investindo ${BRL(inv.monthly)} todo mês por ${months} meses.`:`Sem novos aportes: só o valor atual rendendo por ${months} meses.`}</p></div>`;
 }
 function addInvestment(){if(!$('#inv_name').value.trim())return alert('Digite o nome do investimento.');
   const data={name:$('#inv_name').value.trim(),where:$('#inv_where').value.trim(),
@@ -823,7 +858,7 @@ async function unlockBio(){
       challenge:crypto.getRandomValues(new Uint8Array(32)),
       allowCredentials:id?[{type:'public-key',id:unb64(id)}]:[],
       userVerification:'required',timeout:60000}});
-    locked=false;render();
+    locked=false;try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}render();
   }catch(e){alert('Digital não reconhecida. Tente de novo ou entre com a senha.');}
 }
 
@@ -831,11 +866,13 @@ async function unlockBio(){
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}
-  if(token&&D&&localStorage.getItem('ff_bio')&&!locked&&hiddenAt&&Date.now()-hiddenAt>5000){locked=true;lockScreen();}
+  if(token&&D&&localStorage.getItem('ff_bio')&&!locked&&hiddenAt&&Date.now()-hiddenAt>15000){locked=true;try{sessionStorage.removeItem('ff_unlocked');}catch(e){}lockScreen();}
 });
 
 /* início: retoma sessão */
-(async()=>{if(token){loadCache();if(localStorage.getItem('ff_bio')){locked=true;lockScreen();}else render();await syncNow(true);if(locked)lockScreen();}else render();})();
+(async()=>{if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1';}catch(e){}
+  if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
+  await syncNow(true);if(locked)lockScreen();}else render();})();
 </script>
 </body>
 </html>
