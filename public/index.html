@@ -320,6 +320,15 @@ function pickProfile(id){profileId=id;localStorage.setItem('ff_profile',id);rend
 function addProfile(){const n=$('#np_name').value.trim();if(!n)return alert('Digite o nome.');
   const p={id:uid(),name:n,color:window._nc||COLORS[D.profiles.length%COLORS.length]};
   D.profiles.push(p);save();pickProfile(p.id);}
+async function deleteAccount(){
+  const pw=$('#del_pw').value;if(!pw){alert('Digite a senha da família para confirmar.');return;}
+  if(!confirm('Tem certeza? A conta e todos os dados serão apagados para sempre, em todos os celulares da família.'))return;
+  try{await api('/api/delete-account','POST',{email:family.email,password:pw});}
+  catch(e){alert(e.message);return;}
+  try{localStorage.clear();sessionStorage.clear();}catch(e){}
+  token=null;D=null;family=null;profile=null;authScreen();
+  alert('Conta e dados excluídos. Obrigado por usar o Finanças da Família.');
+}
 async function logout(){try{await api('/api/logout','POST',{});}catch(e){}
   token='';D=null;family=null;profileId='';['ff_token','ff_profile','ff_cache','ff_dirty','ff_deleted'].forEach(k=>localStorage.removeItem(k));render();}
 
@@ -916,7 +925,12 @@ function ajustes(){
     <div style="height:8px"></div><button onclick="D.settings.lang=document.querySelector('#set_lang').value;D.settings.currency=document.querySelector('#set_cur').value;save();render()">Salvar</button>
     <p class="mut" style="margin-top:6px">A moeda muda o símbolo e o formato dos valores em todo o app. Os valores cadastrados continuam os mesmos — é só a exibição.</p></div>
   <div class="card"><h3>Conta</h3><p class="mut">${esc(family.name)} · ${esc(family.email)}</p>
-    <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button></div>`;
+    <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button>
+    <div style="height:8px"></div><button class="ghost" onclick="window.open('/privacidade.html','_blank')">🔒 Política de Privacidade</button></div>
+  <div class="card"><h3>🗑️ Excluir conta e dados</h3>
+    <p class="mut">Apaga a conta da família e todos os dados (rendas, gastos, cartões, investimentos e perfis) de forma definitiva, em todos os celulares. Não tem como desfazer.</p>
+    <label>Senha da família para confirmar</label><input id="del_pw" type="password" autocomplete="current-password">
+    <div style="height:8px"></div><button class="danger" onclick="deleteAccount()">Excluir minha conta e todos os dados</button></div>`;
 }
 
 /* edição: preenche o formulário da tela certa com os dados do item */

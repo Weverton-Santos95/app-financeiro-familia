@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excluir conta e dados — Finanças da Família</title>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px 18px;line-height:1.55;color:#222}h1{color:#820ad1}input{width:100%;padding:12px;border:1px solid #ccc;border-radius:10px;margin:4px 0 14px;font-size:16px;box-sizing:border-box}button{background:#c62828;color:#fff;border:0;padding:14px 20px;border-radius:12px;font-size:16px;font-weight:700;width:100%}.warn{background:#fff3cd;border:1px solid #e6c200;border-radius:12px;padding:14px;margin:16px 0}</style>
+</head><body>
+<h1>Excluir conta e dados</h1>
+<p>Esta página exclui a conta da sua família no <strong>Finanças da Família</strong> e todos os dados associados: rendas, gastos, contas fixas, cartões cadastrados, investimentos, metas e perfis.</p>
+<div class="warn">⚠️ <strong>A exclusão é definitiva e não pode ser desfeita.</strong> Todos os celulares da família perderão o acesso aos dados.</div>
+<label>E-mail da família</label><input id="em" type="email" autocomplete="email">
+<label>Senha da família</label><input id="pw" type="password" autocomplete="current-password">
+<button onclick="excluir()">Excluir minha conta e todos os dados</button>
+<p id="msg" style="margin-top:14px"></p>
+<p><a href="/privacidade.html">Política de Privacidade</a> · <a href="/">Voltar ao app</a></p>
+<script>
+async function excluir(){
+  if(!confirm('Tem certeza? A conta e todos os dados serão apagados para sempre.'))return;
+  const r=await fetch('/api/delete-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.querySelector('#em').value,password:document.querySelector('#pw').value})});
+  const d=await r.json().catch(()=>({}));
+  document.querySelector('#msg').textContent=r.ok?'✅ Conta e dados excluídos. Obrigado por usar o Finanças da Família.':('❌ '+(d.error||'Não foi possível excluir. Confira o e-mail e a senha.'));
+  if(r.ok){localStorage.clear();sessionStorage.clear();}
+}
+</script>
+</body></html>
