@@ -690,7 +690,7 @@ function ajustes(){
     <div><label>Aviso forte (%)</label><input id="al2" type="number" value="${D.settings.alert2}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.alert1=+document.querySelector('#al1').value||70;D.settings.alert2=+document.querySelector('#al2').value||85;save();render()">Salvar alertas</button></div>
   <div class="card"><h3>🔐 Travar com a digital</h3>
-    <p class="mut">${localStorage.getItem('ff_bio')?'✅ Digital ativada neste celular: ao abrir o app, ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
+    <p class="mut">${localStorage.getItem('ff_bio')?'✅ Digital ativada neste celular: ao abrir o app — e toda vez que você volta pra ele depois de usar outro app — ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir e ao voltar pra ele — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
     <div style="height:8px"></div>
     ${localStorage.getItem('ff_bio')
       ?'<button class="sec" onclick="localStorage.removeItem(\'ff_bio\');render()">Desativar a digital neste celular</button>'
@@ -760,6 +760,13 @@ async function unlockBio(){
     locked=false;render();
   }catch(e){alert('Digital não reconhecida. Tente de novo ou entre com a senha.');}
 }
+
+/* religa a trava ao voltar pro app (saiu pra outro app e retornou) */
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}
+  if(token&&D&&localStorage.getItem('ff_bio')&&!locked&&hiddenAt&&Date.now()-hiddenAt>5000){locked=true;lockScreen();}
+});
 
 /* início: retoma sessão */
 (async()=>{if(token){loadCache();if(localStorage.getItem('ff_bio')){locked=true;lockScreen();}else render();await syncNow(true);if(locked)lockScreen();}else render();})();
