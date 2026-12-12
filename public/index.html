@@ -103,7 +103,22 @@ window.addEventListener('appinstalled',()=>document.querySelector('#installBtn')
 <nav id="nav" class="hidden"></nav>
 <script>
 const $=s=>document.querySelector(s);
-const BRL=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const LOCALES={'pt-BR':'pt-BR','en':'en-US','es':'es-ES'};
+const BRL=v=>{const cur=(typeof D!=='undefined'&&D&&D.settings&&D.settings.currency)||'BRL';
+  const loc=LOCALES[(typeof D!=='undefined'&&D&&D.settings&&D.settings.lang)||'pt-BR']||'pt-BR';
+  try{return (+v||0).toLocaleString(loc,{style:'currency',currency:cur});}catch(e){return (+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}};
+const I18N={
+'en':{'Início':'Home','Lançar':'Add','Fixas e cartões':'Fixed & cards','Futuros':'Future','Posso comprar?':'Can I buy it?','Relatório':'Report','Imprevistos':'Unexpected','Pontos':'Points','Investir':'Invest','Gráficos':'Charts','Ajustes':'Settings','Renda do mês':'Monthly income','Gastos do mês':'Monthly expenses','Contas fixas':'Fixed bills','Imprevistos':'Unexpected','Pontos acumulados':'Points earned','Guardado + investido':'Saved + invested','Sugestão de investimento':'Investment suggestion','Salvar gasto':'Save expense','Novo gasto':'New expense','Descrição':'Description','Valor (R$)':'Amount','Valor total (R$)':'Total amount','Data':'Date','Categoria':'Category','Subcategoria':'Subcategory','Cartão (opcional)':'Card (optional)','Parcelas (total)':'Installments (total)','Parcelas já pagas':'Installments paid','Editar':'Edit','Excluir':'Delete','Cancelar':'Cancel','Salvar alterações':'Save changes','Contas fixas mensais':'Monthly fixed bills','Renda familiar (editável)':'Family income (editable)','Adicionar renda':'Add income','Adicionar conta fixa':'Add fixed bill','Cartões de crédito':'Credit cards','Cadastrar cartão':'Add card','Nome do cartão':'Card name','Dono':'Owner','Limite (R$)':'Limit','Fecha dia':'Closes on day','Vence dia':'Due on day','Gastos futuros':'Future expenses','Planejar um gasto futuro':'Plan a future expense','Adicionar ao planejamento':'Add to plan','Reserva de emergência':'Emergency reserve','Valor guardado (editável, R$)':'Saved amount (editable)','Pontos e metas':'Points & goals','Criar meta':'Create goal','Investimentos':'Investments','Quanto guardar?':'How much to save?','Ver projeção':'View projection','Fechar projeção':'Close projection','Cadastrar investimento':'Add investment','Relatório do mês':'Monthly report','Pra onde foi o dinheiro':'Where the money went','Faturas dos cartões':'Card bills','Gastos do mês, um a um':'Expenses, one by one','Perfis da família':'Family profiles','Categorias':'Categories','Adicionar':'Add','Salvar alertas':'Save alerts','Sair da conta':'Log out','Trocar':'Switch','Ocultar':'Hide','Mostrar':'Show','Simular':'Simulate','Contas do mês':'Monthly bills','Ver relatório':'View report','Foto da nota ou PDF (nota/fatura)':'Receipt photo or PDF (receipt/bill)','Arquivo (imagem ou PDF)':'File (image or PDF)','Gastos recentes':'Recent expenses','Detalhar':'Details','Fechar':'Close','Paguei':'Paid','Desmarcar':'Unmark','Excluir item?':'Delete item?','Travar com a digital':'Lock with fingerprint','Ativar digital neste celular':'Enable fingerprint on this phone','Idioma e moeda':'Language & currency','Idioma':'Language','Moeda':'Currency','Salvar':'Save','Nenhum gasto ainda.':'No expenses yet.','Nenhuma conta fixa.':'No fixed bills.','Com aportes':'With deposits','Sem aportes':'No deposits','Valor final':'Final value','Total investido':'Total invested','Juros ganhos':'Interest earned','Taxa usada':'Rate used'},
+'es':{'Início':'Inicio','Lançar':'Agregar','Fixas e cartões':'Fijos y tarjetas','Futuros':'Futuros','Posso comprar?':'¿Puedo comprarlo?','Relatório':'Informe','Imprevistos':'Imprevistos','Pontos':'Puntos','Investir':'Invertir','Gráficos':'Gráficos','Ajustes':'Ajustes','Renda do mês':'Ingreso del mes','Gastos do mês':'Gastos del mes','Contas fixas':'Gastos fijos','Pontos acumulados':'Puntos acumulados','Guardado + investido':'Ahorrado + invertido','Sugestão de investimento':'Sugerencia de inversión','Salvar gasto':'Guardar gasto','Novo gasto':'Nuevo gasto','Descrição':'Descripción','Valor (R$)':'Monto','Valor total (R$)':'Monto total','Data':'Fecha','Categoria':'Categoría','Subcategoria':'Subcategoría','Cartão (opcional)':'Tarjeta (opcional)','Parcelas (total)':'Cuotas (total)','Parcelas já pagas':'Cuotas pagadas','Editar':'Editar','Excluir':'Eliminar','Cancelar':'Cancelar','Salvar alterações':'Guardar cambios','Adicionar renda':'Agregar ingreso','Adicionar conta fixa':'Agregar gasto fijo','Cartões de crédito':'Tarjetas de crédito','Cadastrar cartão':'Agregar tarjeta','Nome do cartão':'Nombre de la tarjeta','Dono':'Titular','Limite (R$)':'Límite','Fecha dia':'Cierra el día','Vence dia':'Vence el día','Gastos futuros':'Gastos futuros','Planejar um gasto futuro':'Planificar un gasto futuro','Adicionar ao planejamento':'Agregar al plan','Reserva de emergência':'Reserva de emergencia','Pontos e metas':'Puntos y metas','Criar meta':'Crear meta','Investimentos':'Inversiones','Quanto guardar?':'¿Cuánto ahorrar?','Ver projeção':'Ver proyección','Fechar projeção':'Cerrar proyección','Cadastrar investimento':'Agregar inversión','Relatório do mês':'Informe del mes','Pra onde foi o dinheiro':'A dónde fue el dinero','Faturas dos cartões':'Facturas de tarjetas','Perfis da família':'Perfiles de la familia','Categorias':'Categorías','Adicionar':'Agregar','Salvar alertas':'Guardar alertas','Sair da conta':'Cerrar sesión','Trocar':'Cambiar','Ocultar':'Ocultar','Mostrar':'Mostrar','Simular':'Simular','Contas do mês':'Cuentas del mes','Ver relatório':'Ver informe','Foto da nota ou PDF (nota/fatura)':'Foto del recibo o PDF','Arquivo (imagem ou PDF)':'Archivo (imagen o PDF)','Gastos recentes':'Gastos recientes','Detalhar':'Detalles','Fechar':'Cerrar','Paguei':'Pagado','Excluir item?':'¿Eliminar elemento?','Travar com a digital':'Bloquear con huella','Idioma e moeda':'Idioma y moneda','Idioma':'Idioma','Moeda':'Moneda','Salvar':'Guardar','Com aportes':'Con aportes','Sem aportes':'Sin aportes','Valor final':'Valor final','Total investido':'Total invertido','Juros ganhos':'Intereses ganados','Taxa usada':'Tasa usada'}};
+function translateDOM(){
+  const lang=D&&D.settings&&D.settings.lang;if(!lang||lang==='pt-BR')return;
+  const dict=I18N[lang];if(!dict)return;
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+  for(const n of nodes){const t=n.nodeValue;if(!t||!t.trim())continue;
+    let out=t;for(const k in dict){if(out.includes(k))out=out.split(k).join(dict[k]);}
+    if(out!==t)n.nodeValue=out;}
+}
 const uid=()=>Math.random().toString(36).slice(2,10);
 const COLORS=['#38bdf8','#f472b6','#22c55e','#f59e0b','#a78bfa','#fb923c','#34d399','#f87171'];
 let token=localStorage.getItem('ff_token')||'';
@@ -232,7 +247,7 @@ function render(){
   $('#nav').classList.remove('hidden');
   const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['simular','🤔 Posso comprar?'],['relatorio','📋 Relatório'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
   $('#nav').innerHTML=tabs.map(([k,l])=>{const[ic,...rest]=l.split(' ');return `<button class="${tab===k?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic}</span>${rest.join(' ')}</button>`;}).join('');
-  ({inicio,lancar,fixas,futuros,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes}[tab])();
+  ({inicio,lancar,fixas,futuros,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes}[tab])();translateDOM();
 }
 function head(title){const p=profile(profileId);
   return `<div class="bankhead"><div class="row" style="align-items:center">
@@ -432,6 +447,22 @@ function extractItems(text){
     if(all.length)items.push({desc:(lines[0]||'Compra').slice(0,60),amount:Math.max(...all.map(m=>parseMoney(m[1]))),date:baseDate,installments:1,paidInstallments:0,category:'',subcategory:'',brand:brand||''});}
   return items;
 }
+async function imageSharpness(file){
+  try{
+    const bmp=await createImageBitmap(file);
+    const W=256,H=Math.max(1,Math.round(bmp.height*W/bmp.width));
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    const cx=cv.getContext('2d');cx.drawImage(bmp,0,0,W,H);
+    const d=cx.getImageData(0,0,W,H).data;
+    const g=new Float32Array(W*H);
+    for(let i=0;i<W*H;i++)g[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+    let sum=0,sum2=0,n=0;
+    for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
+      const i=y*W+x;const lap=g[i-1]+g[i+1]+g[i-W]+g[i+W]-4*g[i];
+      sum+=lap;sum2+=lap*lap;n++;}
+    const mean=sum/n;return sum2/n-mean*mean;
+  }catch(e){return null;}
+}
 async function readFile(input){
   const f=input.files[0];if(!f)return;
   const st=$('#ocr_status');st.textContent='⏳ Lendo arquivo...';
@@ -443,7 +474,20 @@ async function readFile(input){
       for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
         text+=tc.items.map(it=>it.str).join('\n')+'\n';}
     }else{
+      const sharp=await imageSharpness(f);
+      if(sharp!==null&&sharp<90){
+        st.innerHTML='📷 <b>Foto tremida ou desfocada.</b> Não dá pra ler com segurança — tire outra foto, com boa luz e a nota bem reta, e tente de novo.';
+        const b=document.createElement('button');b.textContent='🔄 Tirar outra foto';b.style.marginTop='8px';
+        b.onclick=()=>input.click();st.appendChild(b);
+        pendingItems=[];$('#ocr_items').innerHTML='';return;
+      }
       const r=await Tesseract.recognize(f,'por');
+      if(r.data.confidence!==undefined&&r.data.confidence<55){
+        st.innerHTML='📷 <b>Não consegui ler essa foto com confiança.</b> Tire outra foto, mais perto, com boa luz e sem tremida, e tente de novo.';
+        const b=document.createElement('button');b.textContent='🔄 Tirar outra foto';b.style.marginTop='8px';
+        b.onclick=()=>input.click();st.appendChild(b);
+        pendingItems=[];$('#ocr_items').innerHTML='';return;
+      }
       text=r.data.text;
     }
     pendingItems=extractItems(text);
@@ -850,6 +894,15 @@ function ajustes(){
       ?'<button class="sec" onclick="localStorage.removeItem(\'ff_bio\');render()">Desativar a digital neste celular</button>'
       :'<button onclick="enableBio()">👆 Ativar digital neste celular</button>'}
     <p class="mut" style="margin-top:6px">A digital é por aparelho: ative no seu celular e no da Marcela. Se a digital falhar, dá pra entrar com a senha da família.</p></div>
+  <div class="card"><h3>🌎 Idioma e moeda</h3>
+    <div class="row"><div><label>Idioma</label><select id="set_lang">
+      <option value="pt-BR" ${!D.settings.lang||D.settings.lang==='pt-BR'?'selected':''}>Português (Brasil)</option>
+      <option value="en" ${D.settings.lang==='en'?'selected':''}>English</option>
+      <option value="es" ${D.settings.lang==='es'?'selected':''}>Español</option></select></div>
+    <div><label>Moeda</label><select id="set_cur">
+      ${['BRL','USD','EUR','GBP','ARS','MXN','COP','CLP','PEN','UYU','JPY','CAD','AUD'].map(c=>`<option ${(!D.settings.currency&&c==='BRL')||D.settings.currency===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
+    <div style="height:8px"></div><button onclick="D.settings.lang=document.querySelector('#set_lang').value;D.settings.currency=document.querySelector('#set_cur').value;save();render()">Salvar</button>
+    <p class="mut" style="margin-top:6px">A moeda muda o símbolo e o formato dos valores em todo o app. Os valores cadastrados continuam os mesmos — é só a exibição.</p></div>
   <div class="card"><h3>Conta</h3><p class="mut">${esc(family.name)} · ${esc(family.email)}</p>
     <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button></div>`;
 }
