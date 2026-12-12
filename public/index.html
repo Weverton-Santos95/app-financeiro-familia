@@ -127,10 +127,17 @@ const today=()=>new Date().toISOString().slice(0,10);
 
 /* cálculos */
 function incomeOf(mk){return D.incomes.filter(i=>i.month===mk||i.recurring).reduce((s,i)=>s+ +i.amount,0);}
-function expensesOf(mk,unexpected){return D.expenses.filter(e=>monthKey(e.date)===mk&&(unexpected===undefined||!!e.unexpected===unexpected)).reduce((s,e)=>s+ +e.amount,0);}
+/* mês da 1ª parcela/fatura: compra depois do fechamento cai na fatura do mês seguinte */
+function invoiceStart(e){const c=e.cardId?card(e.cardId):null;const mk=monthKey(e.date);
+  if(!c||!+c.closing)return mk;
+  return +e.date.slice(8,10)>+c.closing?addMonths(mk,1):mk;}
+function parcelInMonth(e,mk){const n=Math.max(1,+e.installments||1);const start=invoiceStart(e);
+  for(let k=0;k<n;k++)if(addMonths(start,k)===mk)return +e.amount/n;return 0;}
+function expensesOf(mk,unexpected){return D.expenses.filter(e=>unexpected===undefined||!!e.unexpected===unexpected)
+  .reduce((s,e)=>s+(e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0)),0);}
 function fixedTotal(){return D.fixed.reduce((s,f)=>s+ +f.amount,0);}
-function installmentsOf(mk){let t=0;for(const e of D.expenses){const n=+e.installments||1;if(n<=1)continue;
-  for(let k=0;k<n;k++)if(addMonths(monthKey(e.date),k)===mk)t+= +e.amount/n;}return t;}
+function installmentsOf(mk){return D.expenses.filter(e=>e.cardId&&(+e.installments||1)>1)
+  .reduce((s,e)=>s+parcelInMonth(e,mk),0);}
 function futureOf(mk){return D.future.filter(f=>f.month===mk).reduce((s,f)=>s+ +f.amount,0);}
 function avgExpenses(){let t=0,c=0;for(let k=1;k<=3;k++){const v=expensesOf(addMonths(curMonth(),-k),false);if(v>0){t+=v;c++;}}
   return c?t/c:expensesOf(curMonth(),false);}
@@ -234,7 +241,8 @@ function inicio(){
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
   return `<div class="item"><div><b>${esc(e.desc)}</b> ${e.paid?'✅':'⏳'} ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
   ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}
-  ${+e.installments>1?`<br>💳 ${+e.paidInstallments||0}/${e.installments} parcelas pagas · faltam ${Math.max(0,e.installments-(+e.paidInstallments||0))} de ${BRL(e.amount/e.installments)}`:''}</div></div>
+  ${+e.installments>1?`<br>💳 ${+e.paidInstallments||0}/${e.installments} parcelas pagas · faltam ${Math.max(0,e.installments-(+e.paidInstallments||0))} de ${BRL(e.amount/e.installments)}`:''}
+  ${c?`<br>🧾 1ª parcela na fatura de ${monthName(invoiceStart(e))}${+c.closing?' (fecha dia '+c.closing+')':' — cadastre o dia de fechamento do cartão pra cair no mês certo'}`:''}</div></div>
   <div class="row" style="flex:none"><b>${BRL(e.amount)}</b><button class="sec sm" onclick="togglePaidExpense('${e.id}')">${e.paid?'Desmarcar':'Paguei'}</button>${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div>`;}
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 
@@ -254,7 +262,8 @@ function lancar(prefill={}){
       ${D.cards.map(c=>`<option value="${c.id}" ${c.id===prefill.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div>
     <div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
-    <p class="mut">Compra parcelada: informe o <b>valor total</b>, a <b>data da compra</b>, em quantas parcelas foi e quantas já foram pagas — o app mostra quantas faltam e projeta as próximas faturas.</p>
+    <p class="mut">Compra parcelada: informe o <b>valor total</b>, a <b>data da compra</b>, em quantas parcelas foi e quantas já foram pagas — o app mostra quantas faltam e projeta as próximas faturas.<br>
+    🧾 Se a compra foi <b>depois do dia de fechamento</b> do cartão, a 1ª parcela cai automaticamente na <b>fatura do mês seguinte</b> (cadastre o fechamento em Fixas e cartões → Editar o cartão).</p>
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div>
@@ -350,7 +359,7 @@ function fixas(){
 
   <div class="card"><h3>💳 Cartões de crédito</h3>
     ${D.cards.map(c=>{const p=profile(c.ownerId),pts=cardPoints(c);
-      const fatura=D.expenses.filter(e=>e.cardId===c.id&&monthKey(e.date)===mk).reduce((s,e)=>s+ +e.amount/(+e.installments||1),0);
+      const fatura=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);
       const items=D.expenses.filter(e=>e.cardId===c.id).sort((a,b)=>b.date.localeCompare(a.date));
       const restante=items.reduce((s,e)=>s+(+e.installments>1?e.amount/e.installments*Math.max(0,e.installments-(+e.paidInstallments||0)):0),0);
       return `<div class="item"><div style="flex:1"><b>${esc(c.name)}</b><div class="mut">${p?esc(p.name):''} · limite ${BRL(c.limit)} · fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}<br>
