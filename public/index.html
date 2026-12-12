@@ -337,7 +337,7 @@ function authScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto">
   <div class="center"><div style="font-size:54px">💰</div><h1>Finanças da Família</h1>
-  <p class="mut">Planejamento compartilhado: gastos, cartões, pontos, investimentos e projeções — sincronizado em todos os aparelhos.</p></div>
+  <p class="mut">Gastos, cartões e projeções da família, sincronizados.</p></div>
   <div class="card"><h3>Entrar</h3>
     <label>E-mail da família</label><input id="li_email" type="email" autocomplete="email">
     <label>Senha</label><input id="li_pw" type="password" autocomplete="current-password">
@@ -351,7 +351,7 @@ function authScreen(){
     <div><label>💱 Moeda / Currency</label><select id="rg_cur">
       ${['BRL','USD','EUR','GBP','ARS','MXN','COP','CLP','PEN','UYU','JPY','CAD','AUD'].map(c=>`<option>${c}</option>`).join('')}</select></div></div>
     <div style="height:10px"></div><button onclick="doRegister()">Cadastrar família</button>
-    <p class="mut" style="margin-top:8px">Depois do cadastro vocês criam os perfis (tipo Netflix), um para cada pessoa.</p></div></div>`;
+    <p class="mut" style="margin-top:8px">Depois, crie um perfil para cada pessoa.</p></div></div>`;
 }
 async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li_email').value,password:$('#li_pw').value});
   token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
@@ -387,7 +387,34 @@ async function logout(){try{await api('/api/logout','POST',{});}catch(e){}
   token='';D=null;family=null;profileId='';['ff_token','ff_profile','ff_cache','ff_dirty','ff_deleted'].forEach(k=>localStorage.removeItem(k));render();}
 
 /* Início */
+function dueSoon(){
+  const d=new Date().getDate();const out=[];
+  const add=(name,day,amount,paid)=>{if(!day||paid)return;let diff=day-d;if(diff<0)diff+=30;if(diff<=3)out.push({name,day,amount,diff});};
+  D.fixed.forEach(f=>add(f.desc,+f.day,f.amount,f.paidMonth===curMonth()));
+  D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);add('Fatura '+c.name,+c.due,v,false);});
+  return out.sort((a,b)=>a.diff-b.diff);
+}
+async function saveReminders(){
+  try{const list=[];
+    D.fixed.forEach(f=>{if(+f.day&&f.paidMonth!==curMonth())list.push({name:f.desc,day:+f.day,amount:f.amount});});
+    D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);if(+c.due&&v>0)list.push({name:'Fatura '+c.name,day:+c.due,amount:v});});
+    const cache=await caches.open('ff-reminders');
+    await cache.put('/reminders',new Response(JSON.stringify(list),{headers:{'Content-Type':'application/json'}}));
+  }catch(e){}
+}
+async function enableReminders(){
+  try{
+    const perm=await Notification.requestPermission();
+    if(perm!=='granted')return alert('Permissão negada. Ative as notificações do app nas configurações do celular.');
+    await saveReminders();
+    const reg=await navigator.serviceWorker.ready;
+    if(reg.periodicSync){try{await reg.periodicSync.register('ff-vencimentos',{minInterval:12*60*60*1000});}catch(e){}}
+    reg.showNotification('⏰ Lembretes ativados',{body:'Vou avisar quando uma conta estiver vencendo.',icon:'/icon-192.png'});
+    alert('✅ Lembretes ativados neste celular.');
+  }catch(e){alert('Não consegui ativar: '+e.message);}
+}
 function inicio(){
+  saveReminders();
   const mk=curMonth(),inc=incomeOf(mk),exp=expensesOf(mk),fix=fixedTotal();
   const committed=exp+fix,pct=inc?committed/inc*100:0;
   const a1=+D.settings.alert1||70,a2=+D.settings.alert2||85;
@@ -415,6 +442,7 @@ function inicio(){
     <button onclick="tab='pontos';render()"><span class="qic" style="background:#fce7f3">✈️</span>Pontos</button>
     <button onclick="tab='graficos';render()"><span class="qic" style="background:#ccfbf1">📊</span>Gráficos</button>
   </div>`+alert+`
+  ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>⏰ Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
   <div class="grid">
     <div class="kpi" style="border-left-color:#38bdf8"><small>Renda do mês</small><b>${BRL(inc)}</b></div>
     <div class="kpi" style="border-left-color:#f472b6"><small>Gastos do mês</small><b>${BRL(exp)}</b></div>
@@ -424,13 +452,12 @@ function inicio(){
     <div class="kpi" style="border-left-color:var(--grn)"><small>Guardado + investido</small><b>${BRL((+D.settings.saved||0)+invTotal)}</b></div>
   </div>
   <div class="card"><h3>💡 Sugestão de investimento</h3>
-    <p class="mut">Analisando renda, contas fixas, parcelas e média de gastos, a sobra estimada é <b style="color:var(--txt)">${BRL(sug.sobra)}</b>.
-    Sugerimos guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda), mantendo margem para imprevistos.</p></div>
+    <p class="mut">Sobra estimada: <b style="color:var(--txt)">${BRL(sug.sobra)}</b>. Sugestão: guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
   ${!localStorage.getItem('ff_bio')?`<div class="card" style="border:2px solid #facc15"><h3>🔐 Proteja com sua digital</h3>
-    <p class="mut">Ative a digital pra o app pedir sua impressão ao abrir e ao voltar pra ele — assim ninguém vê as finanças pegando seu celular.</p>
+    <p class="mut">Ative para travar o app com sua digital.</p>
     <div style="height:8px"></div><button onclick="enableBio()">👆 Ativar digital agora</button></div>`:''}
   <div class="card"><h3>📋 Contas e relatório</h3>
-    <p class="mut">As contas pra marcar como pagas ficam na aba <b>Lançar</b>, junto dos lançamentos. O balanço completo do mês, com gráficos, fica na aba <b>Relatório</b>.</p>
+    <p class="mut">Marque o que já pagou ou veja o balanço do mês.</p>
     <div class="row" style="margin-top:8px"><button class="sec" onclick="tab='lancar';render()">☑️ Contas do mês</button>
     <button onclick="tab='relatorio';render()">📊 Ver relatório</button></div></div>`;
 }
@@ -463,7 +490,7 @@ function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.pai
 function lancar(prefill={}){
   $('#app').innerHTML=head('➕ Lançar gasto')+`
   <div class="card"><h3>📷 Foto da nota ou PDF (nota/fatura)</h3>
-    <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)">
+    <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)"><label>Legenda (opcional)</label><input id="ocr_caption"><p class="mut">Também dá pra compartilhar foto, print ou PDF direto pra cá pelo Compartilhar do celular.</p>
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><h3>Novo gasto</h3>
     <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
@@ -580,8 +607,10 @@ async function imageSharpness(file){
     const mean=sum/n;return sum2/n-mean*mean;
   }catch(e){return null;}
 }
-async function readFile(input){
-  const f=input.files[0];if(!f)return;
+let sharedCaption='';
+async function readFile(input,fileOverride){
+  const f=fileOverride||input.files[0];if(!f)return;
+  const caption=((document.querySelector('#ocr_caption')||{}).value||sharedCaption||'').trim();
   const st=$('#ocr_status');st.textContent='⏳ Lendo arquivo...';
   try{
     let text='';
@@ -608,6 +637,7 @@ async function readFile(input){
       text=r.data.text;
     }
     pendingItems=extractItems(text);
+    if(caption&&pendingItems.length===1){pendingItems[0].desc=caption;const a=autoCat(caption);if(a){pendingItems[0].category=a[0];pendingItems[0].subcategory=a[1];}}else if(caption){const a=autoCat(caption);if(a)pendingItems.forEach(it=>{if(!it.category){it.category=a[0];it.subcategory=a[1];}});}
     if(!pendingItems.length){st.textContent='Não consegui identificar valores. Preencha manualmente abaixo.';return;}
     st.textContent=`Encontrei ${pendingItems.length} item(ns). Confira e confirme:`;
     const brandCard=pendingItems[0]&&pendingItems[0].brand?D.cards.find(c=>c.name.toLowerCase().includes(pendingItems[0].brand)):null;
@@ -674,7 +704,7 @@ function fixas(){
         <div class="cfoot"><span>${p?esc(p.name).toUpperCase():''}</span><span>Limite ${BRL(c.limit)}</span><span>Fecha ${c.closing||'-'} · Vence ${c.due||'-'}</span></div></div>
       <div class="item"><div style="flex:1"><div class="mut">
       Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)}${items.some(e=>e.recurring)?' · 🔁 Assinaturas: '+BRL(items.filter(e=>e.recurring).reduce((s,e)=>s+ +e.amount,0))+'/mês':''} ${c.hasPoints===false?' · Não pontua':' · Pontos: '+Math.floor(pts.total).toLocaleString('pt-BR')+(c.pointsProgram?' ('+esc(c.pointsProgram)+')':'')}</div>
-      ${openCardId===c.id?`<div style="margin-top:8px"><b>Itens deste cartão</b>${items.map(e=>expItem(e)).join('')||'<p class="mut">Nenhum item ainda. Toque em "+ Item" e cadastre compra por compra, com as parcelas.</p>'}</div>`:''}</div>
+      ${openCardId===c.id?`<div style="margin-top:8px"><b>Itens deste cartão</b>${items.map(e=>expItem(e)).join('')||'<p class="mut">Nenhum item ainda. Toque em "+ Item".</p>'}</div>`:''}</div>
       <div class="row" style="flex:none"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
       <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div></div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
     <label>Nome do cartão</label><input id="c_name" oninput="cardDetectUI('c')">
@@ -729,7 +759,7 @@ function futuros(){
   <div class="card"><h3>Projeção dos próximos 12 meses</h3>
     <table><tr><th>Mês</th><th>Renda</th><th>Projeção</th><th>Sobra</th></tr>
     ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.inc)}</td><td style="color:${r.ok?'#34d399':'#f87171'}">${BRL(r.proj)}</td><td>${BRL(r.inc-r.proj)}</td></tr>`).join('')}</table>
-    <p class="mut">Projeção = contas fixas + parcelas de cartão + gastos futuros planejados + média de gastos.</p></div>`;
+    <p class="mut">Já soma fixas, parcelas, futuros e média de gastos.</p></div>`;
 }
 function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#fu_desc').value.trim(),amount:a,month:$('#fu_month').value||curMonth()};
@@ -748,7 +778,7 @@ function divida(){
   if(!items.length){
     $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
     <div class="card"><h3>🎉 Nenhuma parcela de cartão em aberto</h3>
-    <p class="mut">Quando vocês cadastrarem uma compra parcelada no cartão (em "Fixas e cartões" → "+ Item"), esta tela mostra mês a mês quanto ainda falta, quando cada parcela termina e quanto do orçamento vai liberando.</p></div>`;
+    <p class="mut">Cadastre uma compra parcelada em "Fixas e cartões" → "+ Item" para ver o mês a mês aqui.</p></div>`;
     return;
   }
   const totalRest=items.reduce((s,x)=>s+x.restante,0);
@@ -774,14 +804,14 @@ function divida(){
     <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
     <table><tr><th>Mês</th><th>Parcelas</th><th>Libera/mês*</th><th>Guardado se juntar a folga</th></tr>
     ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td><td style="color:#34d399">${r.folga?BRL(r.folga):'—'}</td><td>${BRL(have+r.folgaAcum)}</td></tr>`).join('')}</table>
-    <p class="mut">*Comparado com as parcelas deste mês (${BRL(base)}). Compras à vista e assinaturas não entram aqui.</p>
-    ${reserveRow?`<p class="mut">🛟 Guardando só essa folga, vocês batem a reserva de 3 meses (${BRL(reserveTarget)}) em <b style="color:var(--txt)">${monthName(reserveRow.mk)}</b> — sem contar juros nem outros aportes.</p>`
-      :`<p class="mut">🛟 Guardando só essa folga, vocês chegam a ${BRL(have+folgaAcum)} até ${monthName(endAll)} (reserva de 3 meses: ${BRL(reserveTarget)}). Somando a sobra normal do mês, chega antes.</p>`}</div>
+    <p class="mut">*Comparado com este mês (${BRL(base)}). Só parcelas.</p>
+    ${reserveRow?`<p class="mut">🛟 Guardando a folga, a reserva de 3 meses (${BRL(reserveTarget)}) fecha em <b style="color:var(--txt)">${monthName(reserveRow.mk)}</b>.</p>`
+      :`<p class="mut">🛟 Guardando a folga: ${BRL(have+folgaAcum)} até ${monthName(endAll)} (meta: ${BRL(reserveTarget)}).</p>`}</div>
   <div class="card"><h3>Quando cada parcela termina</h3>
     ${items.map(x=>{const c=card(x.e.cardId);return `<div class="item">${cardIcon(c)}<div style="flex:1"><b>${esc(x.e.desc)}</b>
       <div class="mut">${c?esc(c.name):''} · ${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(x.end)}</b></div></div>
       <div class="valcol"><b class="hv" style="font-size:16px">${BRL(x.restante)}</b></div></div>`;}).join('')}
-    <p class="mut">Contas fixas sem prazo conhecido (ex.: parcela da casa e do carro) não entram aqui, porque o app não sabe quando elas terminam. Se souberem o número de parcelas restantes, cadastrem como item parcelado do cartão ou me peçam pra incluir.</p></div>`;
+    <p class="mut">Casa e carro não entram: falta o nº de parcelas restantes.</p></div>`;
 }
 
 /* Simulador: posso comprar? */
@@ -797,7 +827,7 @@ function simular(){
       ${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}${+c.closing?' (fecha dia '+c.closing+')':''}</option>`).join('')}</select></div>
     <div><label>Data da compra</label><input id="s_date" type="date" value="${today()}"></div></div>
     <div style="height:10px"></div><button onclick="runSim()">Simular</button>
-    <p class="mut" style="margin-top:6px">A simulação soma a parcela em cada mês junto com contas fixas, faturas/parcelas e assinaturas já cadastradas e gastos futuros planejados, e compara com a renda de cada mês. Compra depois do fechamento do cartão começa na fatura do mês seguinte.</p></div>
+    <p class="mut" style="margin-top:6px">A parcela entra mês a mês, já com tudo que vocês têm cadastrado. Depois do fechamento, começa no mês seguinte.</p></div>
   <div id="sim_out">${simResult||''}</div>`;
 }
 function runSim(){
@@ -826,7 +856,7 @@ function runSim(){
   const needDown=Math.max(0,amount-maxParcel*inst);
   simResult=`<div class="card"><h3>${esc(desc)} — ${BRL(amount)}${down?' (entrada '+BRL(down)+')':''} em ${inst}x de ${BRL(parcel)}</h3>
     <div class="alert ${verdict[1]}"><b>${verdict[0]}.</b> ${verdict[2]}</div>
-    ${worst.pct>=a2?`<p class="mut">Pra ficar abaixo do alerta de ${a2}% no mês mais pesado, a parcela teria que ser de no máximo <b style="color:var(--txt)">${BRL(maxParcel)}</b>${needDown>down?` — ou seja, entrada de pelo menos <b style="color:var(--txt)">${BRL(needDown)}</b> mantendo ${inst}x`:''}. Esperar alguns meses ou aumentar as parcelas também alivia.</p>`:''}
+    ${worst.pct>=a2?`<p class="mut">Parcela máxima no mês mais pesado: <b style="color:var(--txt)">${BRL(maxParcel)}</b>${needDown>down?` — ou entrada de <b style="color:var(--txt)">${BRL(needDown)}</b> mantendo ${inst}x`:''}.</p>`:''}
     <table><tr><th>Mês da fatura</th><th>Já comprometido</th><th>+ parcela</th><th>Total</th><th>% da renda</th><th>Sobra</th></tr>
     ${rows.map((r,k)=>`<tr${r===worst?' style="font-weight:bold"':''}><td>${monthName(r.mk)}</td><td>${BRL(r.base)}</td>
       <td>${BRL(parcel+(k===0?down:0))}</td><td>${BRL(r.total)}</td>
@@ -879,7 +909,7 @@ function relatorio(){
       return `<div class="item">${cardIcon(c)}
       <div style="flex:1"><b>${esc(c.name)}</b><div class="mut">fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}</div></div><b class="hv">${BRL(fat)}</b></div>`;}).join('')||'<p class="mut">Nenhum cartão.</p>'}</div>
   <div class="card"><h3>Gastos sem cartão do mês</h3>
-    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto sem cartão neste mês. Os itens de cartão estão no Raio X de cada cartão.</p>'}</div>`;
+    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto sem cartão neste mês.</p>'}</div>`;
 }
 
 /* Imprevistos */
@@ -889,7 +919,7 @@ function imprevistos(){
   const pct=reserveTarget?Math.min(100,have/reserveTarget*100):0;
   $('#app').innerHTML=head('⚠️ Imprevistos')+`
   <div class="card"><h3>Reserva de emergência</h3>
-    <p class="mut">Sugerimos mirar 3 meses de gastos+fixas: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p>
+    <p class="mut">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p>
     <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#22c55e)"></div></div>
     <div class="mut">${pct.toFixed(0)}% da reserva · faltam ${BRL(Math.max(0,reserveTarget-have))}</div>
     <label>Valor guardado (editável, R$)</label>
@@ -934,8 +964,7 @@ function invest(){
   const years=[1,2,5,10];
   $('#app').innerHTML=head('📈 Investimentos')+`
   <div class="card"><h3>💡 Quanto guardar?</h3>
-    <p class="mut">Sobra estimada analisando renda e gastos: <b style="color:var(--txt)">${BRL(sug.sobra)}/mês</b>.
-    Sugestão: investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda familiar de ${BRL(sug.inc)}).</p></div>
+    <p class="mut">Sobra estimada: <b style="color:var(--txt)">${BRL(sug.sobra)}/mês</b>. Sugestão: investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
   ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
@@ -954,7 +983,7 @@ function invest(){
     <div><label>Taxa de juros (%)</label><input id="inv_rate" type="number" step="0.01"></div>
     <div><label>Período da taxa</label><select id="inv_period"><option value="mes">ao mês</option><option value="ano">ao ano</option></select></div></div>
     <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Cadastrar investimento</button>
-    <p class="mut" style="margin-top:6px">A projeção usa juros compostos com a taxa de cada investimento — cadastre a taxa real do produto.</p></div>`;
+    <p class="mut" style="margin-top:6px">Usa a taxa cadastrada de cada investimento.</p></div>`;
 }
 let projId='',projMonths=60,projAportes=true;
 function projSeries(inv,months,aportes){
@@ -1055,13 +1084,13 @@ function ajustes(){
     <div class="row"><div><label>Aviso leve (%)</label><input id="al1" type="number" value="${D.settings.alert1}"></div>
     <div><label>Aviso forte (%)</label><input id="al2" type="number" value="${D.settings.alert2}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.alert1=+document.querySelector('#al1').value||70;D.settings.alert2=+document.querySelector('#al2').value||85;save();render()">Salvar alertas</button></div>
-  <div class="card"><h3>🔐 Travar com a digital</h3>
+  <div class="card"><h3>⏰ Lembretes de vencimento</h3><p class="mut">Avisa no celular quando uma conta cadastrada estiver vencendo, pra não pagar juros.</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>🔐 Travar com a digital</h3>
     <p class="mut">${localStorage.getItem('ff_bio')?'✅ Digital ativada neste celular: ao abrir o app — e toda vez que você volta pra ele depois de usar outro app — ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir e ao voltar pra ele — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
     <div style="height:8px"></div>
     ${localStorage.getItem('ff_bio')
       ?'<button class="sec" onclick="localStorage.removeItem(\'ff_bio\');render()">Desativar a digital neste celular</button>'
       :'<button onclick="enableBio()">👆 Ativar digital neste celular</button>'}
-    <p class="mut" style="margin-top:6px">A digital é por aparelho: ative no seu celular e no da Marcela. Se a digital falhar, dá pra entrar com a senha da família.</p></div>
+    <p class="mut" style="margin-top:6px">Ative em cada celular. Se falhar, entra com a senha da família.</p></div>
   <div class="card"><h3>🌎 Idioma e moeda</h3>
     <div class="row"><div><label>Idioma</label><select id="set_lang">
       <option value="pt-BR" ${!D.settings.lang||D.settings.lang==='pt-BR'?'selected':''}>Português (Brasil)</option>
@@ -1070,7 +1099,7 @@ function ajustes(){
     <div><label>Moeda</label><select id="set_cur">
       ${['BRL','USD','EUR','GBP','ARS','MXN','COP','CLP','PEN','UYU','JPY','CAD','AUD'].map(c=>`<option ${(!D.settings.currency&&c==='BRL')||D.settings.currency===c?'selected':''}>${c}</option>`).join('')}</select></div></div>
     <div style="height:8px"></div><button onclick="D.settings.lang=document.querySelector('#set_lang').value;D.settings.currency=document.querySelector('#set_cur').value;save();render()">Salvar</button>
-    <p class="mut" style="margin-top:6px">A moeda muda o símbolo e o formato dos valores em todo o app. Os valores cadastrados continuam os mesmos — é só a exibição.</p></div>
+    <p class="mut" style="margin-top:6px">Muda só a exibição. Os valores não são convertidos.</p></div>
   <div class="card"><h3>Conta</h3><p class="mut">${esc(family.name)} · ${esc(family.email)}</p>
     <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button>
     <div style="height:8px"></div><button class="ghost" onclick="window.open('/privacidade.html','_blank')">🔒 Política de Privacidade</button></div>
@@ -1151,7 +1180,26 @@ document.addEventListener('visibilitychange',()=>{
 /* início: retoma sessão */
 (async()=>{if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1';}catch(e){}
   if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
-  await syncNow(true);if(locked)lockScreen();}else render();})();
+  await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
+async function handleShared(){
+  if(!location.search.includes('shared=1'))return;
+  try{
+    const cache=await caches.open('ff-shared');
+    const metaRes=await cache.match('/shared-meta');const meta=metaRes?await metaRes.json():{};
+    const fileRes=await cache.match('/shared-file');
+    history.replaceState({},'',location.pathname);
+    if(!fileRes)return;
+    const blob=await fileRes.blob();
+    const name=fileRes.headers.get('X-File-Name')||'comprovante';
+    const file=new File([blob],name,{type:blob.type});
+    sharedCaption=(meta.text||meta.title||'').trim();
+    await cache.delete('/shared-file');await cache.delete('/shared-meta');
+    tab='lancar';render();
+    const cap=document.querySelector('#ocr_caption');if(cap)cap.value=sharedCaption;
+    await readFile(null,file);
+  }catch(e){}
+}
+
 </script>
 </body>
 </html>
