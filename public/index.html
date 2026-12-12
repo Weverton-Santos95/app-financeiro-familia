@@ -60,6 +60,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;t
 .quick .qic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 3px 10px #0002}
 /* ícone colorido por categoria */
 .catic{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
+.cardic{width:56px;height:40px;border-radius:9px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:5px 7px;color:#fff;box-shadow:0 3px 8px #0003;position:relative;overflow:hidden}
+.cardic:after{content:'';position:absolute;right:-12px;top:-12px;width:34px;height:34px;border-radius:50%;background:#ffffff2b}
+.cardic .cb{font-size:10px;font-weight:900;letter-spacing:.3px;line-height:1}
+.cardic .cchip{width:13px;height:9px;border-radius:2px;background:linear-gradient(135deg,#f6d365,#d9a441)}
 /* checkbox de pago */
 .chk{width:26px;height:26px;min-width:26px;border-radius:8px;border:2px solid #c9c9d1;background:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--txt);cursor:pointer;padding:0}
 .chk.on{background:var(--grn);border-color:var(--grn)}
@@ -167,6 +171,9 @@ function brandStyle(name){const n=(name||'').toLowerCase();
   if(n.includes('santander'))return['linear-gradient(135deg,#ec0000,#a30000)','santander'];
   if(n.includes('caixa'))return['linear-gradient(135deg,#005ca9,#00a3e0)','caixa'];
   return['linear-gradient(135deg,#6366f1,#a855f7)',name||'cartão'];}
+const cardIcon=c=>{if(!c)return catIcon('Outros');const bs=brandStyle(c.name);
+  const short=bs[1].replace(' · itaú','');
+  return `<span class="cardic" title="${esc(c.name)}" style="background:${bs[0]}"><span class="cb">${esc(short)}</span><span class="cchip"></span></span>`;};
 const chkBox=(on,fn)=>`<button class="chk ${on?'on':''}" title="${on?'Pago — toque para desmarcar':'Toque para marcar como pago'}" onclick="${fn}">${on?'✓':''}</button>`;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monthKey=d=>{const x=new Date(d+'T12:00:00');return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
@@ -323,7 +330,7 @@ function inicio(){
     <button onclick="tab='relatorio';render()">📊 Ver relatório</button></div></div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
-  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${catIcon(e.category)}<div style="flex:1"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
+  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
   ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}
   ${+e.installments>1?`<br>💳 ${+e.paidInstallments||0}/${e.installments} parcelas pagas · faltam ${Math.max(0,e.installments-(+e.paidInstallments||0))} de ${BRL(e.amount/e.installments)}`:''}
   ${e.recurring?`<br>🔁 Assinatura mensal de ${BRL(e.amount)}${e.recurringUntil?' até '+monthName(e.recurringUntil):''}`:''}
@@ -611,7 +618,7 @@ function relatorio(){
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div>
   <div class="card"><h3>💳 Faturas dos cartões</h3>
     ${D.cards.map(c=>{const fat=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);const bs=brandStyle(c.name);
-      return `<div class="item"><span class="catic" style="background:${bs[0]};color:#fff;font-size:11px;font-weight:900">${esc(bs[1].slice(0,2).toUpperCase())}</span>
+      return `<div class="item">${cardIcon(c)}
       <div style="flex:1"><b>${esc(c.name)}</b><div class="mut">fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}</div></div><b class="hv">${BRL(fat)}</b></div>`;}).join('')||'<p class="mut">Nenhum cartão.</p>'}</div>
   <div class="card"><h3>🛒 Gastos do mês, um a um</h3>
     ${D.expenses.filter(e=>parcelInMonth(e,mk)>0||(!e.cardId&&monthKey(e.date)===mk)).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto neste mês.</p>'}</div>`;
