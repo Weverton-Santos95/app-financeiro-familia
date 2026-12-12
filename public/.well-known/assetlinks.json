@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.vercel.app_financeiro_familia_liart.twa",
+        "sha256_cert_fingerprints": ["2C:D4:0A:4B:06:12:DD:4E:3C:DF:CC:69:9E:0B:D4:E0:1A:4F:46:41:02:41:8E:C4:39:41:3E:40:29:B0:0F:67"]
+      }
+    }]
