@@ -307,7 +307,7 @@ function render(){
   $('#nav').classList.remove('hidden');
   const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['divida','📉 Dívida'],['simular','🤔 Posso comprar?'],['relatorio','📋 Relatório'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
   $('#nav').innerHTML=tabs.map(([k,l])=>{const[ic,...rest]=l.split(' ');return `<button class="${tab===k?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic}</span>${rest.join(' ')}</button>`;}).join('');
-  ({inicio,lancar,fixas,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes}[tab])();translateDOM();
+  ({inicio,lancar,fixas,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray}[tab]||inicio)();translateDOM();
 }
 function head(title){const p=profile(profileId);
   return `<div class="bankhead"><div class="row" style="align-items:center">
@@ -435,15 +435,31 @@ function inicio(){
     <button onclick="tab='relatorio';render()">📊 Ver relatório</button></div></div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
-  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
-  ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}
-  ${+e.installments>1?`<br>💳 ${+e.paidInstallments||0}/${e.installments} parcelas pagas · faltam ${Math.max(0,e.installments-(+e.paidInstallments||0))} de ${BRL(e.amount/e.installments)}`:''}
-  ${e.recurring?`<br>🔁 Assinatura mensal de ${BRL(e.amount)}${e.recurringUntil?' até '+monthName(e.recurringUntil):''}`:''}
-  ${c?`<br>🧾 ${e.recurring?'Cai na fatura a partir de':'1ª parcela na fatura de'} ${monthName(invoiceStart(e))}${+c.closing?' (fecha dia '+c.closing+')':' — cadastre o dia de fechamento do cartão pra cair no mês certo'}`:''}</div></div>
-  <div class="valcol"><b class="hv" style="font-size:17px">${BRL(e.amount)}</b><div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>`;}
+  const n=Math.max(1,+e.installments||1);
+  const sub=[e.date.split('-').reverse().join('/'),c?esc(c.name):esc(e.category),n>1?n+'x de '+BRL(e.amount/n):'',e.recurring?'🔁 mensal':''].filter(Boolean).join(' · ');
+  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1;min-width:0"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${sub}</div></div>
+  <div class="valcol"><b class="hv" style="font-size:16px">${n>1?BRL(e.amount/n)+'<span class="mut" style="font-size:12px">/mês</span>':(e.amount<0?'<span style="color:#16a34a">'+BRL(e.amount)+'</span>':BRL(e.amount))}</b><div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>`;}
+let xrayCard='',xrayMonth='';
+function openXray(cardId){xrayCard=cardId;xrayMonth=curMonth();tab='xray';render();}
+function xray(){
+  const c=card(xrayCard);if(!c){tab='fixas';return render();}
+  const mk=xrayMonth||curMonth();
+  const items=D.expenses.filter(e=>e.cardId===c.id&&parcelInMonth(e,mk)!==0).sort((a,b)=>b.date.localeCompare(a.date));
+  const total=items.reduce((t,e)=>t+parcelInMonth(e,mk),0);
+  const parcNum=e=>{const st=invoiceStart(e);const n=Math.max(1,+e.installments||1);
+    for(let k=0;k<n;k++)if(addMonths(st,k)===mk)return k+1;return 0;};
+  $('#app').innerHTML=head('🔎 Raio X — '+esc(c.name))+`
+  <div class="card">
+    <div class="row" style="align-items:center"><button class="sec sm" onclick="xrayMonth=addMonths('${mk}',-1);render()">‹</button>
+    <div style="flex:1;text-align:center"><b style="font-size:18px">${monthName(mk)}</b><div class="mut">Fatura ${BRL(total)}${c.closing?' · fecha dia '+c.closing:''}${c.due?' · vence dia '+c.due:''}</div></div>
+    <button class="sec sm" onclick="xrayMonth=addMonths('${mk}',1);render()">›</button></div>
+    <div style="height:8px"></div>
+    ${items.map(e=>{const n=Math.max(1,+e.installments||1);const k=parcNum(e);
+      return `<div class="item">${cardIcon(c)}<div style="flex:1;min-width:0"><b>${esc(e.desc)}</b><div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${e.recurring?' · 🔁 mensal':''}</div></div>
+      <div class="valcol"><b class="hv" style="font-size:16px">${BRL(parcelInMonth(e,mk))}</b>${n>1?`<div class="mut">Parcela ${k} de ${n}</div>`:''}<div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>`;}).join('')||'<p class="mut">Nada cai nesta fatura.</p>'}
+    <div style="height:8px"></div><button class="ghost" onclick="tab='fixas';render()">← Voltar aos cartões</button></div>`;
+}
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
-
-/* Lançar + OCR */
 function lancar(prefill={}){
   $('#app').innerHTML=head('➕ Lançar gasto')+`
   <div class="card"><h3>📷 Foto da nota ou PDF (nota/fatura)</h3>
@@ -451,7 +467,7 @@ function lancar(prefill={}){
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><h3>Novo gasto</h3>
     <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
-    <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" min="0" value="${prefill.amount||''}"></div>
+    <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
     <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     <div><label>Subcategoria</label><select id="e_sub">${subOptions(prefill.category||D.categories[0],prefill.subcategory)}</select></div></div>
@@ -484,10 +500,12 @@ function lancar(prefill={}){
   <div class="card"><h3>☑️ Contas de ${monthName(curMonth())} — marque o que já pagou</h3>
     <p class="mut"><b>Contas fixas</b></p>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===curMonth(),`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===curMonth()?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">vence dia ${f.day||'-'}${f.paidMonth===curMonth()?' · ✅ pago':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
-    <p class="mut" style="margin-top:10px"><b>Gastos e faturas do mês</b></p>
-    ${D.expenses.filter(e=>parcelInMonth(e,curMonth())>0||(!e.cardId&&monthKey(e.date)===curMonth())).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto neste mês.</p>'}</div>
-  <div class="card"><h3>Gastos recentes</h3>
-    ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto ainda.</p>'}</div>`;
+    <p class="mut" style="margin-top:10px"><b>Faturas do mês</b></p>
+    ${D.cards.map(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);
+      return v>0?`<div class="item">${cardIcon(c)}<div style="flex:1"><b>Fatura ${esc(c.name)}</b><div class="mut">${monthName(curMonth())}${c.due?' · vence dia '+c.due:''}</div></div><b class="hv">${BRL(v)}</b><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button></div>`:'';}).join('')||'<p class="mut">Nenhuma fatura neste mês.</p>'}
+    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===curMonth()).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')}</div>
+  <div class="card"><h3>Lançamentos recentes</h3>
+    ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum lançamento ainda.</p>'}</div>`;
 }
 function autoFillCat(){const a=autoCat($('#e_desc').value);if(!a)return;
   if(D.categories.includes(a[0])){$('#e_cat').value=a[0];$('#e_sub').innerHTML=subOptions(a[0],a[1]);}}
@@ -504,7 +522,7 @@ function saveNewCardInline(){
 }
 function addExpense(){
   const desc=$('#e_desc').value.trim(),amount=parseFloat($('#e_amount').value);
-  if(!desc||!(amount>0))return alert('Preencha descrição e valor.');
+  if(!desc||!amount)return alert('Preencha descrição e valor.');
   const inst=Math.max(1,+$('#e_inst').value||1);
   const data={desc,amount,date:$('#e_date').value||today(),category:$('#e_cat').value,
     subcategory:$('#e_sub').value,cardId:$('#e_card').value||null,installments:inst,
@@ -657,7 +675,7 @@ function fixas(){
       <div class="item"><div style="flex:1"><div class="mut">
       Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)}${items.some(e=>e.recurring)?' · 🔁 Assinaturas: '+BRL(items.filter(e=>e.recurring).reduce((s,e)=>s+ +e.amount,0))+'/mês':''} ${c.hasPoints===false?' · Não pontua':' · Pontos: '+Math.floor(pts.total).toLocaleString('pt-BR')+(c.pointsProgram?' ('+esc(c.pointsProgram)+')':'')}</div>
       ${openCardId===c.id?`<div style="margin-top:8px"><b>Itens deste cartão</b>${items.map(e=>expItem(e)).join('')||'<p class="mut">Nenhum item ainda. Toque em "+ Item" e cadastre compra por compra, com as parcelas.</p>'}</div>`:''}</div>
-      <div class="row" style="flex:none"><button class="sec sm" onclick="openCardId=openCardId==='${c.id}'?'':'${c.id}';render()">${openCardId===c.id?'Fechar':'Detalhar'}</button>
+      <div class="row" style="flex:none"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
       <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div></div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
     <label>Nome do cartão</label><input id="c_name" oninput="cardDetectUI('c')">
     <div id="c_detect" class="mut" style="margin:4px 0"></div>
@@ -860,8 +878,8 @@ function relatorio(){
     ${D.cards.map(c=>{const fat=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);const bs=brandStyle(c.name);
       return `<div class="item">${cardIcon(c)}
       <div style="flex:1"><b>${esc(c.name)}</b><div class="mut">fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}</div></div><b class="hv">${BRL(fat)}</b></div>`;}).join('')||'<p class="mut">Nenhum cartão.</p>'}</div>
-  <div class="card"><h3>🛒 Gastos do mês, um a um</h3>
-    ${D.expenses.filter(e=>parcelInMonth(e,mk)>0||(!e.cardId&&monthKey(e.date)===mk)).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto neste mês.</p>'}</div>`;
+  <div class="card"><h3>Gastos sem cartão do mês</h3>
+    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto sem cartão neste mês. Os itens de cartão estão no Raio X de cada cartão.</p>'}</div>`;
 }
 
 /* Imprevistos */
