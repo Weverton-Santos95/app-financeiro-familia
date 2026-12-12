@@ -131,7 +131,9 @@ function incomeOf(mk){return D.incomes.filter(i=>i.month===mk||i.recurring).redu
 function invoiceStart(e){const c=e.cardId?card(e.cardId):null;const mk=monthKey(e.date);
   if(!c||!+c.closing)return mk;
   return +e.date.slice(8,10)>+c.closing?addMonths(mk,1):mk;}
-function parcelInMonth(e,mk){const n=Math.max(1,+e.installments||1);const start=invoiceStart(e);
+function parcelInMonth(e,mk){const start=invoiceStart(e);
+  if(e.recurring)return (mk>=start&&(!e.recurringUntil||mk<=e.recurringUntil))?+e.amount:0;
+  const n=Math.max(1,+e.installments||1);
   for(let k=0;k<n;k++)if(addMonths(start,k)===mk)return +e.amount/n;return 0;}
 function expensesOf(mk,unexpected){return D.expenses.filter(e=>unexpected===undefined||!!e.unexpected===unexpected)
   .reduce((s,e)=>s+(e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0)),0);}
@@ -242,7 +244,8 @@ function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
   return `<div class="item"><div><b>${esc(e.desc)}</b> ${e.paid?'✅':'⏳'} ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
   ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}
   ${+e.installments>1?`<br>💳 ${+e.paidInstallments||0}/${e.installments} parcelas pagas · faltam ${Math.max(0,e.installments-(+e.paidInstallments||0))} de ${BRL(e.amount/e.installments)}`:''}
-  ${c?`<br>🧾 1ª parcela na fatura de ${monthName(invoiceStart(e))}${+c.closing?' (fecha dia '+c.closing+')':' — cadastre o dia de fechamento do cartão pra cair no mês certo'}`:''}</div></div>
+  ${e.recurring?`<br>🔁 Assinatura mensal de ${BRL(e.amount)}${e.recurringUntil?' até '+monthName(e.recurringUntil):''}`:''}
+  ${c?`<br>🧾 ${e.recurring?'Cai na fatura a partir de':'1ª parcela na fatura de'} ${monthName(invoiceStart(e))}${+c.closing?' (fecha dia '+c.closing+')':' — cadastre o dia de fechamento do cartão pra cair no mês certo'}`:''}</div></div>
   <div class="row" style="flex:none"><b>${BRL(e.amount)}</b><button class="sec sm" onclick="togglePaidExpense('${e.id}')">${e.paid?'Desmarcar':'Paguei'}</button>${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div>`;}
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 
@@ -264,6 +267,9 @@ function lancar(prefill={}){
     <div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
     <p class="mut">Compra parcelada: informe o <b>valor total</b>, a <b>data da compra</b>, em quantas parcelas foi e quantas já foram pagas — o app mostra quantas faltam e projeta as próximas faturas.<br>
     🧾 Se a compra foi <b>depois do dia de fechamento</b> do cartão, a 1ª parcela cai automaticamente na <b>fatura do mês seguinte</b> (cadastre o fechamento em Fixas e cartões → Editar o cartão).</p>
+    <label><input type="checkbox" id="e_rec" style="width:auto"> 🔁 Assinatura/recorrente — cai todo mês neste cartão (ex.: Netflix, Spotify, academia)</label>
+    <div class="row"><div><label>Recorrente até (opcional, vazio = sem fim)</label><input id="e_recuntil" type="month"></div></div>
+    <p class="mut">Na assinatura, o <b>valor é o mensal</b> e a <b>data é o dia que cai</b> — ela entra em toda fatura a partir daí, respeitando o fechamento do cartão.</p>
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div>
@@ -277,6 +283,7 @@ function addExpense(){
   const data={desc,amount,date:$('#e_date').value||today(),category:$('#e_cat').value,
     cardId:$('#e_card').value||null,installments:inst,
     paidInstallments:Math.min(inst,Math.max(0,+$('#e_paidinst').value||0)),
+    recurring:$('#e_rec').checked,recurringUntil:$('#e_recuntil').value||'',
     unexpected:$('#e_unexp').checked,paid:$('#e_paid').checked,profileId};
   if(editId.expenses){Object.assign(D.expenses.find(x=>x.id===editId.expenses)||{},data);editId.expenses=null;}
   else D.expenses.push({id:uid(),...data});
@@ -363,7 +370,7 @@ function fixas(){
       const items=D.expenses.filter(e=>e.cardId===c.id).sort((a,b)=>b.date.localeCompare(a.date));
       const restante=items.reduce((s,e)=>s+(+e.installments>1?e.amount/e.installments*Math.max(0,e.installments-(+e.paidInstallments||0)):0),0);
       return `<div class="item"><div style="flex:1"><b>${esc(c.name)}</b><div class="mut">${p?esc(p.name):''} · limite ${BRL(c.limit)} · fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}<br>
-      Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)} · Pontos: ${Math.floor(pts.total).toLocaleString('pt-BR')}</div>
+      Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)}${items.some(e=>e.recurring)?' · 🔁 Assinaturas: '+BRL(items.filter(e=>e.recurring).reduce((s,e)=>s+ +e.amount,0))+'/mês':''} · Pontos: ${Math.floor(pts.total).toLocaleString('pt-BR')}</div>
       ${openCardId===c.id?`<div style="margin-top:8px"><b>Itens deste cartão</b>${items.map(e=>expItem(e)).join('')||'<p class="mut">Nenhum item ainda. Toque em "+ Item" e cadastre compra por compra, com as parcelas.</p>'}</div>`:''}</div>
       <div class="row" style="flex:none"><button class="sec sm" onclick="openCardId=openCardId==='${c.id}'?'':'${c.id}';render()">${openCardId===c.id?'Fechar':'Detalhar'}</button>
       <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div></div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
@@ -575,7 +582,7 @@ function startEdit(coll,id){
   const btn=(sel)=>{const el=$(sel);if(el)el.textContent='💾 Salvar alterações';};
   if(coll==='expenses'){set('#e_desc',it.desc);set('#e_amount',it.amount);set('#e_date',it.date);set('#e_cat',it.category);
     set('#e_card',it.cardId||'');set('#e_inst',it.installments||1);set('#e_paidinst',it.paidInstallments||0);
-    chk('#e_unexp',it.unexpected);chk('#e_paid',it.paid);btn('#e_btn');}
+    chk('#e_unexp',it.unexpected);chk('#e_paid',it.paid);chk('#e_rec',it.recurring);set('#e_recuntil',it.recurringUntil||'');btn('#e_btn');}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
   if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_limit',it.limit);set('#c_closing',it.closing);
