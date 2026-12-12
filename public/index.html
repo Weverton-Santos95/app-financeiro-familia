@@ -156,9 +156,9 @@ function render(){
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
   $('#nav').classList.remove('hidden');
-  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
+  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['simular','🤔 Posso comprar?'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
   $('#nav').innerHTML=tabs.map(([k,l])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`).join('');
-  ({inicio,lancar,fixas,futuros,imprevistos,pontos,invest,graficos,ajustes}[tab])();
+  ({inicio,lancar,fixas,futuros,simular,imprevistos,pontos,invest,graficos,ajustes}[tab])();
 }
 function head(title){const p=profile(profileId);
   return `<div class="row"><div><h1>${title}</h1><div class="mut">${esc(family.name)} · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}</div></div>
@@ -428,6 +428,67 @@ function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc')
   const data={desc:$('#fu_desc').value.trim(),amount:a,month:$('#fu_month').value||curMonth()};
   if(editId.future){Object.assign(D.future.find(x=>x.id===editId.future)||{},data);editId.future=null;}else D.future.push({id:uid(),...data});
   save();render();}
+
+/* Simulador: posso comprar? */
+let simResult=null;
+function simular(){
+  $('#app').innerHTML=head('🤔 Posso comprar?')+`
+  <div class="card"><h3>Simular uma compra antes de passar o cartão</h3>
+    <label>O que vocês querem comprar</label><input id="s_desc" placeholder="Ex.: Geladeira, celular, viagem">
+    <div class="row"><div><label>Valor total (R$)</label><input id="s_amount" type="number" step="0.01" min="0"></div>
+    <div><label>Entrada (R$, opcional)</label><input id="s_down" type="number" step="0.01" min="0" value="0"></div>
+    <div><label>Parcelas</label><input id="s_inst" type="number" min="1" max="48" value="1"></div></div>
+    <div class="row"><div><label>Cartão</label><select id="s_card"><option value="">Sem cartão / à vista</option>
+      ${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}${+c.closing?' (fecha dia '+c.closing+')':''}</option>`).join('')}</select></div>
+    <div><label>Data da compra</label><input id="s_date" type="date" value="${today()}"></div></div>
+    <div style="height:10px"></div><button onclick="runSim()">Simular</button>
+    <p class="mut" style="margin-top:6px">A simulação soma a parcela em cada mês junto com contas fixas, faturas/parcelas e assinaturas já cadastradas e gastos futuros planejados, e compara com a renda de cada mês. Compra depois do fechamento do cartão começa na fatura do mês seguinte.</p></div>
+  <div id="sim_out">${simResult||''}</div>`;
+}
+function runSim(){
+  const desc=$('#s_desc').value.trim()||'Compra simulada';
+  const amount=parseFloat($('#s_amount').value),down=Math.max(0,parseFloat($('#s_down').value)||0);
+  const inst=Math.max(1,+$('#s_inst').value||1),cardId=$('#s_card').value||null,date=$('#s_date').value||today();
+  if(!(amount>0))return alert('Informe o valor total.');
+  if(down>=amount)return alert('A entrada precisa ser menor que o valor total.');
+  const parcel=(amount-down)/inst;
+  const start=invoiceStart({cardId,date});
+  const a1=+D.settings.alert1||70,a2=+D.settings.alert2||85;
+  const rows=[];let worst=null;
+  for(let k=0;k<inst;k++){
+    const mk=addMonths(start,k),inc=incomeOf(mk);
+    const base=fixedTotal()+expensesOf(mk)+futureOf(mk);
+    const total=base+parcel+(k===0?down:0);
+    const pct=inc?total/inc*100:0;
+    const row={mk,inc,base,total,pct,sobra:inc-total};
+    rows.push(row);if(!worst||pct>worst.pct)worst=row;
+  }
+  const verdict=worst.pct>100?['🚨 Não cabe','a-red',`Em ${monthName(worst.mk)} vocês passariam da renda: ${worst.pct.toFixed(0)}% comprometida, faltando ${BRL(-worst.sobra)}.`]
+    :worst.pct>=a2?['🔴 Cabe, mas apertado','a-red',`No mês mais pesado (${monthName(worst.mk)}) a renda fica ${worst.pct.toFixed(0)}% comprometida e sobram só ${BRL(worst.sobra)}.`]
+    :worst.pct>=a1?['🟡 Cabe, com atenção','a-yel',`No mês mais pesado (${monthName(worst.mk)}) a renda fica ${worst.pct.toFixed(0)}% comprometida, sobrando ${BRL(worst.sobra)}.`]
+    :['🟢 Cabe folgado','a-grn',`Mesmo no mês mais pesado (${monthName(worst.mk)}) sobram ${BRL(worst.sobra)} (${worst.pct.toFixed(0)}% da renda comprometida).`];
+  const maxParcel=Math.max(0,worst.inc*a2/100-(worst.base+(rows[0]===worst?down:0)));
+  const needDown=Math.max(0,amount-maxParcel*inst);
+  simResult=`<div class="card"><h3>${esc(desc)} — ${BRL(amount)}${down?' (entrada '+BRL(down)+')':''} em ${inst}x de ${BRL(parcel)}</h3>
+    <div class="alert ${verdict[1]}"><b>${verdict[0]}.</b> ${verdict[2]}</div>
+    ${worst.pct>=a2?`<p class="mut">Pra ficar abaixo do alerta de ${a2}% no mês mais pesado, a parcela teria que ser de no máximo <b style="color:#fff">${BRL(maxParcel)}</b>${needDown>down?` — ou seja, entrada de pelo menos <b style="color:#fff">${BRL(needDown)}</b> mantendo ${inst}x`:''}. Esperar alguns meses ou aumentar as parcelas também alivia.</p>`:''}
+    <table><tr><th>Mês da fatura</th><th>Já comprometido</th><th>+ parcela</th><th>Total</th><th>% da renda</th><th>Sobra</th></tr>
+    ${rows.map((r,k)=>`<tr${r===worst?' style="font-weight:bold"':''}><td>${monthName(r.mk)}</td><td>${BRL(r.base)}</td>
+      <td>${BRL(parcel+(k===0?down:0))}</td><td>${BRL(r.total)}</td>
+      <td style="color:${r.pct>100||r.pct>=a2?'#f87171':r.pct>=a1?'#f59e0b':'#34d399'}">${r.pct.toFixed(0)}%</td>
+      <td style="color:${r.sobra<0?'#f87171':'#34d399'}">${BRL(r.sobra)}</td></tr>`).join('')}</table>
+    <div style="height:10px"></div>
+    <button onclick="simToExpense('${esc(desc).replace(/'/g,'')}')">✅ Decidimos comprar — lançar no app</button></div>`;
+  window._sim={desc,amount:amount-down,inst,cardId,date};
+  $('#sim_out').innerHTML=simResult;
+}
+function simToExpense(){
+  const s=window._sim;if(!s)return;
+  tab='lancar';render();
+  const set=(sel,v)=>{const el=$(sel);if(el)el.value=v;};
+  set('#e_desc',s.desc);set('#e_amount',s.amount);set('#e_date',s.date);set('#e_card',s.cardId||'');set('#e_inst',s.inst);
+  window.scrollTo(0,0);
+}
 
 /* Imprevistos */
 function imprevistos(){
