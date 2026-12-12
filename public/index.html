@@ -406,14 +406,30 @@ function parseMoney(s){return parseFloat(s.replace(/\./g,'').replace(',','.'));}
 function extractItems(text){
   const items=[];const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean);
   const dateM=text.match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  const date=dateM?`${dateM[3]}-${dateM[2]}-${dateM[1]}`:today();
+  const baseDate=dateM?`${dateM[3]}-${dateM[2]}-${dateM[1]}`:today();
+  const low=text.toLowerCase();
+  const brand=['nubank','mercado pago','credicard','c6','inter','azul','bradesco','santander','caixa','itaú','itau'].find(b=>low.includes(b));
   for(const line of lines){
     const m=line.match(/(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})\s*$/);
-    if(m){const desc=line.replace(m[0],'').replace(/[-–·]+$/,'').trim();
-      if(desc.length>=3)items.push({desc:desc.slice(0,60),amount:parseMoney(m[1]),date});}
+    if(!m)continue;
+    let desc=line.replace(m[0],'').replace(/[-–·]+$/,'').trim();
+    if(desc.length<3)continue;
+    if(/total|saldo|limite|pagamento recebido|fatura anterior/i.test(desc))continue;
+    const parcel=parseMoney(m[1]);
+    const dm=desc.match(/(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/);
+    let date=baseDate;
+    if(dm){const y=dm[3]?(dm[3].length===2?'20'+dm[3]:dm[3]):baseDate.slice(0,4);date=`${y}-${dm[2]}-${dm[1]}`;desc=desc.replace(dm[0],'').trim();}
+    const im=desc.match(/(\d{1,2})\s*\/\s*(\d{1,2})/)||desc.match(/(\d{1,2})\s*x/i);
+    let installments=1,paidInstallments=0,amount=parcel;
+    if(im&&+im[2]>1&&+im[2]<=48){installments=+im[2];paidInstallments=Math.max(0,+im[1]-1);amount=parcel*installments;
+      date=addMonths(monthKey(date),-paidInstallments)+'-01';desc=desc.replace(im[0],'').trim();}
+    else if(im&&+im[1]>1&&+im[1]<=48){installments=+im[1];amount=parcel*installments;desc=desc.replace(im[0],'').trim();}
+    desc=desc.replace(/\s{2,}/g,' ').slice(0,60)||'Compra';
+    const ac=autoCat(desc);
+    items.push({desc,amount,date,installments,paidInstallments,category:ac?ac[0]:'',subcategory:ac?ac[1]:'',brand:brand||''});
   }
   if(!items.length){const all=[...text.matchAll(/R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/g)];
-    if(all.length)items.push({desc:(lines[0]||'Compra').slice(0,60),amount:Math.max(...all.map(m=>parseMoney(m[1]))),date});}
+    if(all.length)items.push({desc:(lines[0]||'Compra').slice(0,60),amount:Math.max(...all.map(m=>parseMoney(m[1]))),date:baseDate,installments:1,paidInstallments:0,category:'',subcategory:'',brand:brand||''});}
   return items;
 }
 async function readFile(input){
@@ -433,11 +449,18 @@ async function readFile(input){
     pendingItems=extractItems(text);
     if(!pendingItems.length){st.textContent='Não consegui identificar valores. Preencha manualmente abaixo.';return;}
     st.textContent=`Encontrei ${pendingItems.length} item(ns). Confira e confirme:`;
+    const brandCard=pendingItems[0]&&pendingItems[0].brand?D.cards.find(c=>c.name.toLowerCase().includes(pendingItems[0].brand)):null;
     $('#ocr_items').innerHTML=pendingItems.map((it,i)=>`
-      <div class="item"><div style="flex:1"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
-      <div style="width:110px"><input id="pi_amt_${i}" type="number" step="0.01" value="${it.amount.toFixed(2)}"></div>
-      <div style="width:80px"><input id="pi_inst_${i}" type="number" min="1" max="48" value="1" title="Parcelas"></div>
+      <div style="border-bottom:1px solid var(--line);padding:10px 0">
+      <div class="row"><div style="flex:2"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
+      <div style="flex:1"><label>Valor total</label><input id="pi_amt_${i}" type="number" step="0.01" value="${it.amount.toFixed(2)}"></div></div>
+      <div class="row"><div><label>Categoria</label><select id="pi_cat_${i}" onchange="document.querySelector('#pi_sub_${i}').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===(it.category||'Outros')?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+      <div><label>Subcategoria</label><select id="pi_sub_${i}">${subOptions(it.category||'Outros',it.subcategory)}</select></div>
+      <div><label>Parcelas</label><input id="pi_inst_${i}" type="number" min="1" max="48" value="${it.installments||1}"></div>
+      <div><label>Já pagas</label><input id="pi_paidinst_${i}" type="number" min="0" max="48" value="${it.paidInstallments||0}"></div></div>
       <input type="hidden" id="pi_date_${i}" value="${it.date}"></div>`).join('')
+      +(brandCard?`<p class="mut">💳 Detectei que é fatura do <b>${esc(brandCard.name)}</b> — já deixei esse cartão selecionado abaixo.</p>`:'');
+    if(brandCard){const pc=$('#pi_card');if(pc)pc.value=brandCard.id;}
       +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
         <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão</option>${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div></div>
         <div style="height:10px"></div><button onclick="confirmItems()">Confirmar e salvar ${pendingItems.length} item(ns)</button>`;
@@ -447,7 +470,9 @@ function confirmItems(){
   pendingItems.forEach((it,i)=>{
     const desc=$('#pi_desc_'+i).value.trim(),amount=parseFloat($('#pi_amt_'+i).value);
     if(desc&&amount>0)D.expenses.push({id:uid(),desc,amount,date:$('#pi_date_'+i).value,
-      category:$('#pi_cat').value,cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1),paidInstallments:0,unexpected:false,paid:false,profileId});
+      category:($('#pi_cat_'+i)||{}).value||$('#pi_cat').value,subcategory:($('#pi_sub_'+i)||{}).value||'',
+      cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1),
+      paidInstallments:Math.max(0,+($('#pi_paidinst_'+i)||{}).value||0),unexpected:false,paid:false,profileId});
   });
   pendingItems=[];save();tab='inicio';render();
 }
