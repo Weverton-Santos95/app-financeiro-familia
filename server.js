@@ -133,6 +133,17 @@ async function handle(req, res) {
       fam.data = data; await save();
       return send(res, 200, { ok: true });
     }
+    if (url.pathname === '/api/delete-account' && req.method === 'POST') {
+      const { email, password } = await readBody(req);
+      const em = String(email || '').trim().toLowerCase();
+      const fam = db.families.find(f => f.email === em);
+      if (!fam || hashPassword(String(password || ''), fam.salt) !== fam.hash)
+        return send(res, 401, { error: 'E-mail ou senha incorretos.' });
+      db.families = db.families.filter(f => f.id !== fam.id);
+      for (const t of Object.keys(db.sessions)) if (db.sessions[t] === fam.id) delete db.sessions[t];
+      await save();
+      return send(res, 200, { ok: true });
+    }
     if (url.pathname === '/api/logout' && req.method === 'POST') {
       const h = req.headers.authorization || '';
       if (h.startsWith('Bearer ')) delete db.sessions[h.slice(7)];
