@@ -86,6 +86,22 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;t
 .btncancel{background:#f1f1f4;color:#333}
 .btndel{background:#e5484d;color:#fff;box-shadow:0 6px 16px #e5484d55}
 .valcol{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+/* modo escuro */
+body.dark{--bg:#121216;--card:#1e1e26;--txt:#f2f2f5;--mut:#a7a7b3;--line:#33333f}
+body.dark .card{box-shadow:0 2px 14px #0006}
+body.dark .kpi{background:var(--card);color:var(--txt);box-shadow:0 2px 14px #0006}
+body.dark input,body.dark select{background:#26262f;border-color:var(--line)}
+body.dark button.sec{background:#2c2140;color:#cdb2ff}
+body.dark button.danger{background:#3a1f22;color:#ff8f94}
+body.dark nav{background:#17171df5}
+body.dark .bar{background:#33333f}
+body.dark .modal{background:var(--card)}
+body.dark .btncancel{background:#2c2c36;color:#ddd}
+body.dark .chk{background:#26262f;border-color:#55555f}
+body.dark .a-grn{background:#123326;color:#7be2ae}
+body.dark .a-yel{background:#3a2d10;color:#ffd27b}
+body.dark .a-red{background:#3a1f22;color:#ff9aa0}
+body.dark .quick .qic{box-shadow:0 3px 10px #0008}
 .valcol .btns{display:flex;gap:6px}
 </style>
 </head>
@@ -121,6 +137,15 @@ function translateDOM(){
 }
 const uid=()=>Math.random().toString(36).slice(2,10);
 const COLORS=['#38bdf8','#f472b6','#22c55e','#f59e0b','#a78bfa','#fb923c','#34d399','#f87171'];
+function applyTheme(){
+  const pref=localStorage.getItem('ff_theme')||'auto';
+  const dark=pref==='dark'||(pref==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.body.classList.toggle('dark',dark);
+  const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',dark?'#121216':'#820ad1');
+}
+function setTheme(v){localStorage.setItem('ff_theme',v);applyTheme();render();}
+if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme());
+applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
 let family=null,D=null,profileId=localStorage.getItem('ff_profile')||'',tab='inicio',saveT=null,pendingItems=[];
@@ -431,7 +456,7 @@ function inicio(){
     <div class="mut">Sobra de ${monthName(mk)} depois de tudo</div>
     <div class="balance hv" style="color:${inc-committed<0?'var(--red)':'var(--txt)'}">${BRL(inc-committed)}</div>
     <div class="mut hv">${BRL(committed)} comprometidos de ${BRL(inc)} · ${pct.toFixed(0)}% da renda</div></div>
-    <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
+    <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
     <div class="bar"><div style="width:${Math.min(100,pct)}%;background:${color}"></div></div></div>
   <div class="quick">
     <button onclick="tab='lancar';render()"><span class="qic" style="background:#dcfce7">➕</span>Lançar</button>
@@ -1084,7 +1109,7 @@ function ajustes(){
     <div class="row"><div><label>Aviso leve (%)</label><input id="al1" type="number" value="${D.settings.alert1}"></div>
     <div><label>Aviso forte (%)</label><input id="al2" type="number" value="${D.settings.alert2}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.alert1=+document.querySelector('#al1').value||70;D.settings.alert2=+document.querySelector('#al2').value||85;save();render()">Salvar alertas</button></div>
-  <div class="card"><h3>⏰ Lembretes de vencimento</h3><p class="mut">Avisa no celular quando uma conta cadastrada estiver vencendo, pra não pagar juros.</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>🔐 Travar com a digital</h3>
+  <div class="card"><h3>🌙 Aparência</h3><label>Tema</label><select onchange="setTheme(this.value)"><option value="auto" ${(localStorage.getItem('ff_theme')||'auto')==='auto'?'selected':''}>Automático (segue o celular)</option><option value="light" ${localStorage.getItem('ff_theme')==='light'?'selected':''}>Claro</option><option value="dark" ${localStorage.getItem('ff_theme')==='dark'?'selected':''}>Escuro</option></select><div style="height:10px"></div><h3>⏰ Lembretes de vencimento</h3><p class="mut">Avisa no celular quando uma conta cadastrada estiver vencendo, pra não pagar juros.</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>🔐 Travar com a digital</h3>
     <p class="mut">${localStorage.getItem('ff_bio')?'✅ Digital ativada neste celular: ao abrir o app — e toda vez que você volta pra ele depois de usar outro app — ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir e ao voltar pra ele — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
     <div style="height:8px"></div>
     ${localStorage.getItem('ff_bio')
