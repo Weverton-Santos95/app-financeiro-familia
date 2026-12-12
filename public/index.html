@@ -158,7 +158,20 @@ function save(){cacheLocal();localStorage.setItem('ff_dirty','1');
 window.addEventListener('online',()=>syncNow(true));
 window.addEventListener('offline',()=>syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet'));
 setInterval(()=>{if(token&&D&&navigator.onLine&&!document.hidden)syncNow(false);},60000);
-const CAT_STYLE={'Mercado':['🛒','#22c55e'],'Moradia':['🏠','#38bdf8'],'Transporte':['🚗','#f59e0b'],'Saúde':['💊','#f472b6'],'Lazer':['🎉','#a855f7'],'Assinaturas':['🔁','#6366f1'],'Contas da casa':['💡','#eab308'],'Imprevistos':['⚠️','#ef4444'],'Outros':['📦','#94a3b8']};
+const SUBCATS={'Mercado':['Mercado','Feira','Açougue','Padaria','Bebidas','Limpeza'],
+'Alimentação':['Lanche','Pizza','Pastel','Cachorro-quente','Hambúrguer','Restaurante','Delivery','Café'],
+'Transporte':['Combustível','Troca de óleo','Manutenção do carro','Pneu','Estacionamento','Pedágio','Lavagem','Seguro do carro','Financiamento'],
+'Saúde':['Médico','Remédios','Exames','Dentista','Plano de saúde','Fisioterapia','Óculos'],
+'Moradia':['Parcela da casa','Aluguel','Condomínio','Manutenção da casa','Móveis','Eletrodomésticos'],
+'Contas da casa':['Energia','Água e esgoto','Internet','Celular','Gás','TV/Streaming da casa'],
+'Lazer':['Passeio','Cinema','Viagem','Jogos','Cabeleireiro','Presentes'],
+'Assinaturas':['Streaming','Música','Academia','Apps','Celular'],
+'Imprevistos':['Conserto urgente','Multa','Saúde urgente','Outros imprevistos'],
+'Outros':['Outros']};
+const KEYWORDS=[['pizza','Alimentação','Pizza'],['pastel','Alimentação','Pastel'],['cachorro','Alimentação','Cachorro-quente'],['lanche','Alimentação','Lanche'],['hambúrguer','Alimentação','Hambúrguer'],['hamburguer','Alimentação','Hambúrguer'],['ifood','Alimentação','Delivery'],['delivery','Alimentação','Delivery'],['restaurante','Alimentação','Restaurante'],['bebida','Mercado','Bebidas'],['mercado','Mercado','Mercado'],['feira','Mercado','Feira'],['açougue','Mercado','Açougue'],['padaria','Mercado','Padaria'],['combustível','Transporte','Combustível'],['combustivel','Transporte','Combustível'],['gasolina','Transporte','Combustível'],['óleo','Transporte','Troca de óleo'],['oleo','Transporte','Troca de óleo'],['pneu','Transporte','Pneu'],['estacionamento','Transporte','Estacionamento'],['pedágio','Transporte','Pedágio'],['pedagio','Transporte','Pedágio'],['remédio','Saúde','Remédios'],['remedio','Saúde','Remédios'],['farmácia','Saúde','Remédios'],['farmacia','Saúde','Remédios'],['médico','Saúde','Médico'],['medico','Saúde','Médico'],['exame','Saúde','Exames'],['dentista','Saúde','Dentista'],['energia','Contas da casa','Energia'],['água','Contas da casa','Água e esgoto'],['agua','Contas da casa','Água e esgoto'],['internet','Contas da casa','Internet'],['celular','Contas da casa','Celular'],['cabeleireiro','Lazer','Cabeleireiro'],['barbeiro','Lazer','Cabeleireiro'],['netflix','Assinaturas','Streaming'],['spotify','Assinaturas','Música'],['academia','Assinaturas','Academia'],['seguro','Transporte','Seguro do carro'],['carro','Transporte','Financiamento'],['casa','Moradia','Parcela da casa']];
+function autoCat(desc){const d=(desc||'').toLowerCase();for(const[k,c,sub]of KEYWORDS)if(d.includes(k))return[c,sub];return null;}
+function subOptions(cat,sel){return (SUBCATS[cat]||['Outros']).map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');}
+const CAT_STYLE={'Mercado':['🛒','#22c55e'],'Moradia':['🏠','#38bdf8'],'Transporte':['🚗','#f59e0b'],'Saúde':['💊','#f472b6'],'Lazer':['🎉','#a855f7'],'Alimentação':['🍔','#f97316'],'Assinaturas':['🔁','#6366f1'],'Contas da casa':['💡','#eab308'],'Imprevistos':['⚠️','#ef4444'],'Outros':['📦','#94a3b8']};
 const catIcon=c=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];return `<span class="catic" style="background:${st[1]}26">${st[0]}</span>`;};
 function brandStyle(name){const n=(name||'').toLowerCase();
   if(n.includes('nubank')||n.includes('nu '))return['linear-gradient(135deg,#820ad1,#5b2ee5)','nubank'];
@@ -212,6 +225,7 @@ function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal(
 
 /* navegação */
 function render(){
+  if(D&&D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
   if(locked&&token&&D)return lockScreen();
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
@@ -330,7 +344,7 @@ function inicio(){
     <button onclick="tab='relatorio';render()">📊 Ver relatório</button></div></div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
-  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
+  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${c?' · '+esc(c.name):''}${+e.installments>1?' · '+e.installments+'x':''}
   ${p?` · <span class="dot" style="background:${p.color}"></span>${esc(p.name)}`:''}
   ${+e.installments>1?`<br>💳 ${+e.paidInstallments||0}/${e.installments} parcelas pagas · faltam ${Math.max(0,e.installments-(+e.paidInstallments||0))} de ${BRL(e.amount/e.installments)}`:''}
   ${e.recurring?`<br>🔁 Assinatura mensal de ${BRL(e.amount)}${e.recurringUntil?' até '+monthName(e.recurringUntil):''}`:''}
@@ -346,10 +360,12 @@ function lancar(prefill={}){
     <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><h3>Novo gasto</h3>
-    <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" placeholder="Ex.: Mercado da semana">
+    <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" placeholder="Ex.: Pizza de sexta, troca de óleo, remédio" oninput="autoFillCat()">
     <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" min="0" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
-    <div class="row"><div><label>Categoria</label><select id="e_cat">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <div><label>Subcategoria</label><select id="e_sub">${subOptions(prefill.category||D.categories[0],prefill.subcategory)}</select></div></div>
+    <div class="row">
     <div><label>Cartão (opcional)</label><select id="e_card"><option value="">Sem cartão / débito / pix</option>
       ${D.cards.map(c=>`<option value="${c.id}" ${c.id===prefill.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
     <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div>
@@ -370,12 +386,14 @@ function lancar(prefill={}){
   <div class="card"><h3>Gastos recentes</h3>
     ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto ainda.</p>'}</div>`;
 }
+function autoFillCat(){const a=autoCat($('#e_desc').value);if(!a)return;
+  if(D.categories.includes(a[0])){$('#e_cat').value=a[0];$('#e_sub').innerHTML=subOptions(a[0],a[1]);}}
 function addExpense(){
   const desc=$('#e_desc').value.trim(),amount=parseFloat($('#e_amount').value);
   if(!desc||!(amount>0))return alert('Preencha descrição e valor.');
   const inst=Math.max(1,+$('#e_inst').value||1);
   const data={desc,amount,date:$('#e_date').value||today(),category:$('#e_cat').value,
-    cardId:$('#e_card').value||null,installments:inst,
+    subcategory:$('#e_sub').value,cardId:$('#e_card').value||null,installments:inst,
     paidInstallments:Math.min(inst,Math.max(0,+$('#e_paidinst').value||0)),
     recurring:$('#e_rec').checked,recurringUntil:$('#e_recuntil').value||'',
     unexpected:$('#e_unexp').checked,paid:$('#e_paid').checked,profileId};
@@ -596,7 +614,7 @@ function relatorio(){
   const mk=relMonth||curMonth();
   const inc=incomeOf(mk),fix=fixedTotal(),exp=expensesOf(mk),unexp=expensesOf(mk,true);
   const committed=fix+exp,sobra=inc-committed;
-  const byCat={};for(const e of D.expenses){const v=e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0);if(v>0)byCat[e.category]=(byCat[e.category]||0)+v;}
+  const byCat={},bySub={};for(const e of D.expenses){const v=e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0);if(v>0){byCat[e.category]=(byCat[e.category]||0)+v;const sk=e.category+' › '+(e.subcategory||'Outros');bySub[sk]=(bySub[sk]||0)+v;}}
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const maxCat=cats.length?cats[0][1]:1;
   const paidFixed=D.fixed.filter(f=>f.paidMonth===mk).reduce((s,f)=>s+ +f.amount,0);
   $('#app').innerHTML=head('📋 Relatório do mês')+`
@@ -612,8 +630,11 @@ function relatorio(){
     <div class="bar"><div style="width:${inc?Math.min(100,committed/inc*100):0}%;background:${committed/inc>=.85?'#ef4444':committed/inc>=.7?'#f59e0b':'#22c55e'}"></div></div>
     <p class="mut">Fixas pagas: ${BRL(paidFixed)} de ${BRL(fix)} · faltam ${BRL(fix-paidFixed)}</p></div>
   <div class="card"><h3>📊 Pra onde foi o dinheiro</h3>
-    ${cats.map(([c,v])=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];return `<div style="margin:10px 0"><div class="row"><span>${st[0]} ${esc(c)}</span><b class="hv" style="text-align:right">${BRL(v)}</b></div>
-      <div class="bar"><div style="width:${v/maxCat*100}%;background:${st[1]}"></div></div></div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
+    ${cats.map(([c,v])=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];
+      const subs=Object.entries(bySub).filter(([k])=>k.startsWith(c+' › ')).sort((a,b)=>b[1]-a[1]);
+      return `<div style="margin:12px 0"><div class="row"><span>${st[0]} <b>${esc(c)}</b></span><b class="hv" style="text-align:right">${BRL(v)}</b></div>
+      <div class="bar"><div style="width:${v/maxCat*100}%;background:${st[1]}"></div></div>
+      ${subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>↳ ${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join('')}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
   <div class="card"><h3>🧾 Contas fixas do mês</h3>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div>
   <div class="card"><h3>💳 Faturas dos cartões</h3>
@@ -818,7 +839,7 @@ function startEdit(coll,id){
   const chk=(sel,v)=>{const el=$(sel);if(el)el.checked=!!v;};
   const btn=(sel)=>{const el=$(sel);if(el)el.textContent='💾 Salvar alterações';};
   if(coll==='expenses'){set('#e_desc',it.desc);set('#e_amount',it.amount);set('#e_date',it.date);set('#e_cat',it.category);
-    set('#e_card',it.cardId||'');set('#e_inst',it.installments||1);set('#e_paidinst',it.paidInstallments||0);
+    set('#e_card',it.cardId||'');const es=$('#e_sub');if(es)es.innerHTML=subOptions(it.category,it.subcategory);set('#e_inst',it.installments||1);set('#e_paidinst',it.paidInstallments||0);
     chk('#e_unexp',it.unexpected);chk('#e_paid',it.paid);chk('#e_rec',it.recurring);set('#e_recuntil',it.recurringUntil||'');btn('#e_btn');}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
