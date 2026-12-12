@@ -241,6 +241,8 @@ function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal(
 /* navegação */
 function render(){
   if(D&&D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
+  try{const nl=localStorage.getItem('ff_newlang'),nc=localStorage.getItem('ff_newcur');
+    if(D&&nl){D.settings.lang=nl;D.settings.currency=nc||'BRL';localStorage.removeItem('ff_newlang');localStorage.removeItem('ff_newcur');save();}}catch(e){}
   if(locked&&token&&D)return lockScreen();
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
@@ -285,12 +287,17 @@ function authScreen(){
     <label>Nome da família</label><input id="rg_name" placeholder="Ex.: Família Silva">
     <label>E-mail</label><input id="rg_email" type="email" autocomplete="email">
     <label>Senha (mín. 6 caracteres)</label><input id="rg_pw" type="password" autocomplete="new-password">
+    <div class="row"><div><label>🌎 Idioma / Language</label><select id="rg_lang">
+      <option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
+    <div><label>💱 Moeda / Currency</label><select id="rg_cur">
+      ${['BRL','USD','EUR','GBP','ARS','MXN','COP','CLP','PEN','UYU','JPY','CAD','AUD'].map(c=>`<option>${c}</option>`).join('')}</select></div></div>
     <div style="height:10px"></div><button onclick="doRegister()">Cadastrar família</button>
     <p class="mut" style="margin-top:8px">Depois do cadastro vocês criam os perfis (tipo Netflix), um para cada pessoa.</p></div></div>`;
 }
 async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li_email').value,password:$('#li_pw').value});
   token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
 async function doRegister(){try{const r=await api('/api/register','POST',{familyName:$('#rg_name').value,email:$('#rg_email').value,password:$('#rg_pw').value});
+  try{localStorage.setItem('ff_newlang',$('#rg_lang').value);localStorage.setItem('ff_newcur',$('#rg_cur').value);}catch(e){}
   token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
 function profileScreen(){
   $('#nav').classList.add('hidden');
