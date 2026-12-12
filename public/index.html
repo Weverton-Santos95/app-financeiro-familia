@@ -139,14 +139,17 @@ function tombstones(){try{return JSON.parse(localStorage.getItem('ff_deleted')||
 function addTombstone(id){const t=tombstones();if(!t.includes(id)){t.push(id);localStorage.setItem('ff_deleted',JSON.stringify(t));}}
 function syncBar(msg,show=true){const b=document.querySelector('#syncBar');if(!b)return;b.textContent=msg;b.classList.toggle('hidden',!show);}
 function mergeData(server,local){
-  const dead=new Set(tombstones());const out=JSON.parse(JSON.stringify(server||{}));
+  const dead=new Set([...tombstones(),...((server&&server.deletedIds)||[]),...((local&&local.deletedIds)||[])]);
+  const deadCatsAll=new Set([...((server&&server.deletedCats)||[]),...((local&&local.deletedCats)||[])]);
+  const out=JSON.parse(JSON.stringify(server||{}));
+  out.deletedIds=[...dead];out.deletedCats=[...deadCatsAll];
   for(const c of COLLS){
     const map=new Map();
     for(const it of (server&&server[c])||[])if(it&&it.id&&!dead.has(it.id))map.set(it.id,it);
     for(const it of (local&&local[c])||[])if(it&&it.id&&!dead.has(it.id))map.set(it.id,it); // local vence no mesmo item
     out[c]=[...map.values()];
   }
-  const deadCats=new Set([...dead].filter(x=>String(x).startsWith('cat:')).map(x=>String(x).slice(4)));
+  const deadCats=new Set([...[...dead].filter(x=>String(x).startsWith('cat:')).map(x=>String(x).slice(4)),...deadCatsAll]);
   out.categories=[...new Set([...((server&&server.categories)||[]),...((local&&local.categories)||[])])].filter(c=>!deadCats.has(c));
   out.settings=(local&&local.settings)||out.settings||{alert1:70,alert2:85,saved:0};
   return out;
@@ -241,6 +244,7 @@ function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal(
 /* navegação */
 function render(){
   if(D&&D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
+  if(D&&D.deletedIds&&D.deletedIds.length){let mudou=false;for(const c of COLLS){const antes=(D[c]||[]).length;D[c]=(D[c]||[]).filter(x=>!D.deletedIds.includes(x.id));if(D[c].length!==antes)mudou=true;}if(mudou)save();}
   try{const nl=localStorage.getItem('ff_newlang'),nc=localStorage.getItem('ff_newcur');
     if(D&&nl){D.settings.lang=nl;D.settings.currency=nc||'BRL';localStorage.removeItem('ff_newlang');localStorage.removeItem('ff_newcur');save();}}catch(e){}
   if(locked&&token&&D)return lockScreen();
@@ -269,8 +273,9 @@ function del(coll,id){const it=(D[coll]||[]).find(x=>x.id===id);pendingDel={coll
   document.body.appendChild(m);}
 function closeDel(){const m=$('#delModal');if(m)m.remove();pendingDel=null;}
 function confirmDel(){if(!pendingDel)return;const{coll,id}=pendingDel;closeDel();
-  addTombstone(id);D[coll]=D[coll].filter(x=>x.id!==id);save();render();}
-function delCategory(i){addTombstone('cat:'+D.categories[i]);D.categories.splice(i,1);save();render();}
+  addTombstone(id);D.deletedIds=D.deletedIds||[];if(!D.deletedIds.includes(id))D.deletedIds.push(id);
+  D[coll]=D[coll].filter(x=>x.id!==id);save();render();}
+function delCategory(i){addTombstone('cat:'+D.categories[i]);D.deletedCats=D.deletedCats||[];D.deletedCats.push(D.categories[i]);D.categories.splice(i,1);save();render();}
 const delBtn=(coll,id)=>`<button class="danger sm" onclick="del('${coll}','${id}')">Excluir</button>`;
 const editBtn=(coll,id)=>`<button class="sec sm" onclick="startEdit('${coll}','${id}')">✏️ Editar</button>`;
 
