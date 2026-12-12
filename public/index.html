@@ -393,7 +393,6 @@ function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.pai
 function lancar(prefill={}){
   $('#app').innerHTML=head('➕ Lançar gasto')+`
   <div class="card"><h3>📷 Foto da nota ou PDF (nota/fatura)</h3>
-    <p class="mut">O app lê o arquivo no seu aparelho e preenche os dados para você conferir. Nada é salvo sem sua confirmação.</p>
     <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><h3>Novo gasto</h3>
@@ -404,14 +403,21 @@ function lancar(prefill={}){
     <div><label>Subcategoria</label><select id="e_sub">${subOptions(prefill.category||D.categories[0],prefill.subcategory)}</select></div></div>
     <div class="row">
     <div><label>Cartão (opcional)</label><select id="e_card"><option value="">Sem cartão / débito / pix</option>
-      ${D.cards.map(c=>`<option value="${c.id}" ${c.id===prefill.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+      ${D.cards.map(c=>`<option value="${c.id}" ${c.id===prefill.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+      <button type="button" class="ghost sm" style="margin-top:6px" onclick="toggleNewCard()">➕ Novo cartão</button></div></div>
+    <div id="newcard" class="hidden" style="border:1px dashed var(--line);border-radius:12px;padding:12px;margin:6px 0">
+      <b>💳 Novo cartão</b>
+      <label>Nome do cartão</label><input id="nc_name" placeholder="Ex.: Nubank, C6 Black">
+      <div class="row"><div><label>Dono</label><select id="nc_owner">${D.profiles.map(pr=>`<option value="${pr.id}">${esc(pr.name)}</option>`).join('')}</select></div>
+      <div><label>Limite (R$)</label><input id="nc_limit" type="number" step="0.01" min="0" value="0"></div></div>
+      <div class="row"><div><label>Fecha dia</label><input id="nc_closing" type="number" min="1" max="31"></div>
+      <div><label>Vence dia</label><input id="nc_due" type="number" min="1" max="31"></div></div>
+      <div style="height:6px"></div><button type="button" class="sm" onclick="saveNewCardInline()">Salvar cartão e continuar o lançamento</button>
+      <button type="button" class="ghost sm" onclick="toggleNewCard()">Cancelar</button></div>
     <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div>
     <div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
-    <p class="mut">Compra parcelada: informe o <b>valor total</b>, a <b>data da compra</b>, em quantas parcelas foi e quantas já foram pagas — o app mostra quantas faltam e projeta as próximas faturas.<br>
-    🧾 Se a compra foi <b>depois do dia de fechamento</b> do cartão, a 1ª parcela cai automaticamente na <b>fatura do mês seguinte</b> (cadastre o fechamento em Fixas e cartões → Editar o cartão).</p>
     <label><input type="checkbox" id="e_rec" style="width:auto"> 🔁 Assinatura/recorrente — cai todo mês neste cartão (ex.: Netflix, Spotify, academia)</label>
     <div class="row"><div><label>Recorrente até (opcional, vazio = sem fim)</label><input id="e_recuntil" type="month"></div></div>
-    <p class="mut">Na assinatura, o <b>valor é o mensal</b> e a <b>data é o dia que cai</b> — ela entra em toda fatura a partir daí, respeitando o fechamento do cartão.</p>
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div>
@@ -425,6 +431,17 @@ function lancar(prefill={}){
 }
 function autoFillCat(){const a=autoCat($('#e_desc').value);if(!a)return;
   if(D.categories.includes(a[0])){$('#e_cat').value=a[0];$('#e_sub').innerHTML=subOptions(a[0],a[1]);}}
+function toggleNewCard(){$('#newcard').classList.toggle('hidden');}
+function saveNewCardInline(){
+  const name=$('#nc_name').value.trim();if(!name){alert('Dê um nome ao cartão.');return;}
+  const c={id:uid(),name,ownerId:$('#nc_owner').value,limit:+$('#nc_limit').value||0,
+    closing:+$('#nc_closing').value||0,due:+$('#nc_due').value||0,pointsRate:0,pointsType:'real',dollarRate:5.7,pointsBalance:0};
+  D.cards.push(c);save();
+  const keep={desc:$('#e_desc').value,amount:$('#e_amount').value,date:$('#e_date').value,
+    category:$('#e_cat').value,subcategory:$('#e_sub').value,cardId:c.id,
+    installments:$('#e_inst').value,paidInstallments:$('#e_paidinst').value};
+  lancar(keep);window.scrollTo(0,0);
+}
 function addExpense(){
   const desc=$('#e_desc').value.trim(),amount=parseFloat($('#e_amount').value);
   if(!desc||!(amount>0))return alert('Preencha descrição e valor.');
