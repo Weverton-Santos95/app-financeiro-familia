@@ -233,7 +233,61 @@ function installmentsOf(mk){return D.expenses.filter(e=>e.cardId&&(+e.installmen
 function futureOf(mk){return D.future.filter(f=>f.month===mk).reduce((s,f)=>s+ +f.amount,0);}
 function avgExpenses(){let t=0,c=0;for(let k=1;k<=3;k++){const v=expensesOf(addMonths(curMonth(),-k),false);if(v>0){t+=v;c++;}}
   return c?t/c:expensesOf(curMonth(),false);}
-function cardPoints(c){const spent=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+ +e.amount,0);
+const CARD_DB=[
+ [/ultravioleta/,{points:true,program:'Nubank (pontos ou cashback)',rate:2.2,type:'dollar'}],
+ [/nubank|nu bank|roxinho/,{points:false,program:'',note:'o Nubank comum não acumula pontos'}],
+ [/c6.*(carbon|black|graphene)/,{points:true,program:'C6 Átomos',rate:2.5,type:'dollar'}],
+ [/c6/,{points:true,program:'C6 Átomos',rate:0.05,type:'real'}],
+ [/inter.*(black|win)/,{points:true,program:'Inter Loop',rate:0.2,type:'real'}],
+ [/inter.*prime/,{points:true,program:'Inter Loop',rate:0.4,type:'real'}],
+ [/inter.*platinum/,{points:true,program:'Inter Loop',rate:0.2,type:'real'}],
+ [/inter/,{points:true,program:'Inter Loop',rate:0.1,type:'real'}],
+ [/azul/,{points:true,program:'TudoAzul',rate:1,type:'real'}],
+ [/latam/,{points:true,program:'LATAM Pass',rate:1.5,type:'dollar'}],
+ [/smiles|gol/,{points:true,program:'Smiles',rate:1,type:'dollar'}],
+ [/aadvantage|american airlines/,{points:true,program:'AAdvantage',rate:1,type:'dollar'}],
+ [/pão de açúcar|pao de acucar/,{points:true,program:'Livelo',rate:1,type:'real'}],
+ [/credicard zero/,{points:false,program:'',note:'o Credicard Zero não acumula pontos (só descontos)'}],
+ [/credicard/,{points:true,program:'Programa de Pontos Itaú',rate:1,type:'real'}],
+ [/itau|itaú|personnalit|uniclass|click|iti/,{points:true,program:'Programa de Pontos Itaú',rate:1,type:'real'}],
+ [/bradesco/,{points:true,program:'Livelo',rate:1,type:'dollar'}],
+ [/banco do brasil|ourocard|\bbb\b/,{points:true,program:'Livelo',rate:1,type:'dollar'}],
+ [/santander/,{points:true,program:'Esfera',rate:1.5,type:'dollar'}],
+ [/caixa/,{points:true,program:'Pontos Caixa',rate:1,type:'dollar'}],
+ [/porto/,{points:true,program:'Porto Bank Plus',rate:2.5,type:'dollar'}],
+ [/safra/,{points:true,program:'Safra Rewards',rate:1,type:'dollar'}],
+ [/digio/,{points:true,program:'DigioClub',rate:1,type:'real'}],
+ [/nomad/,{points:true,program:'Nomad Pass',rate:1.6,type:'dollar'}],
+ [/\bxp\b|xp investimentos/,{points:false,program:'',note:'a XP devolve cashback/investback, não pontos'}],
+ [/mercado pago|mercadopago/,{points:false,program:'',note:'o Mercado Pago não acumula pontos (cashback conforme condições)'}],
+ [/picpay/,{points:false,program:'',note:'o PicPay devolve cashback, não pontos'}],
+ [/neon/,{points:false,program:'',note:'o Neon não acumula pontos'}],
+ [/pagbank|pagseguro/,{points:false,program:'',note:'o PagBank devolve cashback, não pontos'}],
+ [/meliuz|méluiz/,{points:false,program:'',note:'o Méliuz devolve cashback, não pontos'}],
+ [/pan|will bank|original|btg|modal|sofisa|bmg/,{points:false,program:'',note:'este cartão não acumula pontos'}]
+];
+function detectCard(name){
+  const n=(name||'').toLowerCase();
+  for(const[re,info]of CARD_DB)if(re.test(n))return info;
+  return null;
+}
+function cardDetectUI(prefix){
+  const name=$('#'+prefix+'_name').value;const d=detectCard(name);
+  const box=$('#'+prefix+'_detect');if(!box)return;
+  if(!name.trim()){box.innerHTML='';return;}
+  if(!d){box.innerHTML='<span class="mut">Não reconheci esse cartão — marque abaixo se ele pontua.</span>';return;}
+  box.innerHTML=d.points
+    ?`✅ <b>Pontua</b> no programa <b>${d.program}</b> (≈ ${d.rate} ${d.type==='dollar'?'pts/US$':'pts/R$'}). Pode ajustar se o seu for diferente.`
+    :`ℹ️ <b>Não pontua</b> — ${d.note||'sem programa de pontos'}.`;
+  const chk=$('#'+prefix+'_haspoints');if(chk){chk.checked=!!d.points;togglePointsFields(prefix);}
+  if(d.points){const r=$('#'+prefix+'_prate');if(r)r.value=d.rate;const t=$('#'+prefix+'_ptype');if(t)t.value=d.type;const pr=$('#'+prefix+'_program');if(pr)pr.value=d.program;}
+}
+function togglePointsFields(prefix){
+  const on=$('#'+prefix+'_haspoints')&&$('#'+prefix+'_haspoints').checked;
+  const f=$('#'+prefix+'_pointsfields');if(f)f.classList.toggle('hidden',!on);
+}
+function cardPoints(c){
+  if(c.hasPoints===false)return{spent:0,gen:0,total:0};const spent=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+ +e.amount,0);
   const gen=c.pointsType==='dollar'?spent/(+c.dollarRate||5.7)*(+c.pointsRate||0):spent*(+c.pointsRate||0);
   return{spent,gen,total:(+c.pointsBalance||0)+gen};}
 function fv(inv,years){const m=years*12;const r=inv.ratePeriod==='ano'?Math.pow(1+ +inv.rate/100,1/12)-1:+inv.rate/100;
@@ -289,7 +343,7 @@ function authScreen(){
     <label>Senha</label><input id="li_pw" type="password" autocomplete="current-password">
     <div style="height:10px"></div><button onclick="doLogin()">Entrar</button></div>
   <div class="card"><h3>Criar conta da família</h3>
-    <label>Nome da família</label><input id="rg_name" placeholder="Ex.: Família Silva">
+    <label>Nome da família</label><input id="rg_name">
     <label>E-mail</label><input id="rg_email" type="email" autocomplete="email">
     <label>Senha (mín. 6 caracteres)</label><input id="rg_pw" type="password" autocomplete="new-password">
     <div class="row"><div><label>🌎 Idioma / Language</label><select id="rg_lang">
@@ -311,7 +365,7 @@ function profileScreen(){
   ${D.profiles.map(p=>`<button class="prof" onclick="pickProfile('${p.id}')"><div class="avatar" style="background:${p.color}">${esc((p.name[0]||'?').toUpperCase())}</div>${esc(p.name)}</button>`).join('')}
   </div>
   <div class="card" style="max-width:420px;margin:24px auto;text-align:left"><h3>Novo perfil</h3>
-    <label>Nome</label><input id="np_name" placeholder="Ex.: Maria">
+    <label>Nome</label><input id="np_name">
     <label>Cor</label><div class="row">${COLORS.map(c=>`<button class="sm" style="background:${c};height:36px" onclick="window._nc='${c}'"></button>`).join('')}</div>
     <div style="height:10px"></div><button onclick="addProfile()">Adicionar perfil</button></div>
   <button class="sec sm" onclick="logout()">Sair da conta</button></div>`;
@@ -396,7 +450,7 @@ function lancar(prefill={}){
     <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><h3>Novo gasto</h3>
-    <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" placeholder="Ex.: Pizza de sexta, troca de óleo, remédio" oninput="autoFillCat()">
+    <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
     <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" min="0" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
     <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
@@ -407,7 +461,13 @@ function lancar(prefill={}){
       <button type="button" class="ghost sm" style="margin-top:6px" onclick="toggleNewCard()">➕ Novo cartão</button></div></div>
     <div id="newcard" class="hidden" style="border:1px dashed var(--line);border-radius:12px;padding:12px;margin:6px 0">
       <b>💳 Novo cartão</b>
-      <label>Nome do cartão</label><input id="nc_name" placeholder="Ex.: Nubank, C6 Black">
+      <label>Nome do cartão</label><input id="nc_name" oninput="cardDetectUI('nc')">
+      <div id="nc_detect" class="mut" style="margin:4px 0"></div>
+      <label><input type="checkbox" id="nc_haspoints" style="width:auto" onchange="togglePointsFields('nc')"> Este cartão pontua</label>
+      <div id="nc_pointsfields" class="hidden">
+      <div class="row"><div><label>Programa</label><input id="nc_program"></div>
+      <div><label>Regra</label><select id="nc_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
+      <div><label>Quantos pontos</label><input id="nc_prate" type="number" step="0.1"></div></div></div>
       <div class="row"><div><label>Dono</label><select id="nc_owner">${D.profiles.map(pr=>`<option value="${pr.id}">${esc(pr.name)}</option>`).join('')}</select></div>
       <div><label>Limite (R$)</label><input id="nc_limit" type="number" step="0.01" min="0" value="0"></div></div>
       <div class="row"><div><label>Fecha dia</label><input id="nc_closing" type="number" min="1" max="31"></div>
@@ -416,8 +476,8 @@ function lancar(prefill={}){
       <button type="button" class="ghost sm" onclick="toggleNewCard()">Cancelar</button></div>
     <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div>
     <div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
-    <label><input type="checkbox" id="e_rec" style="width:auto"> 🔁 Assinatura/recorrente — cai todo mês neste cartão (ex.: Netflix, Spotify, academia)</label>
-    <div class="row"><div><label>Recorrente até (opcional, vazio = sem fim)</label><input id="e_recuntil" type="month"></div></div>
+    <label><input type="checkbox" id="e_rec" style="width:auto"> 🔁 Assinatura mensal neste cartão</label>
+    <div class="row"><div><label>Recorrente até (opcional)</label><input id="e_recuntil" type="month"></div></div>
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div>
@@ -435,7 +495,7 @@ function toggleNewCard(){$('#newcard').classList.toggle('hidden');}
 function saveNewCardInline(){
   const name=$('#nc_name').value.trim();if(!name){alert('Dê um nome ao cartão.');return;}
   const c={id:uid(),name,ownerId:$('#nc_owner').value,limit:+$('#nc_limit').value||0,
-    closing:+$('#nc_closing').value||0,due:+$('#nc_due').value||0,pointsRate:0,pointsType:'real',dollarRate:5.7,pointsBalance:0};
+    closing:+$('#nc_closing').value||0,due:+$('#nc_due').value||0,hasPoints:$('#nc_haspoints').checked,pointsProgram:$('#nc_program').value.trim(),pointsRate:parseFloat($('#nc_prate').value)||0,pointsType:$('#nc_ptype').value,dollarRate:5.7,pointsBalance:0};
   D.cards.push(c);save();
   const keep={desc:$('#e_desc').value,amount:$('#e_amount').value,date:$('#e_date').value,
     category:$('#e_cat').value,subcategory:$('#e_sub').value,cardId:c.id,
@@ -568,7 +628,7 @@ function fixas(){
     ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><div><b>${esc(i.desc)}</b>
       <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div></div>
       <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div>`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
-    <label>Descrição</label><input id="i_desc" placeholder="Ex.: Salário + benefícios">
+    <label>Descrição</label><input id="i_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="i_amount" type="number" step="0.01"></div>
     <div><label>De quem</label><select id="i_profile">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
     <div><label>Mês</label><input id="i_month" type="month" value="${mk}"></div></div>
@@ -578,8 +638,7 @@ function fixas(){
   <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${f.paidMonth===mk?' · ✅ pago em '+monthName(mk):''}</div></div>
       <div class="valcol"><b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
-    <p class="mut">Toque no quadradinho pra marcar a conta como paga — ele fica verdinho ✅</p>
-    <label>Descrição</label><input id="f_desc" placeholder="Ex.: Aluguel, luz, internet">
+    <label>Descrição</label><input id="f_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
     <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
     <div><label>Categoria</label><select id="f_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div></div>
@@ -596,21 +655,25 @@ function fixas(){
         <div><div class="chip"></div><div class="num">•••• •••• •••• ${esc(c.name)}</div></div>
         <div class="cfoot"><span>${p?esc(p.name).toUpperCase():''}</span><span>Limite ${BRL(c.limit)}</span><span>Fecha ${c.closing||'-'} · Vence ${c.due||'-'}</span></div></div>
       <div class="item"><div style="flex:1"><div class="mut">
-      Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)}${items.some(e=>e.recurring)?' · 🔁 Assinaturas: '+BRL(items.filter(e=>e.recurring).reduce((s,e)=>s+ +e.amount,0))+'/mês':''} · Pontos: ${Math.floor(pts.total).toLocaleString('pt-BR')}</div>
+      Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)}${items.some(e=>e.recurring)?' · 🔁 Assinaturas: '+BRL(items.filter(e=>e.recurring).reduce((s,e)=>s+ +e.amount,0))+'/mês':''} ${c.hasPoints===false?' · Não pontua':' · Pontos: '+Math.floor(pts.total).toLocaleString('pt-BR')+(c.pointsProgram?' ('+esc(c.pointsProgram)+')':'')}</div>
       ${openCardId===c.id?`<div style="margin-top:8px"><b>Itens deste cartão</b>${items.map(e=>expItem(e)).join('')||'<p class="mut">Nenhum item ainda. Toque em "+ Item" e cadastre compra por compra, com as parcelas.</p>'}</div>`:''}</div>
       <div class="row" style="flex:none"><button class="sec sm" onclick="openCardId=openCardId==='${c.id}'?'':'${c.id}';render()">${openCardId===c.id?'Fechar':'Detalhar'}</button>
       <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div></div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
-    <label>Nome do cartão</label><input id="c_name" placeholder="Ex.: Nubank, C6 Black">
+    <label>Nome do cartão</label><input id="c_name" oninput="cardDetectUI('c')">
+    <div id="c_detect" class="mut" style="margin:4px 0"></div>
+    <label><input type="checkbox" id="c_haspoints" style="width:auto" onchange="togglePointsFields('c')"> Este cartão pontua</label>
     <div class="row"><div><label>Dono</label><select id="c_owner">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
     <div><label>Limite (R$)</label><input id="c_limit" type="number" step="0.01"></div>
     <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
     <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
-    <div class="row"><div><label>Regra de pontos</label><select id="c_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
-    <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1" placeholder="Ex.: 2.2"></div>
-    <div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
-    <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div>
+    <div id="c_pointsfields" class="hidden">
+    <div class="row"><div><label>Programa</label><input id="c_program"></div>
+    <div><label>Regra</label><select id="c_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
+    <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1"></div></div>
+    <div class="row"><div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
+    <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div></div>
     <div style="height:8px"></div><button id="c_btn" onclick="addCard()">Cadastrar cartão</button>
-    <p class="mut" style="margin-top:6px">Compra no cartão conta no mês da compra; a fatura entra só na projeção de caixa — sem contar duas vezes.</p></div>`;
+</div>`;
 }
 function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#i_desc').value.trim(),amount:a,profileId:$('#i_profile').value,month:$('#i_month').value||curMonth(),recurring:$('#i_rec').checked};
@@ -624,7 +687,7 @@ function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').va
 function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
   const data={name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:parseFloat($('#c_limit').value)||0,
     closing:$('#c_closing').value,due:$('#c_due').value,pointsType:$('#c_ptype').value,
-    pointsRate:parseFloat($('#c_prate').value)||0,dollarRate:parseFloat($('#c_dollar').value)||5.7,
+    hasPoints:$('#c_haspoints').checked,pointsProgram:$('#c_program').value.trim(),pointsRate:parseFloat($('#c_prate').value)||0,dollarRate:parseFloat($('#c_dollar').value)||5.7,
     pointsBalance:parseFloat($('#c_pbal').value)||0};
   if(editId.cards){Object.assign(D.cards.find(x=>x.id===editId.cards)||{},data);editId.cards=null;}else D.cards.push({id:uid(),...data});
   save();render();}
@@ -636,7 +699,7 @@ function futuros(){
     rows.push({mk,inc,proj,ok:proj<=inc});}
   $('#app').innerHTML=head('🔮 Gastos futuros')+`
   <div class="card"><h3>Planejar um gasto futuro</h3>
-    <label>O que vocês querem fazer/comprar</label><input id="fu_desc" placeholder="Ex.: Trocar a geladeira, viagem">
+    <label>O que vocês querem fazer/comprar</label><input id="fu_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="fu_amount" type="number" step="0.01"></div>
     <div><label>Mês</label><input id="fu_month" type="month" value="${addMonths(curMonth(),1)}"></div></div>
     <div style="height:8px"></div><button id="fu_btn" onclick="addFuture()">Adicionar ao planejamento</button></div>
@@ -708,7 +771,7 @@ let simResult=null;
 function simular(){
   $('#app').innerHTML=head('🤔 Posso comprar?')+`
   <div class="card"><h3>Simular uma compra antes de passar o cartão</h3>
-    <label>O que vocês querem comprar</label><input id="s_desc" placeholder="Ex.: Geladeira, celular, viagem">
+    <label>O que vocês querem comprar</label><input id="s_desc">
     <div class="row"><div><label>Valor total (R$)</label><input id="s_amount" type="number" step="0.01" min="0"></div>
     <div><label>Entrada (R$, opcional)</label><input id="s_down" type="number" step="0.01" min="0" value="0"></div>
     <div><label>Parcelas</label><input id="s_inst" type="number" min="1" max="48" value="1"></div></div>
@@ -824,7 +887,7 @@ function pontos(){
   ${D.cards.map(c=>{const p=cardPoints(c);return `<div class="card"><h3>💳 ${esc(c.name)}</h3>
     <div class="big" style="color:#a78bfa">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
     <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
-    (${c.pointsRate} pts por ${c.pointsType==='dollar'?'dólar':'real'}${c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):''})</div></div>`;}).join('')||'<div class="card"><p class="mut">Cadastre um cartão em "Fixas e cartões" com a regra de pontos.</p></div>'}
+    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Cadastre um cartão em "Fixas e cartões" com a regra de pontos.</p></div>'}
   <div class="card"><h3>🎯 Metas (viagem, brinde...)</h3>
     ${D.goals.map(g=>{const c=card(g.cardId);const have=c?cardPoints(c).total:0;
       const pct=Math.min(100,have/g.points*100);
@@ -835,7 +898,7 @@ function pontos(){
         <div class="mut">${Math.floor(have).toLocaleString('pt-BR')} de ${(+g.points).toLocaleString('pt-BR')} pts (${pct.toFixed(0)}%)
         ${have>=g.points?'· 🎉 meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
         ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${editBtn('goals',g.id)}${delBtn('goals',g.id)}</div>`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
-    <label>Nome da meta</label><input id="g_name" placeholder="Ex.: Viagem para o Nordeste, air fryer">
+    <label>Nome da meta</label><input id="g_name">
     <div class="row"><div><label>Pontos necessários</label><input id="g_points" type="number" min="1"></div>
     <div><label>Cartão</label><select id="g_card">${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
     <div><label>Prazo (opcional)</label><input id="g_deadline" type="date"></div></div>
@@ -866,11 +929,11 @@ function invest(){
     <div class="big" style="color:var(--grn)">${BRL(D.investments.reduce((s,i)=>s+ +i.amount,0))}</div>
     <p class="mut">Toque em “Ver projeção” em cada investimento pra ver o gráfico dele.</p></div>`:''}
   <div class="card"><h3>Cadastrar investimento</h3>
-    <div class="row"><div><label>Nome</label><input id="inv_name" placeholder="Ex.: Tesouro Selic, CDB, caixinha"></div>
-    <div><label>Onde investiu</label><input id="inv_where" placeholder="Ex.: Banco X, corretora Y"></div></div>
+    <div class="row"><div><label>Nome</label><input id="inv_name"></div>
+    <div><label>Onde investiu</label><input id="inv_where"></div></div>
     <div class="row"><div><label>Valor atual (R$, editável)</label><input id="inv_amount" type="number" step="0.01"></div>
     <div><label>Aporte mensal (R$)</label><input id="inv_monthly" type="number" step="0.01"></div>
-    <div><label>Taxa de juros (%)</label><input id="inv_rate" type="number" step="0.01" placeholder="Ex.: 1"></div>
+    <div><label>Taxa de juros (%)</label><input id="inv_rate" type="number" step="0.01"></div>
     <div><label>Período da taxa</label><select id="inv_period"><option value="mes">ao mês</option><option value="ano">ao ano</option></select></div></div>
     <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Cadastrar investimento</button>
     <p class="mut" style="margin-top:6px">A projeção usa juros compostos com a taxa de cada investimento — cadastre a taxa real do produto.</p></div>`;
@@ -1014,7 +1077,7 @@ function startEdit(coll,id){
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
   if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_limit',it.limit);set('#c_closing',it.closing);
-    set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);btn('#c_btn');}
+    set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);set('#c_program',it.pointsProgram||'');const hp=$('#c_haspoints');if(hp){hp.checked=it.hasPoints!==false&&(it.hasPoints===true||+it.pointsRate>0);togglePointsFields('c');}cardDetectUI('c');btn('#c_btn');}
   if(coll==='future'){set('#fu_desc',it.desc);set('#fu_amount',it.amount);set('#fu_month',it.month);btn('#fu_btn');}
   if(coll==='goals'){set('#g_name',it.name);set('#g_points',it.points);set('#g_card',it.cardId);set('#g_deadline',it.deadline);btn('#g_btn');}
   if(coll==='investments'){set('#inv_name',it.name);set('#inv_where',it.where);set('#inv_amount',it.amount);
