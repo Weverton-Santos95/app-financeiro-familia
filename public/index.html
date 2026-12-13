@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=36;
+const APP_VERSION=38;
 async function checkVersion(){
   try{
     const r=await fetch('/version.json?ts='+Date.now(),{cache:'no-store'});
@@ -161,20 +161,31 @@ function showUpdateBlock(v){
   if(document.getElementById('updBlock'))return;
   const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
   m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:center">
-    <div style="font-size:48px">🔄</div><h3>Atualização necessária</h3>
-    <p class="mut">Uma nova versão do Finanças da Família está disponível. Atualize para continuar usando todas as funções.</p>
-    <div style="height:10px"></div><button id="updBtn">Atualizar agora</button></div></div>`;
+    <div style="font-size:48px">🔄</div><h3>Atualizando o app</h3>
+    <p class="mut">Uma nova versão do Finanças da Família está sendo instalada. Só um instante...</p>
+    <div class="bar" style="height:14px;margin:16px 0 6px"><div id="updBar" style="width:4%;height:100%;background:linear-gradient(90deg,#38bdf8,#820ad1);transition:width .4s"></div></div>
+    <div class="mut" id="updPct">4%</div>
+    <div style="height:10px"></div><button id="updBtn" class="sec">Atualizar agora</button></div></div>`;
   document.body.appendChild(m);
-  document.getElementById('updBtn').onclick=async()=>{
-    const b=document.getElementById('updBtn');b.textContent='Atualizando...';b.disabled=true;
+  let pct=4;const bar=document.getElementById('updBar'),pctEl=document.getElementById('updPct');
+  const tick=setInterval(()=>{if(pct<90){pct+=Math.max(1,Math.round((92-pct)/6));bar.style.width=pct+'%';pctEl.textContent=pct+'%';}},350);
+  const finish=()=>{clearInterval(tick);bar.style.width='100%';pctEl.textContent='100%';setTimeout(()=>location.reload(true),500);};
+  const run=async()=>{
     try{
       if('serviceWorker' in navigator){
         const reg=await navigator.serviceWorker.getRegistration();
-        if(reg)await reg.update();
+        if(reg){
+          const done=new Promise(res=>{const to=setTimeout(res,8000);navigator.serviceWorker.addEventListener('controllerchange',()=>{clearTimeout(to);res();},{once:true});});
+          await reg.update();
+          if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+          await done;
+        }
       }
     }catch(e){}
-    setTimeout(()=>location.reload(true),1200);
+    finish();
   };
+  document.getElementById('updBtn').onclick=run;
+  run();
 }
 setInterval(checkVersion,60000);
 let family=null,D=null,profileId=localStorage.getItem('ff_profile')||'',tab='inicio',saveT=null,pendingItems=[];
@@ -186,7 +197,7 @@ async function api(path,method='GET',body){
 }
 /* ---- modo offline: cópia no celular + sincronização ao voltar a internet ---- */
 let syncing=false;
-const COLLS=['profiles','incomes','expenses','fixed','cards','future','investments','goals'];
+const COLLS=['profiles','incomes','expenses','fixed','cards','future','investments','goals','piggy'];
 function cacheLocal(){try{localStorage.setItem('ff_cache',JSON.stringify({family,D}));}catch(e){}}
 function loadCache(){try{const c=JSON.parse(localStorage.getItem('ff_cache')||'null');if(c&&c.D){family=c.family;D=c.D;return true;}}catch(e){}return false;}
 function tombstones(){try{return JSON.parse(localStorage.getItem('ff_deleted')||'[]');}catch(e){return[];}}
@@ -359,9 +370,9 @@ function render(){
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
   $('#nav').classList.remove('hidden');
-  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['divida','📉 Dívida'],['simular','🤔 Posso comprar?'],['relatorio','📋 Relatório'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
+  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['divida','📉 Dívida'],['simular','🤔 Posso comprar?'],['relatorio','📋 Relatório'],['imprevistos','⚠️ Imprevistos'],['cofrinhos','🐷 Cofrinhos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
   $('#nav').innerHTML=tabs.map(([k,l])=>{const[ic,...rest]=l.split(' ');return `<button class="${tab===k?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic}</span>${rest.join(' ')}</button>`;}).join('');
-  ({inicio,lancar,fixas,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray}[tab]||inicio)();translateDOM();
+  ({inicio,lancar,fixas,futuros,divida,simular,relatorio,imprevistos,cofrinhos,pontos,invest,graficos,ajustes,xray}[tab]||inicio)();translateDOM();
 }
 function head(title){const p=profile(profileId);
   return `<div class="bankhead"><div class="row" style="align-items:center">
@@ -1061,6 +1072,67 @@ function relatorio(){
 }
 
 /* Imprevistos */
+function cofrinhos(){
+  D.piggy=D.piggy||[];
+  const total=D.piggy.reduce((s,p)=>s+(+p.saved||0),0);
+  $('#app').innerHTML=head('🐷 Cofrinhos')+`
+  <div class="card" style="margin-top:14px"><div class="mut">Guardado nos cofrinhos</div>
+    <div class="big" style="color:var(--grn)">${BRL(total)}</div></div>
+  ${D.piggy.map(p=>{
+    const pct=p.target>0?Math.min(100,(+p.saved||0)/p.target*100):0;
+    const falta=Math.max(0,p.target-(+p.saved||0));
+    const meses=p.monthly>0&&falta>0?Math.ceil(falta/p.monthly):null;
+    const eta=meses?monthName(addMonths(curMonth(),meses)):'';
+    return `<div class="card">
+      <div class="item" style="border:none;padding:0"><div style="flex:1"><h3>🐷 ${esc(p.name)}</h3>
+      <div class="mut">${BRL(p.saved||0)} de ${BRL(p.target)}${p.monthly?' · guardando '+BRL(p.monthly)+'/mês':''}${p.deadline?' · até '+p.deadline.split('-').reverse().join('/'):''}</div></div>
+      <div class="valcol"><b class="hv" style="font-size:17px">${pct.toFixed(0)}%</b><div class="btns">${editBtn('piggy',p.id)}${delBtn('piggy',p.id)}</div></div></div>
+      <div class="bar" style="height:12px"><div style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#22c55e)"></div></div>
+      <div class="mut" style="margin-top:6px">${falta>0?'Faltam '+BRL(falta)+(meses?' · no ritmo atual, completa em '+eta:''):'🎉 Meta atingida!'}</div>
+      <div class="row" style="margin-top:8px"><div><input id="pg_amt_${p.id}" type="number" step="0.01" placeholder="Valor"></div>
+      <button class="sec sm" onclick="piggyMove('${p.id}',1)">➕ Guardar</button>
+      <button class="ghost sm" onclick="piggyMove('${p.id}',-1)">➖ Tirar</button></div>
+      ${editId.piggy===p.id?piggyEditForm(p):''}
+    </div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cofrinho ainda. Crie o primeiro abaixo — viagem, presente, emergência...</p></div>'}
+  <div class="card"><h3>Novo cofrinho</h3>
+    <label>Nome</label><input id="pg_name">
+    <div class="row"><div><label>Meta (R$)</label><input id="pg_target" type="number" step="0.01"></div>
+    <div><label>Já guardado (R$)</label><input id="pg_saved" type="number" step="0.01" value="0"></div>
+    <div><label>Guardar por mês (R$)</label><input id="pg_monthly" type="number" step="0.01"></div>
+    <div><label>Prazo (opcional)</label><input id="pg_deadline" type="date"></div></div>
+    <div style="height:8px"></div><button onclick="addPiggy()">Criar cofrinho</button></div>`;
+}
+function addPiggy(){
+  const name=$('#pg_name').value.trim(),target=parseFloat($('#pg_target').value);
+  if(!name||!(target>0))return alert('Preencha nome e meta.');
+  D.piggy=D.piggy||[];
+  D.piggy.push({id:uid(),name,target,saved:parseFloat($('#pg_saved').value)||0,monthly:parseFloat($('#pg_monthly').value)||0,deadline:$('#pg_deadline').value||''});
+  save();render();
+}
+function piggyMove(id,sign){
+  const p=(D.piggy||[]).find(x=>x.id===id);if(!p)return;
+  const v=parseFloat(document.querySelector('#pg_amt_'+CSS.escape(id)).value);
+  if(!(v>0))return alert('Digite o valor.');
+  p.saved=Math.max(0,(+p.saved||0)+sign*v);
+  save();render();
+}
+function piggyEditForm(p){
+  return editBox(`<b>Editar cofrinho</b>
+  <label>Nome</label><input id="pge_name" value="${esc(p.name)}">
+  <div class="row"><div><label>Meta (R$)</label><input id="pge_target" type="number" step="0.01" value="${p.target}"></div>
+  <div><label>Guardado (R$)</label><input id="pge_saved" type="number" step="0.01" value="${p.saved||0}"></div>
+  <div><label>Por mês (R$)</label><input id="pge_monthly" type="number" step="0.01" value="${p.monthly||0}"></div>
+  <div><label>Prazo (opcional)</label><input id="pge_deadline" type="date" value="${p.deadline||''}"></div></div>
+  <div style="height:8px"></div><button onclick="savePiggyEdit('${p.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('piggy')">Cancelar</button>`);
+}
+function savePiggyEdit(id){
+  const p=(D.piggy||[]).find(x=>x.id===id);if(!p)return;
+  const target=parseFloat($('#pge_target').value);
+  if(!$('#pge_name').value.trim()||!(target>0))return alert('Preencha nome e meta.');
+  Object.assign(p,{name:$('#pge_name').value.trim(),target,saved:parseFloat($('#pge_saved').value)||0,monthly:parseFloat($('#pge_monthly').value)||0,deadline:$('#pge_deadline').value||''});
+  editId.piggy=null;save();render();
+}
 function imprevistos(){
   const mk=curMonth();const reserveTarget=avgExpenses()*3+(fixedTotal()*3);
   const have=(+D.settings.saved||0)+D.investments.reduce((s,i)=>s+ +i.amount,0);
@@ -1391,7 +1463,7 @@ function saveInvEdit(id){
 function startEdit(coll,id){
   const it=(D[coll]||[]).find(x=>x.id===id);if(!it)return;
   editId[coll]=id;
-  tab={incomes:'fixas',fixed:'fixas',cards:'fixas',future:'futuros',goals:'pontos',investments:'invest'}[coll]||tab;
+  tab={incomes:'fixas',fixed:'fixas',cards:'fixas',future:'futuros',goals:'pontos',investments:'invest',piggy:'cofrinhos'}[coll]||tab;
   render();
   const set=(sel,v)=>{const el=$(sel);if(el)el.value=v??'';};
   const chk=(sel,v)=>{const el=$(sel);if(el)el.checked=!!v;};
