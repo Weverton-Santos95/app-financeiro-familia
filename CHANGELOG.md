@@ -15,6 +15,13 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — investimento sai do saldo? (v60)
+
+- **v60** — Ao cadastrar um investimento (e ao confirmar um aporte), o
+  app pergunta se o dinheiro saiu do saldo líquido do mês. Se sim,
+  lança nas saídas do mês (categoria Investimentos); se já estava
+  guardado de antes, não lança — o saldo continua certo nos dois casos.
+
 ## 13/12/2026 — telas separadas e contas variáveis (v59)
 
 - **v59** — "Fixas e cartões" virou três telas: Contas fixas, Cartões e
