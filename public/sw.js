@@ -1,6 +1,6 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v28';
+const CACHE = 'financas-v29';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -34,7 +34,9 @@ async function handleShare(req){
     if(file&&file.size)await cache.put('/shared-file',new Response(file,{headers:{'Content-Type':file.type||'application/octet-stream','X-File-Name':file.name||'comprovante'}}));
     await cache.put('/shared-meta',new Response(JSON.stringify({title:fd.get('title')||'',text:fd.get('text')||''}),{headers:{'Content-Type':'application/json'}}));
   }catch(err){}
-  return Response.redirect('/?shared=1',303);
+  const clientsList=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+  clientsList.forEach(c=>c.postMessage({type:'ff-shared-file'}));
+  return Response.redirect(new URL('/?shared=1',self.location.origin).href,303);
 }
 async function checkReminders(){
   try{
