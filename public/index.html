@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=61;
+const APP_VERSION=62;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -855,16 +855,12 @@ function lancar(prefill={}){
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label></div>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div></div>
-  <div class="card"><h3>🧾 Contas fixas de ${monthName(curMonth())}</h3>
-    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===curMonth(),`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===curMonth()?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">vence dia ${f.day||'-'}${f.paidMonth===curMonth()?' · ✅ pago':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div>
+  <div class="card"><button class="ghost" onclick="tab='fixas';render()">📌 Ir para as contas fixas</button></div>
   ${(()=>{const mk=curMonth();const invs=D.cards.map(c=>({c,v:D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,mk),0),paid:!!(c.paidInvoices&&c.paidInvoices[mk])})).filter(x=>x.v!==0);
     if(!invs.length)return '';
     return `<div class="card"><h3>💳 Contas variáveis — total ${BRL(invs.reduce((t,x)=>t+x.v,0))}</h3>
     ${invs.map(x=>`<div class="item">${chkBox(x.paid,`togglePaidInvoice('${x.c.id}')`)}<div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b class="${x.paid?'paidtxt':''}">Fatura ${esc(x.c.name)}</b><div class="mut">vence dia ${x.c.due||'-'}${x.paid?' · ✅ paga':' · tocar pra ver o Raio X'}</div></div><b class="hv">${BRL(x.v)}</b></div>`).join('')}
     <div style="height:8px"></div><button class="ghost" onclick="tab='cartoes';render()">Ir para os cartões</button></div>`;})()}
-  <div class="card"><h3>💳 Cartões — faturas de ${monthName(curMonth())}</h3>
-    ${D.cards.map(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);
-      return v>0?`<div class="item">${cardIcon(c)}<div style="flex:1"><b>Fatura ${esc(c.name)}</b><div class="mut">${monthName(curMonth())}${c.due?' · vence dia '+c.due:''}</div></div><b class="hv">${BRL(v)}</b><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button></div>`:'';}).join('')||'<p class="mut">Nenhuma fatura neste mês.</p>'}</div>
   <div class="card"><button class="sec" onclick="document.getElementById('ultimosGastos').classList.toggle('hidden')">🕘 Ver últimos gastos</button>
     <div id="ultimosGastos" class="hidden" style="margin-top:10px">
     ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum lançamento ainda.</p>'}</div></div>`;
@@ -1289,9 +1285,12 @@ function divida(){
     ${showDebtTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Parcelas</th></tr>
     ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td></tr>`).join('')}</table>`:''}</div>
   <div class="card"><h3>Quando cada parcela termina</h3>
-    ${items.map(x=>{const c=card(x.e.cardId);return `<div class="item">${cardIcon(c)}<div style="flex:1"><b>${esc(x.e.desc)}</b>
-      <div class="mut">${c?esc(c.name):''} · ${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(x.end)}</b></div></div>
-      <div class="valcol"><b class="hv" style="font-size:16px">${BRL(x.restante)}</b></div></div>`;}).join('')}
+    ${(()=>{const groups={};items.forEach(x=>{const k=x.e.cardId||'sem';(groups[k]=groups[k]||[]).push(x);});
+      return Object.entries(groups).map(([cid,list])=>{const c=card(cid);
+        return `<div class="item" style="border:none;padding-bottom:2px">${c?cardIcon(c):''}<b style="font-size:17px">${c?esc(c.name):'Sem cartão'}</b></div>
+        ${list.map(x=>`<div class="item" style="margin-left:14px"><div style="flex:1"><b>${esc(x.e.desc)}</b>
+          <div class="mut">${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(x.end)}</b></div></div>
+          <div class="valcol"><b class="hv" style="font-size:16px">${BRL(x.restante)}</b></div></div>`).join('')}`;}).join('');})()}
     <p class="mut">Casa e carro não entram: falta o nº de parcelas restantes.</p></div>`;
 }
 
