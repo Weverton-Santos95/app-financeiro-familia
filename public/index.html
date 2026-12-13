@@ -1439,7 +1439,12 @@ async function handleShared(){
     const fileRes=await cache.match('/shared-file');
     const veioShare=location.search.includes('shared=1');
     history.replaceState({},'',location.pathname);
-    if(!fileRes){if(veioShare){tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent='Não recebi o arquivo compartilhado. Tente compartilhar de novo ou use o botão abaixo pra escolher a foto/PDF.';}return;}
+    if(!fileRes){
+      const metaRes2=await cache.match('/shared-meta');
+      if(metaRes2){const m2=await metaRes2.json().catch(()=>({}));await cache.delete('/shared-meta');
+        tab='lancar';render();const cap2=document.querySelector('#ocr_caption');if(cap2&&(m2.text||m2.title))cap2.value=(m2.text||m2.title);
+        const st=document.querySelector('#ocr_status');if(st)st.textContent='Recebi o compartilhamento, mas sem o arquivo. Use o botão abaixo pra escolher a foto/PDF.';return;}
+      if(veioShare){tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent='Não recebi o arquivo compartilhado. Tente compartilhar de novo ou use o botão abaixo pra escolher a foto/PDF.';}return;}
     if(!profile(profileId)){render();return;}
     const claimed=await cache.delete('/shared-file');
     if(!claimed){tab='lancar';render();return;}
@@ -1451,6 +1456,7 @@ async function handleShared(){
     sharedCaption=(meta.text||meta.title||'').trim();
     tab='lancar';render();
     const cap=document.querySelector('#ocr_caption');if(cap)cap.value=sharedCaption;
+    const st0=document.querySelector('#ocr_status');if(st0)st0.textContent='📥 Comprovante recebido ('+Math.max(1,Math.round(blob.size/1024))+' KB) — lendo...';
     await readFile(null,file);
   }catch(e){}
 }
