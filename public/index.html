@@ -148,14 +148,38 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=40;
+const APP_VERSION=41;
 async function checkVersion(){
   try{
     const r=await fetch('/version.json?ts='+Date.now(),{cache:'no-store'});
     if(!r.ok)return;
     const j=await r.json();
+    const seen=+localStorage.getItem('ff_seen_version')||0;
     if(j.version>APP_VERSION)showUpdateBlock(j.version);
+    else if(j.version>seen){localStorage.setItem('ff_seen_version',j.version);if(seen>0)showPiggyDone();}
   }catch(e){}
+}
+function showPiggyDone(){
+  if(document.getElementById('updBlock'))return;
+  const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
+  m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:center">
+    <h3>App atualizado! 🎉</h3>
+    <svg width="180" height="150" viewBox="0 0 180 150" style="margin:10px auto;display:block">
+      <defs><clipPath id="pigClip2"><ellipse cx="88" cy="88" rx="62" ry="46"/></clipPath></defs>
+      <ellipse cx="88" cy="88" rx="62" ry="46" fill="#fbcfe8"/>
+      <g clip-path="url(#pigClip2)"><rect x="26" y="42" width="124" height="92" fill="#f59e0b" opacity="0.85"/></g>
+      <ellipse cx="88" cy="88" rx="62" ry="46" fill="none" stroke="#ec4899" stroke-width="4"/>
+      <circle cx="140" cy="82" r="13" fill="#f9a8d4" stroke="#ec4899" stroke-width="3"/>
+      <circle cx="136" cy="82" r="2.4" fill="#9d174d"/><circle cx="144" cy="82" r="2.4" fill="#9d174d"/>
+      <circle cx="112" cy="74" r="4" fill="#831843"/>
+      <path d="M70 46 L84 34 L92 48 Z" fill="#f9a8d4" stroke="#ec4899" stroke-width="3"/>
+      <rect x="58" y="126" width="10" height="14" rx="3" fill="#ec4899"/><rect x="108" y="126" width="10" height="14" rx="3" fill="#ec4899"/>
+      <rect x="76" y="40" width="24" height="5" rx="2.5" fill="#9d174d"/>
+    </svg>
+    <p class="mut">O cofrinho encheu: você já está na versão mais nova, com todas as funções.</p>
+    <div style="height:8px"></div><button onclick="document.getElementById('updBlock').remove()">Continuar</button></div></div>`;
+  document.body.appendChild(m);
+  setTimeout(()=>{const el=document.getElementById('updBlock');if(el)el.remove();},6000);
 }
 function showUpdateBlock(v){
   if(document.getElementById('updBlock'))return;
@@ -1486,7 +1510,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('messa
 /* início: retoma sessão */
 (async()=>{checkVersion();if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
   if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
-  await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
+  if(!locked)handleShared();await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
 async function handleShared(){
   if(locked||!token)return;
   const sp=new URLSearchParams(location.search);
@@ -1510,7 +1534,7 @@ async function handleShared(){
   try{
     const cache=await caches.open('ff-shared');
     const fileRes=await cache.match('/shared-file');
-    const veioShare=location.search.includes('shared=1');
+    const veioShare=location.search.includes('shared=1')||location.pathname==='/share';
     history.replaceState({},'',location.pathname);
     if(!fileRes){
       const metaRes2=await cache.match('/shared-meta');

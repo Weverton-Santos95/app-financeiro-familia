@@ -1,6 +1,6 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v40';
+const CACHE = 'financas-v41';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -38,7 +38,9 @@ async function handleShare(req){
     await cache.put('/shared-meta',new Response(JSON.stringify({title:fd.get('title')||'',text:fd.get('text')||'',url:fd.get('url')||'',file:fileInfo,at:Date.now()}),{headers:{'Content-Type':'application/json'}}));
   }catch(err){}
   const clientsList=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  for(const c of clientsList){try{await c.focus();}catch(e){}c.postMessage({type:'ff-shared-file'});}
+  let focused=false;
+  for(const c of clientsList){try{await c.focus();focused=true;}catch(e){}c.postMessage({type:'ff-shared-file'});}
+  if(!focused&&self.clients.openWindow){try{await self.clients.openWindow('/?shared=1');}catch(e){}}
   const shell=await caches.match('/index.html');
   if(shell)return shell;
   return Response.redirect(new URL('/?shared=1',self.location.origin).href,303);
