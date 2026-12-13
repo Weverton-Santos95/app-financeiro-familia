@@ -15,6 +15,17 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — formulários fechados e compromisso de aporte (v58)
+
+- **v58** — Todos os cadastros atrás de botão (renda, conta fixa, cartão,
+  meta, investimento): a tela mostra só o que já existe. Futuros sem o
+  formulário de planejar (o "Posso comprar?" já faz esse papel); fica só
+  o gráfico das contas. Dívida quase sem texto: valores nas barras onde
+  a soma cai e detalhes atrás de botão. Novo compromisso de aporte:
+  investimento e reserva de emergência ganham dia do aporte, lembrete
+  por notificação e check "Já fiz" no Início — confirmando, o valor
+  entra no investimento/reserva.
+
 ## 13/12/2026 — gráficos só com fatos (v57)
 
 - **v57** — Dívida sem suposições: saiu a coluna "Fica livre" e a linha
