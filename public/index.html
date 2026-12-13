@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=48;
+const APP_VERSION=49;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -409,10 +409,13 @@ function cardPoints(c){
   if(c.hasPoints===false)return{spent:0,gen:0,total:0};const spent=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+ +e.amount,0);
   const gen=c.pointsType==='dollar'?spent/(+c.dollarRate||5.7)*(+c.pointsRate||0):spent*(+c.pointsRate||0);
   return{spent,gen,total:(+c.pointsBalance||0)+gen};}
-function avgVariable(){let t=0,c=0;for(let k=1;k<=3;k++){const m=addMonths(curMonth(),-k);const v=expensesOf(m,false)-installmentsOf(m);if(expensesOf(m,false)>0){t+=Math.max(0,v);c++;}}
-  return c?t/c:Math.max(0,expensesOf(curMonth(),false)-installmentsOf(curMonth()));}
-function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal()-avgVariable()-installmentsOf(addMonths(curMonth(),1));
-  const sug=Math.max(0,Math.round(sobra*0.5));return{inc,sobra,sug,pct:inc?sug/inc*100:0};}
+function suggestion(){
+  const inc=incomeOf(curMonth());
+  const fix=fixedTotal(),gas=expensesOf(curMonth(),false);
+  const saldo=inc-fix-gas;
+  const sug=saldo>0?Math.round(saldo*0.5):0;
+  return{inc,fix,gas,saldo,sug,pct:inc?sug/inc*100:0};
+}
 
 /* navegação */
 /* ============================================================
@@ -585,7 +588,7 @@ function inicio(){
     <div class="kpi" style="border-left-color:var(--grn)"><small>Guardado + investido</small><b>${BRL((+D.settings.saved||0)+invTotal)}</b></div>
   </div>
   <div class="card"><h3>💡 Sugestão de investimento</h3>
-    <p class="mut">Saldo estimado: <b style="color:var(--txt)">${BRL(sug.sobra)}</b>. Sugestão: guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
+    <p class="mut">Renda ${BRL(sug.inc)} − fixas ${BRL(sug.fix)} − gastos ${BRL(sug.gas)} = <b style="color:${sug.saldo<0?'var(--red)':'var(--grn)'}">${saldoLabel(sug.saldo)} de ${BRL(sug.saldo)}</b>.<br>${sug.saldo>0?`Sugestão: guardar metade, <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).`:'Sem saldo pra guardar este mês.'}</p></div>
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
     <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
     <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
@@ -888,7 +891,8 @@ async function readFile(input,fileOverride){
       <div><label>Subcategoria</label><select id="pi_sub_${i}">${subOptions(it.category,it.subcategory)}</select></div>
       <div><label>Parcelas</label><input id="pi_inst_${i}" type="number" min="1" max="48" value="${it.installments||1}"></div>
       <div><label>Já pagas</label><input id="pi_paidinst_${i}" type="number" min="0" max="48" value="${it.paidInstallments||0}"></div></div>
-      <input type="hidden" id="pi_date_${i}" value="${it.date}"></div>`).join('')
+      <input type="hidden" id="pi_date_${i}" value="${it.date}">
+      ${matchFixed(it.desc,it.amount)?`<div class="mut" style="color:var(--grn)">✓ Bate com a conta fixa <b>${esc(matchFixed(it.desc,it.amount).desc)}</b> — ao confirmar, ela é marcada como paga e atualizada (valor e vencimento), sem duplicar.</div>`:''}</div>`).join('')
       +`<p class="mut">💳 Detectei: <b>${esc(payLabel)}</b> — já deixei selecionado abaixo.${(isPix||isDebit)?' Pix/débito entra como já pago.':''}</p>`
       +((pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))?`<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">
         <b>📅 Cadastro detectado no comprovante</b>
@@ -903,14 +907,32 @@ async function readFile(input,fileOverride){
   }catch(e){st.textContent='Erro ao ler: '+e.message+'. Preencha manualmente.';}
 }
 function cancelOcr(){pendingItems=[];pendingMeta=null;pendingFileHash=null;const b=$('#ocr_items');if(b)b.innerHTML='';const st=$('#ocr_status');if(st)st.textContent='Leitura cancelada. Nada foi lançado.';}
+function matchFixed(desc,amount){
+  const nd=normDesc(desc||'');if(!nd)return null;
+  return D.fixed.find(f=>{
+    const nf=normDesc(f.desc);
+    if(nf&&(nd.includes(nf)||nf.includes(nd)))return true;
+    const toks=nf.split(' ').filter(t=>t.length>3);
+    const distinctive=['energia','celular','internet','agua','gas','condominio','aluguel','seguro','carro','casa','remedio','remedios'];
+    if(toks.some(t=>distinctive.includes(t)&&nd.includes(t)))return true;
+    return Math.abs(+f.amount-amount)<0.01&&toks.some(t=>nd.includes(t));
+  })||null;
+}
 function confirmItems(force){
   if(!force&&pendingFileHash&&D.expenses.some(e=>e.fileHash&&e.fileHash===pendingFileHash)){
     const dup=D.expenses.find(e=>e.fileHash===pendingFileHash);
     dupModal(dup,()=>confirmItems(true));return;
   }
-  let skipped=0;
+  let skipped=0,confirmedFixed=0;
   pendingItems.forEach((it,i)=>{
     const desc=$('#pi_desc_'+i).value.trim(),amount=parseFloat($('#pi_amt_'+i).value);
+    const fx=!$('#pi_card').value?matchFixed(desc,amount):null;
+    if(fx&&desc&&amount>0){
+      fx.amount=amount;fx.paidMonth=monthKey($('#pi_date_'+i).value)||curMonth();
+      const dueEl=$('#pi_due');if(dueEl&&dueEl.value)fx.day=+dueEl.value;
+      else if(pendingMeta&&pendingMeta.dueDay)fx.day=+pendingMeta.dueDay;
+      confirmedFixed++;return;
+    }
     const cand={desc,amount,date:$('#pi_date_'+i).value,cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1)};
     if(desc&&amount>0&&!force&&findDup(cand)){skipped++;return;}
     if(desc&&amount>0)D.expenses.push({id:uid(),desc,amount,date:$('#pi_date_'+i).value,fileHash:pendingFileHash,
@@ -928,6 +950,7 @@ function confirmItems(force){
   }
   const notes=applyMetaToRegistry(cid,pendingItems);
   pendingItems=[];pendingFileHash='';pendingMeta=null;save();tab='inicio';render();
+  if(confirmedFixed)alert('✅ '+confirmedFixed+' conta(s) fixa(s) confirmada(s) como paga(s) e atualizada(s), sem duplicar.');
   if(skipped)alert('⚠️ '+skipped+' item(ns) repetido(s) não foram salvos pra não duplicar.');
   if(notes.length)alert('✅ Cadastro arrumado: '+notes.join('; ')+'.');
 }
@@ -1213,7 +1236,7 @@ function invest(){
   const years=[1,2,5,10];
   $('#app').innerHTML=head('📈 Investimentos')+`
   <div class="card"><h3>💡 Quanto guardar?</h3>
-    <p class="mut">Saldo estimado: <b style="color:var(--txt)">${BRL(sug.sobra)}/mês</b>. Sugestão: investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
+    <p class="mut">Renda ${BRL(sug.inc)} − fixas ${BRL(sug.fix)} − gastos ${BRL(sug.gas)} = <b style="color:${sug.saldo<0?'var(--red)':'var(--grn)'}">${saldoLabel(sug.saldo)} de ${BRL(sug.saldo)}</b>.<br>${sug.saldo>0?`Sugestão: investir metade, <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).`:'Sem saldo pra investir este mês.'}</p></div>
   ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
