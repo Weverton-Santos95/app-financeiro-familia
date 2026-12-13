@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finanças da Família — Uso do app</title>
+<style>
+  body{font-family:system-ui,sans-serif;margin:0;background:#f6f4fb;color:#1f2430;padding:20px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:#6b7280;font-size:14px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+  .card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  .card small{color:#6b7280;display:block}
+  .card b{font-size:28px}
+  .bar{display:flex;align-items:flex-end;gap:4px;height:90px;margin-top:10px}
+  .bar div{flex:1;background:#820ad1;border-radius:4px 4px 0 0;min-height:3px}
+  .labels{display:flex;gap:4px;font-size:10px;color:#6b7280}
+  .labels span{flex:1;text-align:center;overflow:hidden}
+  table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden}
+  th,td{padding:10px 12px;text-align:left;font-size:14px;border-bottom:1px solid #eee}
+  th{background:#faf8ff}
+  #err{color:#b91c1c}
+  @media (prefers-color-scheme:dark){body{background:#12121a;color:#eee}.card,table{background:#1d1d28}th{background:#23232f}th,td{border-color:#2c2c3a}}
+</style>
+</head>
+<body>
+<h1>📊 Uso do app</h1>
+<div class="sub">Só a conta do dono do app vê esta página. Só números do aplicativo: cadastros e famílias ativas. Nenhuma informação pessoal.</div>
+<div id="err"></div>
+<div id="out"></div>
+<script>
+const fmt=d=>d?new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+fetch('/api/admin-stats',{headers:{Authorization:'Bearer '+(localStorage.getItem('ff_token')||'')}})
+ .then(async r=>{ if(!r.ok) throw new Error((await r.json().catch(()=>({}))).error||'Erro '+r.status); return r.json(); })
+ .then(s=>{
+  const max=Math.max(1,...s.byDay.map(d=>d.n));
+  document.getElementById('out').innerHTML=
+   `<div class="grid">
+     <div class="card"><small>Famílias cadastradas</small><b>${s.families}</b></div>
+     <div class="card"><small>Pessoas (perfis)</small><b>${s.profiles}</b></div>
+     <div class="card"><small>Ativas nos últimos 7 dias</small><b>${s.active7d}</b></div>
+     <div class="card"><small>Ativas nos últimos 30 dias</small><b>${s.active30d}</b></div>
+     <div class="card"><small>Novas nos últimos 7 dias</small><b>${s.new7d}</b></div>
+    </div>
+    <div class="card"><small>Cadastros por dia (últimos 14 dias)</small>
+      <div class="bar">${s.byDay.map(d=>`<div title="${d.date}: ${d.n}" style="height:${d.n/max*100}%"></div>`).join('')}</div>
+      <div class="labels">${s.byDay.map(d=>`<span>${d.date.slice(8)}/${d.date.slice(5,7)}</span>`).join('')}</div>
+    </div>
+    `;
+ })
+ .catch(e=>{document.getElementById('err').textContent='Não consegui carregar: '+e.message+' (entre no app com a sua conta neste navegador e recarregue).';});
+</script>
+</body>
+</html>
