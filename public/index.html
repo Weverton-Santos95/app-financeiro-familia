@@ -427,6 +427,13 @@ async function saveReminders(){
     await cache.put('/reminders',new Response(JSON.stringify(list),{headers:{'Content-Type':'application/json'}}));
   }catch(e){}
 }
+async function setupDone(){localStorage.setItem('ff_setup_done','1');render();}
+async function setupActivate(kind){
+  if(kind==='bio'){await enableBio();}
+  else{await enableReminders();}
+  if(localStorage.getItem('ff_bio')&&(typeof Notification==='undefined'||Notification.permission==='granted'))localStorage.setItem('ff_setup_done','1');
+  render();
+}
 async function enableReminders(){
   try{
     const perm=await Notification.requestPermission();
@@ -478,7 +485,13 @@ function inicio(){
   </div>
   <div class="card"><h3>💡 Sugestão de investimento</h3>
     <p class="mut">Sobra estimada: <b style="color:var(--txt)">${BRL(sug.sobra)}</b>. Sugestão: guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
-  ${!localStorage.getItem('ff_bio')?`<div class="card" style="border:2px solid #facc15"><h3>🔐 Proteja com sua digital</h3>
+  ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
+    <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
+    <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
+    <div style="height:8px"></div>
+    <div class="row"><button onclick="setupActivate('bio')">👆 Ativar digital</button><button class="sec" onclick="setupActivate('notif')">⏰ Ativar notificações</button></div>
+    <div style="height:8px"></div><button class="ghost sm" onclick="setupDone()">Agora não</button></div>`
+  :!localStorage.getItem('ff_bio')?`<div class="card" style="border:2px solid #facc15"><h3>🔐 Proteja com sua digital</h3>
     <p class="mut">Ative para travar o app com sua digital.</p>
     <div style="height:8px"></div><button onclick="enableBio()">👆 Ativar digital agora</button></div>`:''}
   <div class="card"><h3>📋 Contas e relatório</h3>

@@ -1,6 +1,6 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v25';
+const CACHE = 'financas-v26';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
