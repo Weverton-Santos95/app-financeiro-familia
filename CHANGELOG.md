@@ -15,6 +15,13 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — aporte manual (v61)
+
+- **v61** — Botão "💰 Fazer aporte" em cada investimento: digita o valor,
+  soma no investimento na hora e já entra na projeção (que parte do
+  valor atual). Fica o histórico dos últimos aportes no cartão, e a
+  pergunta "saiu do saldo do mês?" continua valendo.
+
 ## 13/12/2026 — investimento sai do saldo? (v60)
 
 - **v60** — Ao cadastrar um investimento (e ao confirmar um aporte), o
