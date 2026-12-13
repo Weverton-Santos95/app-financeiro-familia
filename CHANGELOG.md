@@ -15,6 +15,16 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — mês do pagamento e dólar automático (v63)
+
+- **v63** — Cartão ganha a opção "A fatura é paga no mês seguinte":
+  "termina em" e "última em" passam a mostrar o mês em que a fatura é
+  paga (fatura de janeiro paga em fevereiro aparece como fevereiro).
+  Nos pontos, o app não sobrescreve mais a regra digitada (a referência
+  do cartão só preenche campo vazio, uma vez) e a cotação do dólar é
+  buscada atualizada automaticamente ao cadastrar cartão que pontua
+  por dólar.
+
 ## 13/12/2026 — Lançar limpo e dívida agrupada (v62)
 
 - **v62** — A tela Lançar não repete mais a lista de contas fixas (fica
