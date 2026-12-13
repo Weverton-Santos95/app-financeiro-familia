@@ -148,6 +148,35 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
+const APP_VERSION=36;
+async function checkVersion(){
+  try{
+    const r=await fetch('/version.json?ts='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;
+    const j=await r.json();
+    if(j.version>APP_VERSION)showUpdateBlock(j.version);
+  }catch(e){}
+}
+function showUpdateBlock(v){
+  if(document.getElementById('updBlock'))return;
+  const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
+  m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:center">
+    <div style="font-size:48px">🔄</div><h3>Atualização necessária</h3>
+    <p class="mut">Uma nova versão do Finanças da Família está disponível. Atualize para continuar usando todas as funções.</p>
+    <div style="height:10px"></div><button id="updBtn">Atualizar agora</button></div></div>`;
+  document.body.appendChild(m);
+  document.getElementById('updBtn').onclick=async()=>{
+    const b=document.getElementById('updBtn');b.textContent='Atualizando...';b.disabled=true;
+    try{
+      if('serviceWorker' in navigator){
+        const reg=await navigator.serviceWorker.getRegistration();
+        if(reg)await reg.update();
+      }
+    }catch(e){}
+    setTimeout(()=>location.reload(true),1200);
+  };
+}
+setInterval(checkVersion,60000);
 let family=null,D=null,profileId=localStorage.getItem('ff_profile')||'',tab='inicio',saveT=null,pendingItems=[];
 async function api(path,method='GET',body){
   const r=await fetch(path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:body?JSON.stringify(body):undefined});
@@ -1431,7 +1460,7 @@ document.addEventListener('visibilitychange',async()=>{
 
 if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='ff-shared-file')handleShared();});}
 /* início: retoma sessão */
-(async()=>{if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
+(async()=>{checkVersion();if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
   if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
   await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
 async function handleShared(){
