@@ -379,10 +379,10 @@ function authScreen(){
     <p class="mut" style="margin-top:8px">Depois, crie um perfil para cada pessoa.</p></div></div>`;
 }
 async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li_email').value,password:$('#li_pw').value});
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();try{localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();}catch(e){alert(e.message);}}
 async function doRegister(){try{const r=await api('/api/register','POST',{familyName:$('#rg_name').value,email:$('#rg_email').value,password:$('#rg_pw').value});
   try{localStorage.setItem('ff_newlang',$('#rg_lang').value);localStorage.setItem('ff_newcur',$('#rg_cur').value);}catch(e){}
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();render();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();try{localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();}catch(e){alert(e.message);}}
 function profileScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div class="center" style="margin-top:5vh"><h1>Quem está usando?</h1><p class="mut">${esc(family.name)}</p>
@@ -395,7 +395,7 @@ function profileScreen(){
     <div style="height:10px"></div><button onclick="addProfile()">Adicionar perfil</button></div>
   <button class="sec sm" onclick="logout()">Sair da conta</button></div>`;
 }
-function pickProfile(id){profileId=id;localStorage.setItem('ff_profile',id);render();}
+function pickProfile(id){profileId=id;localStorage.setItem('ff_profile',id);render();handleShared();}
 function addProfile(){const n=$('#np_name').value.trim();if(!n)return alert('Digite o nome.');
   const p={id:uid(),name:n,color:window._nc||COLORS[D.profiles.length%COLORS.length]};
   D.profiles.push(p);save();pickProfile(p.id);}
@@ -408,7 +408,7 @@ async function deleteAccount(){
   token=null;D=null;family=null;profile=null;authScreen();
   alert('Conta e dados excluídos. Obrigado por usar o Finanças da Família.');
 }
-async function logout(){try{await api('/api/logout','POST',{});}catch(e){}
+async function logout(){try{await api('/api/logout','POST',{});}catch(e){}try{localStorage.removeItem('ff_unlocked_at');sessionStorage.removeItem('ff_unlocked');}catch(e){}
   token='';D=null;family=null;profileId='';['ff_token','ff_profile','ff_cache','ff_dirty','ff_deleted'].forEach(k=>localStorage.removeItem(k));render();}
 
 /* Início */
@@ -1400,9 +1400,10 @@ function lockScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div class="lockwrap"><div style="font-size:64px">🔐</div>
     <h1>Finanças da Família</h1><p class="mut" style="margin:8px 0 20px">Confirme que é você pra ver as finanças.</p>
-    <button onclick="unlockBio()">👆 Desbloquear com a digital</button>
+    <p id="lock_shared" class="mut" style="margin:0 0 14px"></p><button onclick="unlockBio()">👆 Desbloquear com a digital</button>
     <div style="height:10px"></div>
     <button class="sec" onclick="logout()">Entrar com a senha da família</button></div>`;
+  try{caches.open('ff-shared').then(async c=>{const f=await c.match('/shared-file');const el=document.querySelector('#lock_shared');if(f&&el)el.innerHTML='📎 <b>Comprovante recebido!</b> Desbloqueie pra lançar.';});}catch(e){}
 }
 async function unlockBio(){
   try{
@@ -1411,7 +1412,7 @@ async function unlockBio(){
       challenge:crypto.getRandomValues(new Uint8Array(32)),
       allowCredentials:id?[{type:'public-key',id:unb64(id)}]:[],
       userVerification:'required',timeout:60000}});
-    locked=false;try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}render();handleShared();
+    locked=false;try{sessionStorage.setItem('ff_unlocked','1');localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();
   }catch(e){alert('Digital não reconhecida. Tente de novo ou entre com a senha.');}
 }
 
@@ -1423,27 +1424,31 @@ document.addEventListener('visibilitychange',async()=>{
   if(Date.now()-hiddenAt<300000){handleShared();return;}
   let shared=false;try{const c=await caches.open('ff-shared');shared=!!(await c.match('/shared-file'));}catch(e){}
   if(shared){handleShared();return;}
-  if(localStorage.getItem('ff_bio')){locked=true;try{sessionStorage.removeItem('ff_unlocked');}catch(e){}lockScreen();}
+  if(localStorage.getItem('ff_bio')){locked=true;try{sessionStorage.removeItem('ff_unlocked');localStorage.removeItem('ff_unlocked_at');}catch(e){}lockScreen();}
 });
 
 if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='ff-shared-file')handleShared();});}
 /* início: retoma sessão */
-(async()=>{if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1';}catch(e){}
+(async()=>{if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
   if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
   await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
 async function handleShared(){
   if(locked||!token)return;
   try{
     const cache=await caches.open('ff-shared');
-    const metaRes=await cache.match('/shared-meta');const meta=metaRes?await metaRes.json():{};
     const fileRes=await cache.match('/shared-file');
+    const veioShare=location.search.includes('shared=1');
     history.replaceState({},'',location.pathname);
-    if(!fileRes){if(location.search.includes('shared=1')){tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent='Não recebi o arquivo compartilhado. Tente compartilhar de novo ou use o botão abaixo pra escolher a foto/PDF.';}return;}
+    if(!fileRes){if(veioShare){tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent='Não recebi o arquivo compartilhado. Tente compartilhar de novo ou use o botão abaixo pra escolher a foto/PDF.';}return;}
+    if(!profile(profileId)){render();return;}
+    const claimed=await cache.delete('/shared-file');
+    if(!claimed){tab='lancar';render();return;}
+    const metaRes=await cache.match('/shared-meta');const meta=metaRes?await metaRes.json():{};
+    await cache.delete('/shared-meta');
     const blob=await fileRes.blob();
     const name=fileRes.headers.get('X-File-Name')||'comprovante';
     const file=new File([blob],name,{type:blob.type});
     sharedCaption=(meta.text||meta.title||'').trim();
-    await cache.delete('/shared-file');await cache.delete('/shared-meta');
     tab='lancar';render();
     const cap=document.querySelector('#ocr_caption');if(cap)cap.value=sharedCaption;
     await readFile(null,file);
