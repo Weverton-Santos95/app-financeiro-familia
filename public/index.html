@@ -490,7 +490,7 @@ function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
   const n=Math.max(1,+e.installments||1);
   const sub=[e.date.split('-').reverse().join('/'),c?esc(c.name):esc(e.category),n>1?n+'x de '+BRL(e.amount/n):'',e.recurring?'🔁 mensal':''].filter(Boolean).join(' · ');
   return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1;min-width:0"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${sub}</div></div>
-  <div class="valcol"><b class="hv" style="font-size:16px">${n>1?BRL(e.amount/n)+'<span class="mut" style="font-size:12px">/mês</span>':(e.amount<0?'<span style="color:#16a34a">'+BRL(e.amount)+'</span>':BRL(e.amount))}</b><div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>`;}
+  <div class="valcol"><b class="hv" style="font-size:16px">${n>1?BRL(e.amount/n)+'<span class="mut" style="font-size:12px">/mês</span>':(e.amount<0?'<span style="color:#16a34a">'+BRL(e.amount)+'</span>':BRL(e.amount))}</b><div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>${editId.expenses===e.id?expEditForm(e):''}`;}
 let xrayCard='',xrayMonth='';
 function openXray(cardId){xrayCard=cardId;xrayMonth=curMonth();tab='xray';render();}
 function xray(){
@@ -508,7 +508,7 @@ function xray(){
     <div style="height:8px"></div>
     ${items.map(e=>{const n=Math.max(1,+e.installments||1);const k=parcNum(e);
       return `<div class="item">${cardIcon(c)}<div style="flex:1;min-width:0"><b>${esc(e.desc)}</b><div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${e.recurring?' · 🔁 mensal':''}</div></div>
-      <div class="valcol"><b class="hv" style="font-size:16px">${BRL(parcelInMonth(e,mk))}</b>${n>1?`<div class="mut">Parcela ${k} de ${n}</div>`:''}<div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>`;}).join('')||'<p class="mut">Nada cai nesta fatura.</p>'}
+      <div class="valcol"><b class="hv" style="font-size:16px">${BRL(parcelInMonth(e,mk))}</b>${n>1?`<div class="mut">Parcela ${k} de ${n}</div>`:''}<div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>${editId.expenses===e.id?expEditForm(e):''}`;}).join('')||'<p class="mut">Nada cai nesta fatura.</p>'}
     <div style="height:8px"></div><button class="ghost" onclick="tab='fixas';render()">← Voltar aos cartões</button></div>`;
 }
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
@@ -531,7 +531,7 @@ function lancar(prefill={}){
       <b>💳 Novo cartão</b>
       <label>Nome do cartão</label><input id="nc_name" oninput="cardDetectUI('nc')">
       <div id="nc_detect" class="mut" style="margin:4px 0"></div>
-      <label><input type="checkbox" id="nc_haspoints" style="width:auto" onchange="togglePointsFields('nc')"> Este cartão pontua</label>
+      <label><input type="checkbox" id="nc_haspoints" style="width:auto" onchange="togglePointsFields('nc')"> Este cartão pontua (opcional)</label>
       <div id="nc_pointsfields" class="hidden">
       <div class="row"><div><label>Programa</label><input id="nc_program"></div>
       <div><label>Regra</label><select id="nc_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
@@ -700,7 +700,7 @@ function fixas(){
   <div class="card"><h3>💵 Renda familiar (editável)</h3>
     ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><div><b>${esc(i.desc)}</b>
       <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div></div>
-      <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div>`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
+      <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div>${editId.incomes===i.id?incomeEditForm(i):''}`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
     <label>Descrição</label><input id="i_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="i_amount" type="number" step="0.01"></div>
     <div><label>De quem</label><select id="i_profile">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
@@ -710,7 +710,7 @@ function fixas(){
 
   <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${f.paidMonth===mk?' · ✅ pago em '+monthName(mk):''}</div></div>
-      <div class="valcol"><b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
+      <div class="valcol"><b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
     <label>Descrição</label><input id="f_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
     <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
@@ -727,25 +727,10 @@ function fixas(){
         <div class="row" style="align-items:center"><div class="brand">${esc(bs[1])}</div><div style="text-align:right;font-size:20px">)))</div></div>
         <div><div class="chip"></div><div class="num">•••• •••• •••• ${esc(c.name)}</div></div>
         <div class="cfoot"><span>${p?esc(p.name).toUpperCase():''}</span><span>Limite ${BRL(c.limit)}</span><span>Fecha ${c.closing||'-'} · Vence ${c.due||'-'}</span></div></div>
-      <div class="item"><div style="flex:1"><div class="mut">
-      Fatura estimada do mês: ${BRL(fatura)} · Parcelas futuras restantes: ${BRL(restante)}${items.some(e=>e.recurring)?' · 🔁 Assinaturas: '+BRL(items.filter(e=>e.recurring).reduce((s,e)=>s+ +e.amount,0))+'/mês':''} ${c.hasPoints===false?' · Não pontua':' · Pontos: '+Math.floor(pts.total).toLocaleString('pt-BR')+(c.pointsProgram?' ('+esc(c.pointsProgram)+')':'')}</div>
-      ${openCardId===c.id?`<div style="margin-top:8px"><b>Itens deste cartão</b>${items.map(e=>expItem(e)).join('')||'<p class="mut">Nenhum item ainda. Toque em "+ Item".</p>'}</div>`:''}</div>
-      <div class="row" style="flex:none"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
-      <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div></div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
-    <label>Nome do cartão</label><input id="c_name" oninput="cardDetectUI('c')">
-    <div id="c_detect" class="mut" style="margin:4px 0"></div>
-    <label><input type="checkbox" id="c_haspoints" style="width:auto" onchange="togglePointsFields('c')"> Este cartão pontua</label>
-    <div class="row"><div><label>Dono</label><select id="c_owner">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
-    <div><label>Limite (R$)</label><input id="c_limit" type="number" step="0.01"></div>
-    <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
-    <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
-    <div id="c_pointsfields" class="hidden">
-    <div class="row"><div><label>Programa</label><input id="c_program"></div>
-    <div><label>Regra</label><select id="c_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
-    <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1"></div></div>
-    <div class="row"><div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
-    <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div></div>
-    <div style="height:8px"></div><button id="c_btn" onclick="addCard()">Cadastrar cartão</button>
+      <div class="row" style="margin:8px 0"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
+      <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div>
+      ${editId.cards===c.id?editBox('<b>Editar cartão</b>'+cardFormHTML()):''}</div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
+    ${editId.cards?'':cardFormHTML()}
 </div>`;
 }
 function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
@@ -780,7 +765,7 @@ function futuros(){
     ${D.future.slice().sort((a,b)=>a.month.localeCompare(b.month)).map(f=>{
       const inc=incomeOf(f.month),proj=fixedTotal()+installmentsOf(f.month)+futureOf(f.month)+avgExpenses();
       return `<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${monthName(f.month)} · ${proj<=inc?'✅ cabe no orçamento':'❌ estoura o orçamento'} (projeção ${BRL(proj)} de ${BRL(inc)})</div></div>
-      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${editBtn('future',f.id)}${delBtn('future',f.id)}</div></div>`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
+      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${editBtn('future',f.id)}${delBtn('future',f.id)}</div></div>${editId.future===f.id?futureEditForm(f):''}`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
   <div class="card"><h3>Projeção dos próximos 12 meses</h3>
     <table><tr><th>Mês</th><th>Renda</th><th>Projeção</th><th>Sobra</th></tr>
     ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.inc)}</td><td style="color:${r.ok?'#34d399':'#f87171'}">${BRL(r.proj)}</td><td>${BRL(r.inc-r.proj)}</td></tr>`).join('')}</table>
@@ -897,7 +882,7 @@ function simToExpense(){
   tab='lancar';render();
   const set=(sel,v)=>{const el=$(sel);if(el)el.value=v;};
   set('#e_desc',s.desc);set('#e_amount',s.amount);set('#e_date',s.date);set('#e_card',s.cardId||'');set('#e_inst',s.inst);
-  window.scrollTo(0,0);
+  const fb=$('#c_btn')||$('#ex_desc')||$('#ei_desc')||$('#ef_desc')||$('#fu2_desc')||$('#g2_name')||$('#iv_name');if(fb)fb.scrollIntoView({behavior:'smooth',block:'center'});
 }
 
 /* Relatório do mês */
@@ -970,7 +955,7 @@ function pontos(){
         <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#38bdf8,#a78bfa)"></div></div>
         <div class="mut">${Math.floor(have).toLocaleString('pt-BR')} de ${(+g.points).toLocaleString('pt-BR')} pts (${pct.toFixed(0)}%)
         ${have>=g.points?'· 🎉 meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
-        ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${editBtn('goals',g.id)}${delBtn('goals',g.id)}</div>`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
+        ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${editBtn('goals',g.id)}${delBtn('goals',g.id)}</div>${editId.goals===g.id?goalEditForm(g):''}`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
     <label>Nome da meta</label><input id="g_name">
     <div class="row"><div><label>Pontos necessários</label><input id="g_points" type="number" min="1"></div>
     <div><label>Cartão</label><select id="g_card">${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
@@ -996,7 +981,7 @@ function invest(){
     <div class="big" style="color:var(--grn)">${BRL(inv.amount)}</div>
     <div style="height:8px"></div>
     <button onclick="projId=projId==='${inv.id}'?'':'${inv.id}';render()">${projId===inv.id?'Fechar projeção':'📈 Ver projeção'}</button>
-    ${projId===inv.id?projPanel(inv):''}</div>`).join('')}
+    ${projId===inv.id?projPanel(inv):''}${editId.investments===inv.id?invEditForm(inv):''}</div>`).join('')}
   ${D.investments.length>1?`<div class="card"><h3>Total de todos os investimentos</h3>
     <div class="big" style="color:var(--grn)">${BRL(D.investments.reduce((s,i)=>s+ +i.amount,0))}</div>
     <p class="mut">Toque em “Ver projeção” em cada investimento pra ver o gráfico dele.</p></div>`:''}
@@ -1135,17 +1120,142 @@ function ajustes(){
 }
 
 /* edição: preenche o formulário da tela certa com os dados do item */
+function cancelEdit(coll){editId[coll]=null;render();}
+function editBox(inner){return `<div style="border:1px dashed var(--line);border-radius:14px;padding:12px;margin:8px 0">${inner}</div>`;}
+function expEditForm(e){
+  return editBox(`<b>Editar lançamento</b>
+  <label>Descrição</label><input id="ex_desc" value="${esc(e.desc)}">
+  <div class="row"><div><label>Valor (R$)</label><input id="ex_amount" type="number" step="0.01" value="${e.amount}"></div>
+  <div><label>Data</label><input id="ex_date" type="date" value="${e.date}"></div></div>
+  <div class="row"><div><label>Categoria</label><select id="ex_cat" onchange="document.querySelector('#ex_sub').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===e.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+  <div><label>Subcategoria</label><select id="ex_sub">${subOptions(e.category,e.subcategory)}</select></div></div>
+  <label>Cartão</label><select id="ex_card"><option value="">Sem cartão</option>${D.cards.map(c=>`<option value="${c.id}" ${c.id===e.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+  <div class="row"><div><label>Parcelas</label><input id="ex_inst" type="number" min="1" max="48" value="${e.installments||1}"></div>
+  <div><label>Já pagas</label><input id="ex_paidinst" type="number" min="0" max="48" value="${e.paidInstallments||0}"></div></div>
+  <label><input type="checkbox" id="ex_rec" style="width:auto" ${e.recurring?'checked':''}> 🔁 Assinatura mensal neste cartão</label>
+  <label><input type="checkbox" id="ex_paid" style="width:auto" ${e.paid?'checked':''}> Já pago</label>
+  <div style="height:8px"></div><button onclick="saveExpEdit('${e.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('expenses')">Cancelar</button>`);
+}
+function saveExpEdit(id){
+  const e=D.expenses.find(x=>x.id===id);if(!e)return;
+  const amount=parseFloat($('#ex_amount').value);
+  if(!$('#ex_desc').value.trim()||!amount)return alert('Preencha descrição e valor.');
+  const inst=Math.max(1,+$('#ex_inst').value||1);
+  Object.assign(e,{desc:$('#ex_desc').value.trim(),amount,date:$('#ex_date').value||e.date,
+    category:$('#ex_cat').value,subcategory:$('#ex_sub').value,cardId:$('#ex_card').value||null,
+    installments:inst,paidInstallments:Math.min(inst,Math.max(0,+$('#ex_paidinst').value||0)),
+    recurring:$('#ex_rec').checked,paid:$('#ex_paid').checked});
+  editId.expenses=null;save();render();
+}
+function cardFormHTML(){
+  return `<label>Nome do cartão</label><input id="c_name" oninput="cardDetectUI('c')">
+    <div id="c_detect" class="mut" style="margin:4px 0"></div>
+    <div class="row"><div><label>Dono</label><select id="c_owner">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div><label>Limite (R$)</label><input id="c_limit" type="number" step="0.01"></div>
+    <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
+    <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
+    <label><input type="checkbox" id="c_haspoints" style="width:auto" onchange="togglePointsFields('c')"> Este cartão pontua (opcional)</label>
+    <div id="c_pointsfields" class="hidden">
+    <div class="row"><div><label>Programa</label><input id="c_program"></div>
+    <div><label>Regra</label><select id="c_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
+    <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1"></div></div>
+    <div class="row"><div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
+    <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div></div>
+    <div style="height:8px"></div><button id="c_btn" onclick="addCard()">Cadastrar cartão</button>${editId.cards?' <button class="ghost sm" onclick="cancelEdit(\'cards\')">Cancelar</button>':''}`;
+}
+function incomeEditForm(i){
+  return editBox(`<b>Editar renda</b>
+  <label>Descrição</label><input id="ei_desc" value="${esc(i.desc)}">
+  <div class="row"><div><label>Valor (R$)</label><input id="ei_amount" type="number" step="0.01" value="${i.amount}"></div>
+  <div><label>De quem</label><select id="ei_profile">${D.profiles.map(p=>`<option value="${p.id}" ${p.id===i.profileId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></div>
+  <div><label>Mês</label><input id="ei_month" type="month" value="${i.month||curMonth()}"></div></div>
+  <label><input type="checkbox" id="ei_rec" style="width:auto" ${i.recurring?'checked':''}> Repete todo mês</label>
+  <div style="height:8px"></div><button onclick="saveIncomeEdit('${i.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('incomes')">Cancelar</button>`);
+}
+function saveIncomeEdit(id){
+  const i=D.incomes.find(x=>x.id===id);if(!i)return;
+  const a=parseFloat($('#ei_amount').value);
+  if(!$('#ei_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  Object.assign(i,{desc:$('#ei_desc').value.trim(),amount:a,profileId:$('#ei_profile').value,month:$('#ei_month').value||curMonth(),recurring:$('#ei_rec').checked});
+  editId.incomes=null;save();render();
+}
+function fixedEditForm(f){
+  return editBox(`<b>Editar conta fixa</b>
+  <label>Descrição</label><input id="ef_desc" value="${esc(f.desc)}">
+  <div class="row"><div><label>Valor (R$)</label><input id="ef_amount" type="number" step="0.01" value="${f.amount}"></div>
+  <div><label>Dia do vencimento</label><input id="ef_day" type="number" min="1" max="31" value="${f.day||''}"></div>
+  <div><label>Categoria</label><select id="ef_cat">${D.categories.map(c=>`<option ${c===f.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+  <div style="height:8px"></div><button onclick="saveFixedEdit('${f.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('fixed')">Cancelar</button>`);
+}
+function saveFixedEdit(id){
+  const f=D.fixed.find(x=>x.id===id);if(!f)return;
+  const a=parseFloat($('#ef_amount').value);
+  if(!$('#ef_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  Object.assign(f,{desc:$('#ef_desc').value.trim(),amount:a,day:$('#ef_day').value,category:$('#ef_cat').value});
+  editId.fixed=null;save();render();
+}
+function futureEditForm(f){
+  return editBox(`<b>Editar gasto futuro</b>
+  <label>O que vocês querem fazer/comprar</label><input id="fu2_desc" value="${esc(f.desc)}">
+  <div class="row"><div><label>Valor (R$)</label><input id="fu2_amount" type="number" step="0.01" value="${f.amount}"></div>
+  <div><label>Mês</label><input id="fu2_month" type="month" value="${f.month}"></div></div>
+  <div style="height:8px"></div><button onclick="saveFutureEdit('${f.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('future')">Cancelar</button>`);
+}
+function saveFutureEdit(id){
+  const f=D.future.find(x=>x.id===id);if(!f)return;
+  const a=parseFloat($('#fu2_amount').value);
+  if(!$('#fu2_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  Object.assign(f,{desc:$('#fu2_desc').value.trim(),amount:a,month:$('#fu2_month').value||f.month});
+  editId.future=null;save();render();
+}
+function goalEditForm(g){
+  return editBox(`<b>Editar meta</b>
+  <label>Nome da meta</label><input id="g2_name" value="${esc(g.name)}">
+  <div class="row"><div><label>Pontos necessários</label><input id="g2_points" type="number" min="1" value="${g.points}"></div>
+  <div><label>Cartão</label><select id="g2_card">${D.cards.map(c=>`<option value="${c.id}" ${c.id===g.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select></div>
+  <div><label>Prazo (opcional)</label><input id="g2_deadline" type="date" value="${g.deadline||''}"></div></div>
+  <div style="height:8px"></div><button onclick="saveGoalEdit('${g.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('goals')">Cancelar</button>`);
+}
+function saveGoalEdit(id){
+  const g=D.goals.find(x=>x.id===id);if(!g)return;
+  const pts=parseFloat($('#g2_points').value);
+  if(!$('#g2_name').value.trim()||!(pts>0))return alert('Preencha nome e pontos.');
+  Object.assign(g,{name:$('#g2_name').value.trim(),points:pts,cardId:$('#g2_card').value,deadline:$('#g2_deadline').value});
+  editId.goals=null;save();render();
+}
+function invEditForm(inv){
+  return editBox(`<b>Editar investimento</b>
+  <div class="row"><div><label>Nome</label><input id="iv_name" value="${esc(inv.name)}"></div>
+  <div><label>Onde investiu</label><input id="iv_where" value="${esc(inv.where||'')}"></div></div>
+  <div class="row"><div><label>Valor atual (R$)</label><input id="iv_amount" type="number" step="0.01" value="${inv.amount}"></div>
+  <div><label>Aporte mensal (R$)</label><input id="iv_monthly" type="number" step="0.01" value="${inv.monthly||0}"></div>
+  <div><label>Taxa de juros (%)</label><input id="iv_rate" type="number" step="0.01" value="${inv.rate}"></div>
+  <div><label>Período da taxa</label><select id="iv_period"><option value="mes" ${inv.ratePeriod==='mes'?'selected':''}>ao mês</option><option value="ano" ${inv.ratePeriod==='ano'?'selected':''}>ao ano</option></select></div></div>
+  <div style="height:8px"></div><button onclick="saveInvEdit('${inv.id}')">💾 Salvar alterações</button>
+  <button class="ghost sm" onclick="cancelEdit('investments')">Cancelar</button>`);
+}
+function saveInvEdit(id){
+  const inv=D.investments.find(x=>x.id===id);if(!inv)return;
+  if(!$('#iv_name').value.trim())return alert('Digite o nome do investimento.');
+  Object.assign(inv,{name:$('#iv_name').value.trim(),where:$('#iv_where').value.trim(),
+    amount:parseFloat($('#iv_amount').value)||0,monthly:parseFloat($('#iv_monthly').value)||0,
+    rate:parseFloat($('#iv_rate').value)||0,ratePeriod:$('#iv_period').value});
+  editId.investments=null;save();render();
+}
 function startEdit(coll,id){
   const it=(D[coll]||[]).find(x=>x.id===id);if(!it)return;
   editId[coll]=id;
-  tab={expenses:'lancar',incomes:'fixas',fixed:'fixas',cards:'fixas',future:'futuros',goals:'pontos',investments:'invest'}[coll]||tab;
+  tab={incomes:'fixas',fixed:'fixas',cards:'fixas',future:'futuros',goals:'pontos',investments:'invest'}[coll]||tab;
   render();
   const set=(sel,v)=>{const el=$(sel);if(el)el.value=v??'';};
   const chk=(sel,v)=>{const el=$(sel);if(el)el.checked=!!v;};
   const btn=(sel)=>{const el=$(sel);if(el)el.textContent='💾 Salvar alterações';};
-  if(coll==='expenses'){set('#e_desc',it.desc);set('#e_amount',it.amount);set('#e_date',it.date);set('#e_cat',it.category);
-    set('#e_card',it.cardId||'');const es=$('#e_sub');if(es)es.innerHTML=subOptions(it.category,it.subcategory);set('#e_inst',it.installments||1);set('#e_paidinst',it.paidInstallments||0);
-    chk('#e_unexp',it.unexpected);chk('#e_paid',it.paid);chk('#e_rec',it.recurring);set('#e_recuntil',it.recurringUntil||'');btn('#e_btn');}
+  if(coll==='expenses'){/* edição inline no próprio item */}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
   if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_limit',it.limit);set('#c_closing',it.closing);
