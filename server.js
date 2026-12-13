@@ -229,7 +229,7 @@ async function handle(req, res) {
         profiles: list.reduce((a, f) => a + f.profiles, 0),
         active7d: active(7), active30d: active(30),
         new7d: list.filter(f => f.createdAt && now - f.createdAt <= 7 * day).length,
-        byDay, list: list.sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0)),
+        byDay,
       });
     }
     if (url.pathname === '/share' && req.method === 'POST') return handleShareUpload(req, res);
