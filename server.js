@@ -162,7 +162,7 @@ async function handle(req, res) {
         return send(res, 409, { error: 'Já existe uma família cadastrada com esse e-mail.' });
       const salt = crypto.randomBytes(16).toString('hex');
       const fam = { id: crypto.randomUUID(), name: String(familyName || 'Minha família').slice(0, 80),
-        email: em, salt, hash: hashPassword(password, salt), data: emptyData(), createdAt: Date.now() };
+        email: em, salt, hash: hashPassword(password, salt), data: emptyData(), createdAt: Date.now(), lastSeenAt: Date.now() };
       db.families.push(fam);
       const token = newToken(); db.sessions[token] = fam.id; await save();
       return send(res, 201, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
@@ -173,12 +173,13 @@ async function handle(req, res) {
       const fam = db.families.find(f => f.email === em);
       if (!fam || hashPassword(String(password || ''), fam.salt) !== fam.hash)
         return send(res, 401, { error: 'E-mail ou senha incorretos.' });
-      const token = newToken(); db.sessions[token] = fam.id; await save();
+      const token = newToken(); db.sessions[token] = fam.id; fam.lastSeenAt = Date.now(); await save();
       return send(res, 200, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
     }
     if (url.pathname === '/api/data' && req.method === 'GET') {
       const fam = authFamily(req);
       if (!fam) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
+      if (Date.now() - (fam.lastSeenAt || 0) > 3600000) { fam.lastSeenAt = Date.now(); await save(); }
       return send(res, 200, { family: { name: fam.name, email: fam.email }, data: fam.data });
     }
     if (url.pathname === '/api/data' && req.method === 'PUT') {
@@ -186,7 +187,7 @@ async function handle(req, res) {
       if (!fam) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
       const { data } = await readBody(req);
       if (!data || typeof data !== 'object') return send(res, 400, { error: 'Dados inválidos.' });
-      fam.data = data; await save();
+      fam.data = data; fam.lastSeenAt = Date.now(); await save();
       return send(res, 200, { ok: true });
     }
     if (url.pathname === '/api/delete-account' && req.method === 'POST') {
@@ -204,6 +205,32 @@ async function handle(req, res) {
       const h = req.headers.authorization || '';
       if (h.startsWith('Bearer ')) delete db.sessions[h.slice(7)];
       await save(); return send(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/admin-stats' && req.method === 'GET') {
+      const fam = authFamily(req);
+      const admin = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+      if (!fam || !admin || fam.email !== admin) return send(res, 403, { error: 'Sem acesso.' });
+      const now = Date.now(), day = 86400000;
+      const list = db.families.map(f => ({
+        createdAt: f.createdAt || null,
+        lastSeenAt: f.lastSeenAt || null,
+        profiles: (f.data && f.data.profiles || []).length,
+        expenses: (f.data && f.data.expenses || []).length,
+        cards: (f.data && f.data.cards || []).length,
+      }));
+      const active = d => list.filter(f => f.lastSeenAt && now - f.lastSeenAt <= d * day).length;
+      const byDay = [];
+      for (let i = 13; i >= 0; i--) {
+        const start = new Date(now - i * day); start.setHours(0, 0, 0, 0);
+        byDay.push({ date: start.toISOString().slice(0, 10), n: list.filter(f => f.createdAt >= start.getTime() && f.createdAt < start.getTime() + day).length });
+      }
+      return send(res, 200, {
+        families: list.length,
+        profiles: list.reduce((a, f) => a + f.profiles, 0),
+        active7d: active(7), active30d: active(30),
+        new7d: list.filter(f => f.createdAt && now - f.createdAt <= 7 * day).length,
+        byDay, list: list.sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0)),
+      });
     }
     if (url.pathname === '/share' && req.method === 'POST') return handleShareUpload(req, res);
     if (url.pathname === '/api/share-file' && req.method === 'GET') return handleShareFile(req, res, url);
