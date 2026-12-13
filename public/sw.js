@@ -1,6 +1,6 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v54';
+const CACHE = 'financas-v56';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -48,11 +48,22 @@ async function checkReminders(){
     const cache=await caches.open('ff-reminders');
     const res=await cache.match('/reminders');if(!res)return;
     const list=await res.json();
-    const today=new Date();const d=today.getDate();
-    const tomorrow=new Date(today.getTime()+86400000).getDate();
-    const due=list.filter(r=>r.day===d||r.day===tomorrow);
+    const today=new Date();const base=new Date(today.getFullYear(),today.getMonth(),today.getDate());
+    const todayKey=base.toISOString().slice(0,10);
+    // Próxima data real de vencimento (meses curtos: dia 31 vira 28/29).
+    const nextDue=day=>{const mk=(y,m)=>new Date(y,m,Math.min(day,new Date(y,m+1,0).getDate()));
+      let due=mk(base.getFullYear(),base.getMonth());if(due<base)due=mk(base.getFullYear(),base.getMonth()+1);return due;};
+    const due=list.map(r=>({name:r.name,amount:r.amount,diff:Math.round((nextDue(r.day)-base)/86400000)}))
+      .filter(r=>r.diff<=3);
     if(!due.length)return;
-    const lines=due.map(r=>(r.day===d?'Vence hoje: ':'Vence amanhã: ')+r.name+(r.amount?' — R$ '+Number(r.amount).toFixed(2).replace('.',','):''));
+    // Uma notificação por conta em cada marco (3 dias antes e no dia).
+    const seenRes=await cache.match('/notified');
+    const seen=seenRes?await seenRes.json():{};
+    const fresh=due.filter(r=>seen[r.name+'|'+r.diff]!==todayKey);
+    if(!fresh.length)return;
+    fresh.forEach(r=>{seen[r.name+'|'+r.diff]=todayKey;});
+    await cache.put('/notified',new Response(JSON.stringify(seen),{headers:{'Content-Type':'application/json'}}));
+    const lines=fresh.map(r=>(r.diff===0?'Vence hoje: ':'Vence em '+r.diff+(r.diff===1?' dia: ':' dias: '))+r.name+(r.amount?' — R$ '+Number(r.amount).toFixed(2).replace('.',','):''));
     await self.registration.showNotification('⏰ Contas vencendo',{body:lines.join('\n'),icon:'/icon-192.png',tag:'ff-vencimentos'});
   }catch(err){}
 }

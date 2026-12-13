@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=54;
+const APP_VERSION=56;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -482,7 +482,8 @@ function authScreen(){
   <div class="card"><h3>Entrar</h3>
     <label>E-mail da família</label><input id="li_email" type="email" autocomplete="email">
     <label>Senha</label><input id="li_pw" type="password" autocomplete="current-password">
-    <div style="height:10px"></div><button onclick="doLogin()">Entrar</button></div>
+    <div style="height:10px"></div><button onclick="doLogin()">Entrar</button>
+    <div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button></div>
   <div class="card"><h3>Criar conta da família</h3>
     <label>Nome da família</label><input id="rg_name">
     <label>E-mail</label><input id="rg_email" type="email" autocomplete="email">
@@ -498,7 +499,106 @@ async function doLogin(){try{const r=await api('/api/login','POST',{email:$('#li
   token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();try{localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();}catch(e){alert(e.message);}}
 async function doRegister(){try{const r=await api('/api/register','POST',{familyName:$('#rg_name').value,email:$('#rg_email').value,password:$('#rg_pw').value});
   try{localStorage.setItem('ff_newlang',$('#rg_lang').value);localStorage.setItem('ff_newcur',$('#rg_cur').value);}catch(e){}
-  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();try{localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();}catch(e){alert(e.message);}}
+  token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();try{localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}
+  if(r.recoveryCode){showRecoveryCode(r.recoveryCode,()=>{render();handleShared();});}else{render();handleShared();}
+  }catch(e){alert(e.message);}}
+/* ============================================================
+   RECUPERAÇÃO DE SENHA
+   ============================================================ */
+function showRecoveryCode(code,after){
+  $('#nav').classList.add('hidden');
+  $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto"><div class="card">
+  <h3>🔑 Guarde seu código de recuperação</h3>
+  <p class="mut">Se esquecer a senha, é com ele que você volta. Ele aparece só agora — anote ou tire um print.</p>
+  <div class="balance" style="text-align:center;letter-spacing:1px">${esc(code)}</div>
+  <div style="height:10px"></div><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}').then(()=>alert('Código copiado.'))">Copiar código</button>
+  <div style="height:8px"></div><button onclick="window._afterCode()">Já guardei</button></div></div>`;
+  window._afterCode=()=>{const f=after;window._afterCode=null;f&&f();};
+}
+function recoveryScreen(){
+  $('#nav').classList.add('hidden');
+  $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto"><div class="card">
+  <h3>🔑 Esqueci minha senha</h3>
+  <label>E-mail da família</label><input id="rc_email" type="email" autocomplete="email">
+  <label>Código de recuperação</label><input id="rc_code" placeholder="XXXX-XXXX-XXXX" autocomplete="off">
+  <label>Nova senha (mín. 6 caracteres)</label><input id="rc_pw" type="password" autocomplete="new-password">
+  <div style="height:10px"></div><button onclick="doResetPassword()">Criar nova senha</button>
+  <div style="height:8px"></div><button class="ghost" onclick="doForgotEmail()">Não tenho o código — enviar link por e-mail</button>
+  <div style="height:8px"></div><button class="ghost" onclick="authScreen()">Voltar</button></div></div>`;
+}
+async function doResetPassword(){
+  try{const r=await api('/api/reset-password','POST',{email:$('#rc_email').value,code:$('#rc_code').value,newPassword:$('#rc_pw').value});
+    alert('✅ Senha trocada. Entre com a nova senha.');
+    if(r.recoveryCode)showRecoveryCode(r.recoveryCode,()=>authScreen());else authScreen();
+  }catch(e){alert(e.message);}
+}
+async function doForgotEmail(){
+  const em=$('#rc_email').value.trim();if(!em)return alert('Digite o e-mail da família.');
+  try{const r=await api('/api/forgot-password','POST',{email:em});
+    alert(r.emailEnabled?'Se esse e-mail tiver conta, o link de redefinição chega em instantes (vale por 1 hora).':'O envio por e-mail ainda não está ativo. Use o código de recuperação guardado no cadastro — ou peça a quem criou a conta.');
+  }catch(e){alert(e.message);}
+}
+function resetTokenScreen(tk){
+  $('#nav').classList.add('hidden');
+  $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto"><div class="card">
+  <h3>🔑 Nova senha</h3>
+  <label>Nova senha (mín. 6 caracteres)</label><input id="rt_pw" type="password" autocomplete="new-password">
+  <div style="height:10px"></div><button onclick="doResetToken('${esc(tk)}')">Salvar nova senha</button></div></div>`;
+}
+async function doResetToken(tk){
+  try{const r=await api('/api/reset-password','POST',{token:tk,newPassword:$('#rt_pw').value});
+    history.replaceState(null,'','/');
+    alert('✅ Senha trocada. Entre com a nova senha.');
+    if(r.recoveryCode)showRecoveryCode(r.recoveryCode,()=>authScreen());else authScreen();
+  }catch(e){alert(e.message);}
+}
+async function regenRecoveryCode(){
+  const pw=$('#rc_new_pw').value;if(!pw)return alert('Digite a senha da família.');
+  try{const r=await api('/api/recovery-code','POST',{password:pw});
+    showRecoveryCode(r.recoveryCode,()=>{tab='ajustes';render();});
+  }catch(e){alert(e.message);}
+}
+/* ============================================================
+   BACKUP (exportar / importar)
+   O arquivo fica com a família: nada é enviado a terceiros.
+   ============================================================ */
+function downloadFile(name,content,type){
+  const blob=new Blob([content],{type:type||'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+  if(navigator.canShare){const f=new File([blob],name,{type:type||'application/json'});
+    if(navigator.canShare({files:[f]}))navigator.share({files:[f],title:name}).catch(()=>{});}
+}
+function exportBackup(){
+  const pack={app:'financas-familia',backupVersion:1,exportedAt:new Date().toISOString(),
+    family:{name:family.name,email:family.email},data:D};
+  downloadFile('backup-financas-familia-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(pack,null,2));
+}
+function exportCSV(){
+  const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const cardName=id=>{const c=D.cards.find(x=>x.id===id);return c?c.name:'';};
+  const profName=id=>{const p=D.profiles.find(x=>x.id===id);return p?p.name:'';};
+  const rows=[['data','descricao','valor','categoria','subcategoria','cartao','parcelas','parcelas_pagas','pago','perfil']];
+  [...D.expenses].sort((a,b)=>String(a.date).localeCompare(String(b.date))).forEach(e=>
+    rows.push([e.date,e.desc,e.amount,e.category,e.subcategory||'',cardName(e.cardId),e.installments||1,e.paidInstallments||0,e.paid?'sim':'não',profName(e.profileId)]));
+  downloadFile('lancamentos-financas-familia.csv','\ufeff'+rows.map(r=>r.map(cell).join(';')).join('\n'),'text/csv;charset=utf-8');
+}
+function validBackupData(d){
+  if(!d||typeof d!=='object')return false;
+  return ['profiles','categories','incomes','expenses','fixed','cards'].every(k=>Array.isArray(d[k]));
+}
+async function importBackup(){
+  const inp=$('#bk_file');const file=inp&&inp.files&&inp.files[0];
+  if(!file)return alert('Escolha o arquivo de backup (.json).');
+  let pack;try{pack=JSON.parse(await file.text());}catch(e){return alert('Esse arquivo não é um backup válido.');}
+  const data=pack&&pack.data?pack.data:pack;
+  if(!validBackupData(data))return alert('Esse arquivo não é um backup válido do Finanças da Família.');
+  const when=pack.exportedAt?new Date(pack.exportedAt).toLocaleDateString('pt-BR'):'data desconhecida';
+  if(!confirm('Restaurar o backup de '+when+'? Isso substitui todos os dados atuais da família, em todos os celulares.'))return;
+  D=data;save();render();
+  alert('✅ Backup restaurado.');
+}
 function profileScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div class="center" style="margin-top:5vh"><h1>Quem está usando?</h1><p class="mut">${esc(family.name)}</p>
@@ -528,20 +628,58 @@ async function logout(){try{await api('/api/logout','POST',{});}catch(e){}try{lo
   token='';D=null;family=null;profileId='';['ff_token','ff_profile','ff_cache','ff_dirty','ff_deleted'].forEach(k=>localStorage.removeItem(k));render();}
 
 /* Início */
+/* Lembretes de vencimento: próxima data real de vencimento de um
+   dia do mês (respeita meses curtos: dia 31 em fevereiro vira 28/29). */
+function nextDueDate(day,today){
+  const t=today||new Date();const base=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  const mk=(y,m)=>{const last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last));};
+  let due=mk(base.getFullYear(),base.getMonth());
+  if(due<base)due=mk(base.getFullYear(),base.getMonth()+1);
+  return due;
+}
+function dueInDays(day,today){
+  const t=today||new Date();const base=new Date(t.getFullYear(),t.getMonth(),t.getDate());
+  return Math.round((nextDueDate(day,base)-base)/86400000);
+}
 function dueSoon(){
-  const d=new Date().getDate();const out=[];
-  const add=(name,day,amount,paid)=>{if(!day||paid)return;let diff=day-d;if(diff<0)diff+=30;if(diff<=3)out.push({name,day,amount,diff});};
+  const out=[];
+  const add=(name,day,amount,paid)=>{if(!day||paid)return;const diff=dueInDays(+day);
+    if(diff<=3)out.push({name,day:+day,amount,diff});};
   D.fixed.forEach(f=>add(f.desc,+f.day,f.amount,f.paidMonth===curMonth()));
   D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);add('Fatura '+c.name,+c.due,v,false);});
   return out.sort((a,b)=>a.diff-b.diff);
 }
 async function saveReminders(){
   try{const list=[];
-    D.fixed.forEach(f=>{if(+f.day&&f.paidMonth!==curMonth())list.push({name:f.desc,day:+f.day,amount:f.amount});});
-    D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);if(+c.due&&v>0)list.push({name:'Fatura '+c.name,day:+c.due,amount:v});});
+    const push=(name,day,amount)=>{if(!day)return;list.push({name,day:+day,amount,nextDue:nextDueDate(+day).toISOString().slice(0,10)});};
+    D.fixed.forEach(f=>{if(f.paidMonth!==curMonth())push(f.desc,+f.day,f.amount);});
+    D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);if(v>0)push('Fatura '+c.name,+c.due,v);});
     const cache=await caches.open('ff-reminders');
     await cache.put('/reminders',new Response(JSON.stringify(list),{headers:{'Content-Type':'application/json'}}));
   }catch(e){}
+}
+/* Aviso ao abrir o app (fallback quando o aparelho não roda o
+   aviso em segundo plano): 3 dias antes e no dia, uma vez por dia. */
+async function checkRemindersNow(){
+  try{
+    if(typeof Notification==='undefined'||Notification.permission!=='granted')return;
+    const soon=dueSoon();if(!soon.length)return;
+    const todayKey=new Date().toISOString().slice(0,10);
+    const seen=JSON.parse(localStorage.getItem('ff_notified')||'{}');
+    const fresh=soon.filter(r=>seen[r.name+'|'+r.diff]!==todayKey);
+    if(!fresh.length)return;
+    fresh.forEach(r=>{seen[r.name+'|'+r.diff]=todayKey;});
+    localStorage.setItem('ff_notified',JSON.stringify(seen));
+    const reg=await navigator.serviceWorker.ready;
+    const lines=fresh.map(r=>(r.diff===0?'Vence hoje: ':'Vence em '+r.diff+(r.diff===1?' dia: ':' dias: '))+r.name+' — '+BRL(r.amount));
+    reg.showNotification('⏰ Contas vencendo',{body:lines.join('\n'),icon:'/icon-192.png',tag:'ff-vencimentos'});
+  }catch(e){}
+}
+function remindersStatusText(){
+  if(typeof Notification==='undefined')return 'Este aparelho não aceita notificações do app. A lista "Vencendo" na tela inicial mostra o que está perto de vencer.';
+  if(Notification.permission==='granted')return '✅ Lembretes ativos neste celular: aviso 3 dias antes e no dia do vencimento.';
+  if(Notification.permission==='denied')return 'Notificações bloqueadas neste celular. A lista "Vencendo" na tela inicial mostra o que está perto de vencer.';
+  return 'Toque em ativar para receber o aviso 3 dias antes e no dia do vencimento.';
 }
 async function setupDone(){localStorage.setItem('ff_setup_done','1');render();}
 async function setupActivate(kind){
@@ -565,7 +703,7 @@ async function enableReminders(){
    TELAS
    ============================================================ */
 function inicio(){
-  saveReminders();
+  saveReminders();checkRemindersNow();
   const mk=curMonth(),inc=incomeOf(mk),exp=expensesOf(mk),fix=fixedTotal();
   const committed=exp+fix,pct=inc?committed/inc*100:0;
   const a1=+D.settings.alert1||70,a2=+D.settings.alert2||85;
@@ -664,7 +802,7 @@ function lancar(prefill={}){
       <div><label>Regra</label><select id="nc_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
       <div><label>Quantos pontos</label><input id="nc_prate" type="number" step="0.1"></div></div></div>
       <div class="row"><div><label>Dono</label><select id="nc_owner">${D.profiles.map(pr=>`<option value="${pr.id}">${esc(pr.name)}</option>`).join('')}</select></div>
-      <div><label>Limite (R$)</label><input id="nc_limit" type="number" step="0.01" min="0" value="0"></div></div>
+      </div>
       <div class="row"><div><label>Fecha dia</label><input id="nc_closing" type="number" min="1" max="31"></div>
       <div><label>Vence dia</label><input id="nc_due" type="number" min="1" max="31"></div></div>
       <div style="height:6px"></div><button type="button" class="sm" onclick="saveNewCardInline()">Salvar cartão e continuar o lançamento</button>
@@ -692,7 +830,7 @@ function autoFillCat(){const a=autoCat($('#e_desc').value);if(!a)return;
 function toggleNewCard(){$('#newcard').classList.toggle('hidden');}
 function saveNewCardInline(){
   const name=$('#nc_name').value.trim();if(!name){alert('Dê um nome ao cartão.');return;}
-  const c={id:uid(),name,ownerId:$('#nc_owner').value,limit:+$('#nc_limit').value||0,
+  const c={id:uid(),name,ownerId:$('#nc_owner').value,limit:0,
     closing:+$('#nc_closing').value||0,due:+$('#nc_due').value||0,hasPoints:$('#nc_haspoints').checked,pointsProgram:$('#nc_program').value.trim(),pointsRate:parseFloat($('#nc_prate').value)||0,pointsType:$('#nc_ptype').value,dollarRate:5.7,pointsBalance:0};
   D.cards.push(c);save();
   const keep={desc:$('#e_desc').value,amount:$('#e_amount').value,date:$('#e_date').value,
@@ -997,7 +1135,7 @@ function fixas(){
       return `<div><div class="ccard" style="background:${bs[0]}">
         <div class="row" style="align-items:center"><div class="brand">${esc(bs[1])}</div><div style="text-align:right;font-size:20px">)))</div></div>
         <div><div class="chip"></div><div class="num">•••• •••• •••• ${esc(c.name)}</div></div>
-        <div class="cfoot"><span>${p?esc(p.name).toUpperCase():''}</span><span>Limite ${BRL(c.limit)}</span><span>Fecha ${c.closing||'-'} · Vence ${c.due||'-'}</span></div></div>
+        <div class="cfoot"><span>${p?esc(p.name).toUpperCase():''}</span><span>Fecha ${c.closing||'-'} · Vence ${c.due||'-'}</span></div></div>
       <div class="row" style="margin:8px 0"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
       <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div>
       ${editId.cards===c.id?editBox('<b>Editar cartão</b>'+cardFormHTML()):''}</div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
@@ -1014,7 +1152,7 @@ function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').va
   if(editId.fixed){Object.assign(D.fixed.find(x=>x.id===editId.fixed)||{},data);editId.fixed=null;}else D.fixed.push({id:uid(),...data});
   save();render();}
 function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
-  const data={name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:parseFloat($('#c_limit').value)||0,
+  const data={name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:0,
     closing:$('#c_closing').value,due:$('#c_due').value,pointsType:$('#c_ptype').value,
     hasPoints:$('#c_haspoints').checked,pointsProgram:$('#c_program').value.trim(),pointsRate:parseFloat($('#c_prate').value)||0,dollarRate:parseFloat($('#c_dollar').value)||5.7,
     pointsBalance:parseFloat($('#c_pbal').value)||0};
@@ -1022,6 +1160,7 @@ function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do 
   save();render();}
 
 /* Futuros */
+let showProjTable=false;
 function futuros(){
   const rows=[];for(let k=0;k<12;k++){const mk=addMonths(curMonth(),k);
     const inc=incomeOf(mk),proj=fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses();
@@ -1037,10 +1176,17 @@ function futuros(){
       const inc=incomeOf(f.month),proj=fixedTotal()+installmentsOf(f.month)+futureOf(f.month)+avgExpenses();
       return `<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${monthName(f.month)} · ${proj<=inc?'✅ cabe no orçamento':'❌ estoura o orçamento'} (projeção ${BRL(proj)} de ${BRL(inc)})</div></div>
       <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${editBtn('future',f.id)}${delBtn('future',f.id)}</div></div>${editId.future===f.id?futureEditForm(f):''}`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
-  <div class="card"><h3>Projeção dos próximos 12 meses</h3>
-    <table><tr><th>Mês</th><th>Renda</th><th>Projeção</th><th>Saldo</th></tr>
-    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.inc)}</td><td style="color:${r.ok?'#34d399':'#f87171'}">${BRL(r.proj)}</td><td>${BRL(r.inc-r.proj)}</td></tr>`).join('')}</table>
-    <p class="mut">Já soma fixas, parcelas, futuros e média de gastos.</p></div>`;
+  <div class="card"><h3>Como ficam os próximos 12 meses</h3>
+    ${(()=>{const sobras=rows.map(r=>r.inc-r.proj);const media=sobras.reduce((a,b)=>a+b,0)/rows.length;
+      const max=Math.max(1,...sobras.map(Math.abs));
+      return `<p class="mut">Com renda de <b style="color:var(--txt)">${BRL(rows[0].inc)}/mês</b>, sobra em média <b style="color:${media>=0?'#34d399':'#f87171'}">${BRL(media)}/mês</b> (já contando fixas, parcelas, planejados e média de gastos).</p>
+      <div style="display:flex;align-items:flex-end;gap:4px;height:110px;margin:10px 0 4px">
+      ${rows.map(r=>{const sob=r.inc-r.proj;return `<div style="flex:1;text-align:center"><div title="${monthName(r.mk)}: sobra ${BRL(sob)}" style="height:${Math.max(4,Math.abs(sob)/max*80)}px;background:${sob>=0?'#22c55e':'#ef4444'};border-radius:4px 4px 0 0;margin:0 auto;width:80%"></div><div class="mut" style="font-size:10px;margin-top:3px">${monthName(r.mk)}</div></div>`;}).join('')}
+      </div><p class="mut">Cada barra é a sobra daquele mês: <span style="color:#34d399">verde sobra</span>, <span style="color:#f87171">vermelho falta</span>.</p>
+      <button class="ghost" onclick="showProjTable=!showProjTable;render()">${showProjTable?'Fechar detalhes':'Ver mês a mês'}</button>
+      ${showProjTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Vai sair</th><th>Sobra</th></tr>
+      ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.proj)}</td><td style="color:${r.inc-r.proj>=0?'#34d399':'#f87171'}"><b>${BRL(r.inc-r.proj)}</b></td></tr>`).join('')}</table>`:''}`;})()}
+    </div>`;
 }
 function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#fu_desc').value.trim(),amount:a,month:$('#fu_month').value||curMonth()};
@@ -1081,11 +1227,12 @@ function divida(){
   <div class="card"><h3>Parcelas de cartão que ainda vão cair</h3>
     <div class="big" style="color:#f59e0b">${BRL(totalRest)}</div>
     <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b> — depois disso, ${BRL(base)}/mês que hoje vão pras parcelas ficam livres.</div></div>
-  <div class="card"><h3>Mês a mês: quanto das parcelas ainda cai</h3>
+  <div class="card"><h3>As parcelas vão diminuindo</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
-    <table><tr><th>Mês</th><th>Parcelas</th><th>Libera/mês*</th><th>Guardado se juntar a folga</th></tr>
-    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td><td style="color:#34d399">${r.folga?BRL(r.folga):'—'}</td><td>${BRL(have+r.folgaAcum)}</td></tr>`).join('')}</table>
-    <p class="mut">*Comparado com este mês (${BRL(base)}). Só parcelas.</p>
+    <p class="mut">Cada barra é o total de parcelas daquele mês. Quando uma compra termina de pagar, a barra cai — e esse valor <b style="color:#34d399">fica livre</b> todo mês.</p>
+    <table><tr><th>Mês</th><th>Parcelas</th><th>Fica livre</th></tr>
+    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td><td style="color:#34d399">${r.folga?BRL(r.folga)+'/mês':'—'}</td></tr>`).join('')}</table>
+    <p class="mut">"Fica livre" compara com este mês (${BRL(base)} em parcelas).</p>
     ${reserveRow?`<p class="mut">🛟 Guardando a folga, a reserva de 3 meses (${BRL(reserveTarget)}) fecha em <b style="color:var(--txt)">${monthName(reserveRow.mk)}</b>.</p>`
       :`<p class="mut">🛟 Guardando a folga: ${BRL(have+folgaAcum)} até ${monthName(endAll)} (meta: ${BRL(reserveTarget)}).</p>`}</div>
   <div class="card"><h3>Quando cada parcela termina</h3>
@@ -1197,6 +1344,11 @@ function relatorio(){
 }
 
 /* Imprevistos */
+let showUnexpForm=false;
+function addUnexpected(){const desc=$('#ux_desc').value.trim(),a=parseFloat($('#ux_amount').value);
+  if(!desc||!(a>0))return alert('Preencha o que aconteceu e o valor.');
+  D.expenses.push({id:uid(),desc,amount:a,date:today(),category:$('#ux_cat').value,sub:'',cardId:null,installments:1,paidInstallments:0,profileId:curProfile,unexpected:true,paid:true});
+  showUnexpForm=false;save();render();}
 function imprevistos(){
   const mk=curMonth();const reserveTarget=avgExpenses()*3+(fixedTotal()*3);
   const have=(+D.settings.saved||0)+D.investments.reduce((s,i)=>s+ +i.amount,0);
@@ -1210,7 +1362,14 @@ function imprevistos(){
     <div class="row"><input id="saved_val" type="number" step="0.01" value="${D.settings.saved||0}">
     <button class="sm" onclick="D.settings.saved=parseFloat(document.querySelector('#saved_val').value)||0;save();render()">Salvar</button></div></div>
   <div class="card"><h3>Imprevistos de ${monthName(mk)} — ${BRL(expensesOf(mk,true))}</h3>
-    ${D.expenses.filter(e=>e.unexpected).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum imprevisto registrado. Ao lançar um gasto, marque "É imprevisto".</p>'}</div>`;
+    <button onclick="showUnexpForm=!showUnexpForm;render()">${showUnexpForm?'Fechar':'➕ Lançar imprevisto'}</button>
+    ${showUnexpForm?`<div style="margin-top:10px">
+      <label>O que aconteceu</label><input id="ux_desc" placeholder="Ex.: conserto do carro">
+      <div class="row"><div><label>Valor (R$)</label><input id="ux_amount" type="number" step="0.01"></div>
+      <div><label>Categoria</label><select id="ux_cat">${D.categories.map(c=>`<option${c==='Imprevistos'?' selected':''}>${esc(c)}</option>`).join('')}</select></div></div>
+      <div style="height:8px"></div><button onclick="addUnexpected()">Salvar imprevisto</button></div>`:''}
+    <div style="height:10px"></div>
+    ${D.expenses.filter(e=>e.unexpected).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum imprevisto registrado ainda.</p>'}</div>`;
 }
 
 /* Pontos */
@@ -1311,6 +1470,7 @@ function addInvestment(){if(!$('#inv_name').value.trim())return alert('Digite o 
   save();render();}
 
 /* Gráficos */
+let showChartTable=false;
 function graficos(){
   const months=[];for(let k=-5;k<=6;k++)months.push(addMonths(curMonth(),k));
   const data=months.map(mk=>({mk,inc:incomeOf(mk),
@@ -1335,21 +1495,23 @@ function graficos(){
     const x1=110+95*Math.cos(ang),y1=110+95*Math.sin(ang),x2=110+95*Math.cos(a2),y2=110+95*Math.sin(a2);
     slices+=tot===v?`<circle cx="110" cy="110" r="95" fill="${c}"/>`
       :`<path d="M110,110 L${x1},${y1} A95,95 0 ${v/tot>.5?1:0} 1 ${x2},${y2} Z" fill="${c}"/>`;
-    legend+=`<span><span class="dot" style="background:${c}"></span>${esc(cat)} ${BRL(v)} (${(v/tot*100).toFixed(0)}%)</span>`;
+    legend+=`<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span><span class="dot" style="background:${c}"></span>${esc(cat)}</span><b>${BRL(v)}</b><span class="mut">${(v/tot*100).toFixed(0)}%</span></div>`;
     ang=a2;});
-  $('#app').innerHTML=head('📊 Comparativo e projeção')+`
-  <div class="card"><h3>Mês a mês: renda x gastos (passado) e projeção (futuro)</h3>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}<polyline points="${pts}" fill="none" stroke="#f59e0b" stroke-width="2.5"/>${labels}</svg>
+  $('#app').innerHTML=head('📊 Gráficos')+`
+  <div class="card"><h3>Renda x gastos, mês a mês</h3>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
     <div class="legend"><span><span class="dot" style="background:#38bdf8"></span>Renda</span>
-    <span><span class="dot" style="background:#22c55e"></span>Gastos</span>
-    <span><span class="dot" style="background:#a78bfa"></span>Projeção futura</span>
-    <span><span class="dot" style="background:#f59e0b"></span>Linha de tendência</span></div></div>
+    <span><span class="dot" style="background:#22c55e"></span>Gastos (verde = dentro da renda)</span>
+    <span><span class="dot" style="background:#ef4444"></span>Gastou mais que a renda</span>
+    <span><span class="dot" style="background:#a78bfa"></span>Projeção dos próximos meses</span></div></div>
   <div class="card"><h3>Gastos por categoria em ${monthName(mk)}</h3>
     ${tot?`<div class="row"><svg viewBox="0 0 220 220" style="width:220px;flex:none">${slices}</svg>
     <div class="legend" style="line-height:2">${legend}</div></div>`:'<p class="mut">Sem gastos neste mês ainda.</p>'}</div>
-  <div class="card"><h3>Resumo</h3><table><tr><th>Mês</th><th>Renda</th><th>Gastos/Projeção</th><th>Saldo</th></tr>
-    ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' 🔮':''}</td><td>${BRL(d.inc)}</td>
-    <td style="color:${d.val>d.inc?'#f87171':'#34d399'}">${BRL(d.val)}</td><td>${BRL(d.inc-d.val)}</td></tr>`).join('')}</table></div>`;
+  <div class="card"><button class="ghost" onclick="showChartTable=!showChartTable;render()">${showChartTable?'Fechar números':'Ver os números mês a mês'}</button>
+    ${showChartTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Gastos</th><th>Sobra</th></tr>
+    ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' 🔮':''}</td>
+    <td>${BRL(d.val)}</td><td style="color:${d.inc-d.val>=0?'#34d399':'#f87171'}"><b>${BRL(d.inc-d.val)}</b></td></tr>`).join('')}</table>
+    <p class="mut">Renda de ${BRL(data[0].inc)}/mês. 🔮 = projeção.</p>`:''}</div>`;
 }
 
 /* Ajustes */
@@ -1382,7 +1544,7 @@ function ajustes(){
     <div class="row"><div><label>Aviso leve (%)</label><input id="al1" type="number" value="${D.settings.alert1}"></div>
     <div><label>Aviso forte (%)</label><input id="al2" type="number" value="${D.settings.alert2}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.alert1=+document.querySelector('#al1').value||70;D.settings.alert2=+document.querySelector('#al2').value||85;save();render()">Salvar alertas</button></div>
-  <div class="card"><h3>🌙 Aparência</h3><label>Tema</label><select onchange="setTheme(this.value)"><option value="auto" ${(localStorage.getItem('ff_theme')||'auto')==='auto'?'selected':''}>Automático (segue o celular)</option><option value="light" ${localStorage.getItem('ff_theme')==='light'?'selected':''}>Claro</option><option value="dark" ${localStorage.getItem('ff_theme')==='dark'?'selected':''}>Escuro</option></select><div style="height:10px"></div><h3>⏰ Lembretes de vencimento</h3><p class="mut">Avisa no celular quando uma conta cadastrada estiver vencendo, pra não pagar juros.</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>🔐 Travar com a digital</h3>
+  <div class="card"><h3>🌙 Aparência</h3><label>Tema</label><select onchange="setTheme(this.value)"><option value="auto" ${(localStorage.getItem('ff_theme')||'auto')==='auto'?'selected':''}>Automático (segue o celular)</option><option value="light" ${localStorage.getItem('ff_theme')==='light'?'selected':''}>Claro</option><option value="dark" ${localStorage.getItem('ff_theme')==='dark'?'selected':''}>Escuro</option></select><div style="height:10px"></div><h3>⏰ Lembretes de vencimento</h3><p class="mut">${remindersStatusText()}</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>🔐 Travar com a digital</h3>
     <p class="mut">${localStorage.getItem('ff_bio')?'✅ Digital ativada neste celular: ao abrir o app — e toda vez que você volta pra ele depois de usar outro app — ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir e ao voltar pra ele — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
     <div style="height:8px"></div>
     ${localStorage.getItem('ff_bio')
@@ -1401,6 +1563,17 @@ function ajustes(){
   <div class="card"><h3>Conta</h3><p class="mut">${esc(family.name)} · ${esc(family.email)}</p>
     <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button>
     <div style="height:8px"></div><button class="ghost" onclick="window.open('/privacidade.html','_blank')">🔒 Política de Privacidade</button></div>
+  <div class="card"><h3>🔑 Código de recuperação</h3>
+    <p class="mut">É com ele que você troca a senha se esquecer. Gere um novo se perdeu o seu.</p>
+    <label>Senha da família</label><input id="rc_new_pw" type="password" autocomplete="current-password">
+    <div style="height:8px"></div><button class="sec" onclick="regenRecoveryCode()">Gerar novo código</button></div>
+  <div class="card"><h3>💾 Backup dos dados</h3>
+    <p class="mut">Guarde uma cópia dos dados da família ou restaure de uma cópia.</p>
+    <button class="sec" onclick="exportBackup()">Exportar meus dados</button>
+    <div style="height:8px"></div><button class="sec" onclick="exportCSV()">Exportar lançamentos (CSV)</button>
+    <div style="height:8px"></div><label>Importar backup</label>
+    <input id="bk_file" type="file" accept=".json,application/json">
+    <div style="height:8px"></div><button onclick="importBackup()">Restaurar deste arquivo</button></div>
   <div class="card"><h3>🗑️ Excluir conta e dados</h3>
     <p class="mut">Apaga a conta da família e todos os dados (rendas, gastos, cartões, investimentos e perfis) de forma definitiva, em todos os celulares. Não tem como desfazer.</p>
     <label>Senha da família para confirmar</label><input id="del_pw" type="password" autocomplete="current-password">
@@ -1533,7 +1706,7 @@ function cardFormHTML(){
   return `<label>Nome do cartão</label><input id="c_name" oninput="cardDetectUI('c')">
     <div id="c_detect" class="mut" style="margin:4px 0"></div>
     <div class="row"><div><label>Dono</label><select id="c_owner">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
-    <div><label>Limite (R$)</label><input id="c_limit" type="number" step="0.01"></div>
+
     <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
     <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
     <label><input type="checkbox" id="c_haspoints" style="width:auto" onchange="togglePointsFields('c')"> Este cartão pontua (opcional)</label>
@@ -1556,7 +1729,7 @@ function startEdit(coll,id){
   if(coll==='expenses'){/* edição inline no próprio item */}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
-  if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_limit',it.limit);set('#c_closing',it.closing);
+  if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_closing',it.closing);
     set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);set('#c_program',it.pointsProgram||'');const hp=$('#c_haspoints');if(hp){hp.checked=it.hasPoints!==false&&(it.hasPoints===true||+it.pointsRate>0);togglePointsFields('c');}cardDetectUI('c');btn('#c_btn');}
   if(coll==='future'){set('#fu_desc',it.desc);set('#fu_amount',it.amount);set('#fu_month',it.month);btn('#fu_btn');}
   if(coll==='goals'){set('#g_name',it.name);set('#g_points',it.points);set('#g_card',it.cardId);set('#g_deadline',it.deadline);btn('#g_btn');}
@@ -1617,7 +1790,7 @@ document.addEventListener('visibilitychange',async()=>{
 
 if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='ff-shared-file')handleShared();});}
 /* início: retoma sessão */
-(async()=>{checkVersion();if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
+(async()=>{checkVersion();const _rt=new URLSearchParams(location.search).get('reset');if(_rt){resetTokenScreen(_rt);return;}if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
   if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
   if(!locked)handleShared();await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
 /* ============================================================
