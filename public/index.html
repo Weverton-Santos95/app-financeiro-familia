@@ -147,7 +147,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=44;
+const APP_VERSION=45;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -838,29 +838,75 @@ async function readFile(input,fileOverride){
     const capEl=document.querySelector('#ocr_caption');if(capEl)capEl.oninput=()=>{const d0=document.querySelector('#pi_desc_0');if(d0&&pendingItems.length===1)d0.value=capEl.value;};
     if(caption&&pendingItems.length===1){pendingItems[0].desc=caption;const a=autoCat(caption);if(a){pendingItems[0].category=a[0];pendingItems[0].subcategory=a[1];}}else if(caption){const a=autoCat(caption);if(a)pendingItems.forEach(it=>{if(!it.category){it.category=a[0];it.subcategory=a[1];}});}
     if(!pendingItems.length){st.textContent='Não consegui identificar valores. Preencha manualmente abaixo.';return;}
+    /* detecta forma de pagamento e banco, e completa os itens */
+    const lowText=text.toLowerCase();
+    const isPix=/\bpix\b/.test(lowText)&&!/fatura/.test(lowText);
+    const isDebit=/d[ée]bito/.test(lowText)&&!/fatura|cr[ée]dito/.test(lowText);
+    const brand=(pendingItems[0]&&pendingItems[0].brand)||null;
+    const cardByName=t=>t?D.cards.find(c=>t.toLowerCase().includes(c.name.toLowerCase())):null;
+    const payCard=(isPix||isDebit)?null:(cardByName(caption)||(brand?D.cards.find(c=>c.name.toLowerCase().includes(brand)):null)||cardByName(text));
+    pendingItems.forEach(it=>{
+      if(!it.date)it.date=today();
+      if(!it.category){const a=autoCat(it.desc||caption);if(a){it.category=a[0];it.subcategory=a[1];}}
+      if(!it.category)it.category='Outros';
+    });
+    const payLabel=isPix?'Pix':isDebit?'débito':payCard?('cartão '+payCard.name):'sem cartão';
+    /* lançamento automático: todos os itens com valor entram sozinhos */
+    if(pendingItems.every(it=>it.amount)){
+      if(pendingFileHash&&D.expenses.some(e=>e.fileHash&&e.fileHash===pendingFileHash)){
+        const dup=D.expenses.find(e=>e.fileHash===pendingFileHash);
+        st.textContent='';dupModal(dup,()=>autoSaveItems(payCard,isPix||isDebit,payLabel));return;
+      }
+      autoSaveItems(payCard,isPix||isDebit,payLabel);return;
+    }
+    /* falta valor em algum item: mostra a conferência já preenchida */
     st.textContent=`Encontrei ${pendingItems.length} item(ns). Confira e confirme:`;
-    const brandCard=pendingItems[0]&&pendingItems[0].brand?D.cards.find(c=>c.name.toLowerCase().includes(pendingItems[0].brand)):null;
     $('#ocr_items').innerHTML=pendingItems.map((it,i)=>`
       <div style="border-bottom:1px solid var(--line);padding:10px 0">
       <div class="row"><div style="flex:2"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
-      <div style="flex:1"><label>Valor total</label><input id="pi_amt_${i}" type="number" step="0.01" value="${it.amount.toFixed(2)}"></div></div>
-      <div class="row"><div><label>Categoria</label><select id="pi_cat_${i}" onchange="document.querySelector('#pi_sub_${i}').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===(it.category||'Outros')?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
-      <div><label>Subcategoria</label><select id="pi_sub_${i}">${subOptions(it.category||'Outros',it.subcategory)}</select></div>
+      <div style="flex:1"><label>Valor total</label><input id="pi_amt_${i}" type="number" step="0.01" value="${it.amount?it.amount.toFixed(2):''}"></div></div>
+      <div class="row"><div><label>Categoria</label><select id="pi_cat_${i}" onchange="document.querySelector('#pi_sub_${i}').innerHTML=subOptions(this.value)">${catOptions(it.category)}</select></div>
+      <div><label>Subcategoria</label><select id="pi_sub_${i}">${subOptions(it.category,it.subcategory)}</select></div>
       <div><label>Parcelas</label><input id="pi_inst_${i}" type="number" min="1" max="48" value="${it.installments||1}"></div>
       <div><label>Já pagas</label><input id="pi_paidinst_${i}" type="number" min="0" max="48" value="${it.paidInstallments||0}"></div></div>
       <input type="hidden" id="pi_date_${i}" value="${it.date}"></div>`).join('')
-      +(brandCard?`<p class="mut">💳 Detectei que é fatura do <b>${esc(brandCard.name)}</b> — já deixei esse cartão selecionado abaixo.</p>`:'')
+      +`<p class="mut">💳 Detectei: <b>${esc(payLabel)}</b> — já deixei selecionado abaixo.</p>`
       +((pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))?`<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">
         <b>📅 Cadastro detectado no comprovante</b>
         ${pendingMeta.bill?`<div class="mut">Conta: ${esc(pendingMeta.bill.name)}</div>`:''}
         <div class="row"><div><label>Fecha dia</label><input id="pi_closing" type="number" min="1" max="31" value="${pendingMeta.closingDay||''}"></div>
         <div><label>Vence dia</label><input id="pi_due" type="number" min="1" max="31" value="${pendingMeta.dueDay||''}"></div></div>
-        <label><input type="checkbox" id="pi_applydates" style="width:auto" checked> Atualizar o cadastro com essas datas</label></div>`:'');
-    if(brandCard){const pc=$('#pi_card');if(pc)pc.value=brandCard.id;}
-      +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
-        <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão</option>${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div></div>
+        <label><input type="checkbox" id="pi_applydates" style="width:auto" checked> Atualizar o cadastro com essas datas</label></div>`:'')
+      +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${catOptions(pendingItems[0].category)}</select></div>
+        <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão / débito / pix</option>${cardOptions(payCard?payCard.id:null)}</select></div></div>
         <div style="height:10px"></div><button onclick="confirmItems()">Confirmar e salvar ${pendingItems.length} item(ns)</button>`;
   }catch(e){st.textContent='Erro ao ler: '+e.message+'. Preencha manualmente.';}
+}
+let lastAutoIds=[];
+function autoSaveItems(payCard,paidNow,payLabel){
+  const st=$('#ocr_status');let skipped=0;lastAutoIds=[];
+  pendingItems.forEach(it=>{
+    const cand={desc:it.desc,amount:it.amount,date:it.date,cardId:payCard?payCard.id:null,installments:it.installments||1};
+    if(findDup(cand)){skipped++;return;}
+    const e={id:uid(),desc:it.desc,amount:it.amount,date:it.date,fileHash:pendingFileHash,
+      category:it.category||'Outros',subcategory:it.subcategory||'',cardId:payCard?payCard.id:null,
+      installments:it.installments||1,paidInstallments:it.paidInstallments||0,unexpected:false,paid:!!paidNow,profileId};
+    D.expenses.push(e);lastAutoIds.push(e.id);
+  });
+  if(pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))
+    applyMetaToRegistry(payCard?payCard.id:null,pendingMeta.closingDay||'',pendingMeta.dueDay||'');
+  pendingItems=[];pendingMeta=null;pendingFileHash=null;
+  save();render();
+  const st2=$('#ocr_status');
+  if(st2)st2.innerHTML=`✅ <b>Lançado automaticamente</b> (${esc(payLabel)})${skipped?` — ${skipped} repetido(s) ignorado(s)`:''}. Confira nos lançamentos recentes.
+    <div style="height:8px"></div><button class="ghost" onclick="undoAutoSave()">↩️ Desfazer lançamento</button>`;
+}
+function undoAutoSave(){
+  if(!lastAutoIds.length)return;
+  lastAutoIds.forEach(id=>addTombstone(id));
+  D.expenses=D.expenses.filter(e=>!lastAutoIds.includes(e.id));
+  lastAutoIds=[];save();render();
+  const st=$('#ocr_status');if(st)st.textContent='Lançamento desfeito.';
 }
 function confirmItems(force){
   if(!force&&pendingFileHash&&D.expenses.some(e=>e.fileHash&&e.fileHash===pendingFileHash)){
