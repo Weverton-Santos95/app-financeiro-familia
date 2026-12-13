@@ -1,6 +1,6 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v49';
+const CACHE = 'financas-v50';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -37,12 +37,10 @@ async function handleShare(req){
     if(file){await cache.put('/shared-file',new Response(file,{headers:{'Content-Type':file.type||'application/octet-stream','X-File-Name':file.name||'comprovante'}}));fileInfo={name:file.name||'comprovante',size:file.size,type:file.type||''};}
     await cache.put('/shared-meta',new Response(JSON.stringify({title:fd.get('title')||'',text:fd.get('text')||'',url:fd.get('url')||'',file:fileInfo,at:Date.now()}),{headers:{'Content-Type':'application/json'}}));
   }catch(err){}
-  const clientsList=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-  let focused=false;
-  for(const c of clientsList){try{await c.focus();focused=true;}catch(e){}c.postMessage({type:'ff-shared-file'});}
-  if(!focused&&self.clients.openWindow){try{await self.clients.openWindow('/?shared=1');}catch(e){}}
-  const shell=await caches.match('/index.html');
-  if(shell)return shell;
+  /* Uma janela só: a própria navegação do compartilhamento vira o app
+     (redirect 303 na mesma janela). Nada de focar janela antiga, avisar
+     por postMessage ou devolver a casca — era isso que criava duas
+     janelas disputando o mesmo arquivo, com a da frente vazia. */
   return Response.redirect(new URL('/?shared=1',self.location.origin).href,303);
 }
 async function checkReminders(){
