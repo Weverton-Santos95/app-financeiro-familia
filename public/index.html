@@ -989,7 +989,7 @@ function simToExpense(){
   tab='lancar';render();
   const set=(sel,v)=>{const el=$(sel);if(el)el.value=v;};
   set('#e_desc',s.desc);set('#e_amount',s.amount);set('#e_date',s.date);set('#e_card',s.cardId||'');set('#e_inst',s.inst);
-  const fb=$('#c_btn')||$('#ex_desc')||$('#ei_desc')||$('#ef_desc')||$('#fu2_desc')||$('#g2_name')||$('#iv_name');if(fb)fb.scrollIntoView({behavior:'smooth',block:'center'});
+  setTimeout(()=>{const fb=$('#c_btn')||$('#ex_desc')||$('#ei_desc')||$('#ef_desc')||$('#fu2_desc')||$('#g2_name')||$('#iv_name');if(fb)fb.scrollIntoView({behavior:'smooth',block:'center'});},60);
 }
 
 /* Relatório do mês */
@@ -1049,10 +1049,10 @@ function imprevistos(){
 /* Pontos */
 function pontos(){
   $('#app').innerHTML=head('✈️ Pontos e metas')+`
-  ${D.cards.map(c=>{const p=cardPoints(c);return `<div class="card"><h3>💳 ${esc(c.name)}</h3>
+  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><h3>💳 ${esc(c.name)}</h3>
     <div class="big" style="color:#a78bfa">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
     <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
-    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Cadastre um cartão em "Fixas e cartões" com a regra de pontos.</p></div>'}
+    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Fixas e cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'fixas\';render()">Ir para os cartões</button></div>'}
   <div class="card"><h3>🎯 Metas (viagem, brinde...)</h3>
     ${D.goals.map(g=>{const c=card(g.cardId);const have=c?cardPoints(c).total:0;
       const pct=Math.min(100,have/g.points*100);
@@ -1374,7 +1374,7 @@ function startEdit(coll,id){
   if(coll==='goals'){set('#g_name',it.name);set('#g_points',it.points);set('#g_card',it.cardId);set('#g_deadline',it.deadline);btn('#g_btn');}
   if(coll==='investments'){set('#inv_name',it.name);set('#inv_where',it.where);set('#inv_amount',it.amount);
     set('#inv_monthly',it.monthly);set('#inv_rate',it.rate);set('#inv_period',it.ratePeriod||'mes');btn('#inv_btn');}
-  window.scrollTo(0,0);
+  /* fica no item: sem rolar pro topo */
 }
 
 /* ---- trava por digital (WebAuthn do aparelho) ---- */
