@@ -73,6 +73,62 @@ function readBody(req) {
     req.on('error', reject);
   });
 }
+function readRaw(req, limit) {
+  return new Promise((resolve, reject) => {
+    let size = 0; const chunks = [];
+    req.on('data', c => { size += c.length; if (size > limit) { reject(new Error('grande demais')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', reject);
+  });
+}
+function parseMultipart(buf, contentType) {
+  const m = /boundary=(.+)$/.exec(contentType || '');
+  if (!m) return null;
+  const boundary = Buffer.from('--' + m[1].trim());
+  const parts = [];
+  let start = buf.indexOf(boundary);
+  while (start !== -1) {
+    const headerEnd = buf.indexOf('\r\n\r\n', start);
+    if (headerEnd === -1) break;
+    const header = buf.slice(start + boundary.length, headerEnd).toString();
+    const next = buf.indexOf(boundary, headerEnd + 4);
+    if (next === -1) break;
+    const data = buf.slice(headerEnd + 4, next - 2);
+    const nameM = /name="([^"]+)"/.exec(header);
+    const fileM = /filename="([^"]*)"/.exec(header);
+    const typeM = /Content-Type:\s*([^\r\n]+)/i.exec(header);
+    parts.push({ name: nameM ? nameM[1] : '', filename: fileM ? fileM[1] : '', type: typeM ? typeM[1].trim() : '', data });
+    start = next;
+  }
+  return parts;
+}
+async function handleShareUpload(req, res) {
+  try {
+    const buf = await readRaw(req, 4.2e6);
+    const parts = parseMultipart(buf, req.headers['content-type']) || [];
+    const filePart = parts.find(p => p.data && p.data.length > 0 && (p.filename || /image\/|application\/pdf/.test(p.type)));
+    const field = n => { const p = parts.find(x => x.name === n); return p ? p.data.toString() : ''; };
+    if (!filePart) { res.writeHead(303, { Location: '/?shared=none' }); return res.end(); }
+    const sid = crypto.randomBytes(16).toString('hex');
+    db.shareTmp = (db.shareTmp || []).filter(s => Date.now() - s.at < 15 * 60 * 1000);
+    db.shareTmp.push({ id: sid, name: filePart.filename || 'comprovante', type: filePart.type || 'application/octet-stream', data: filePart.data.toString('base64'), title: field('title'), text: field('text'), at: Date.now() });
+    await save();
+    res.writeHead(303, { Location: '/?shared=server&sid=' + sid });
+    return res.end();
+  } catch (e) {
+    res.writeHead(303, { Location: '/?shared=big' });
+    return res.end();
+  }
+}
+async function handleShareFile(req, res, url) {
+  const sid = url.searchParams.get('sid') || '';
+  db.shareTmp = (db.shareTmp || []).filter(s => Date.now() - s.at < 15 * 60 * 1000);
+  const idx = db.shareTmp.findIndex(s => s.id === sid);
+  if (idx === -1) return send(res, 404, { error: 'Arquivo não encontrado ou expirado.' });
+  const item = db.shareTmp.splice(idx, 1)[0];
+  await save();
+  return send(res, 200, { name: item.name, type: item.type, data: item.data, title: item.title, text: item.text });
+}
 function authFamily(req) {
   const h = req.headers.authorization || '';
   const token = h.startsWith('Bearer ') ? h.slice(7) : null;
@@ -89,7 +145,7 @@ function handler(req, res) {
   // pessoa) pode ter gravado depois que esta carregou.
   queue = queue.then(async () => {
     const url0 = new URL(req.url, 'http://x');
-    if (pool && url0.pathname.startsWith('/api/')) await loadDb();
+    if (pool && (url0.pathname.startsWith('/api/') || url0.pathname === '/share')) await loadDb();
     await handle(req, res);
   }).catch(e => { console.error(e); try { send(res, 500, { error: 'Erro no servidor.' }); } catch (_) {} });
   return queue;
@@ -149,6 +205,8 @@ async function handle(req, res) {
       if (h.startsWith('Bearer ')) delete db.sessions[h.slice(7)];
       await save(); return send(res, 200, { ok: true });
     }
+    if (url.pathname === '/share' && req.method === 'POST') return handleShareUpload(req, res);
+    if (url.pathname === '/api/share-file' && req.method === 'GET') return handleShareFile(req, res, url);
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Não encontrado.' });
 
     // arquivos estáticos
