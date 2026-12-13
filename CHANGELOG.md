@@ -15,6 +15,14 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — Lançar limpo e dívida agrupada (v62)
+
+- **v62** — A tela Lançar não repete mais a lista de contas fixas (fica
+  o botão "Ir para as contas fixas") nem o bloco de cartões duplicado:
+  dos cartões aparece só o total da fatura como conta variável, com
+  check. Na Dívida, "Quando cada parcela termina" agrupa por cartão:
+  um ícone do cartão e as contas embaixo dele, sem repetir o ícone.
+
 ## 13/12/2026 — aporte manual (v61)
 
 - **v61** — Botão "💰 Fazer aporte" em cada investimento: digita o valor,
