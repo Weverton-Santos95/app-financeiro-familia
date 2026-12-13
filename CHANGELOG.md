@@ -15,6 +15,15 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — gráficos só com fatos (v57)
+
+- **v57** — Dívida sem suposições: saiu a coluna "Fica livre" e a linha
+  "Guardando a folga"; mostra a soma das parcelas por mês e em que meses
+  ela diminui, com linha do tempo (6 meses / 1 ano / até acabar).
+  Futuros: gráfico contido no cartão, barras com a soma das contas do
+  mês e linha tracejada da renda, com linha do tempo
+  (6 meses / 1 ano / 2 anos / 3 anos).
+
 ## 13/12/2026 — alcance global e telas simples (v55–v56)
 
 - **v56** — Telas simplificadas: projeção dos próximos 12 meses vira
