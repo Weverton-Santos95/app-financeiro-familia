@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=50;
+const APP_VERSION=51;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -603,7 +603,7 @@ function inicio(){
     <div class="kpi" style="border-left-color:var(--grn)"><small>Guardado + investido</small><b>${BRL((+D.settings.saved||0)+invTotal)}</b></div>
   </div>
   <div class="card"><h3>💡 Sugestão de investimento</h3>
-    <p class="mut">Renda ${BRL(sug.inc)} − fixas ${BRL(sug.fix)} − gastos ${BRL(sug.gas)} = <b style="color:${sug.saldo<0?'var(--red)':'var(--grn)'}">${saldoLabel(sug.saldo)} de ${BRL(sug.saldo)}</b>.<br>${sug.saldo>0?`Sugestão: guardar metade, <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).`:'Sem saldo pra guardar este mês.'}</p></div>
+    <p class="mut">${sug.saldo>0?`Guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra guardar este mês.'}</p></div>
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
     <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
     <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
@@ -649,7 +649,8 @@ function lancar(prefill={}){
   <div class="card"><h3>📷 Foto da nota ou PDF (nota/fatura)</h3>
     <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)"><label>Legenda (opcional)</label><input id="ocr_caption"><p class="mut">Também dá pra compartilhar foto, print ou PDF direto pra cá pelo Compartilhar do celular.</p>
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
-  <div class="card"><h3>Novo gasto</h3>
+  <div class="card"><button onclick="document.getElementById('gastoForm').classList.toggle('hidden')">➕ Novo gasto</button>
+  <div id="gastoForm" class="${prefill.desc?'':'hidden'}">
     <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
     <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
@@ -682,16 +683,15 @@ function lancar(prefill={}){
     <div class="row"><div><label>Recorrente até (opcional)</label><input id="e_recuntil" type="month"></div></div>
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label></div>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
-    <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div>
-  <div class="card"><h3>☑️ Contas de ${monthName(curMonth())} — marque o que já pagou</h3>
-    <p class="mut"><b>Contas fixas</b></p>
-    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===curMonth(),`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===curMonth()?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">vence dia ${f.day||'-'}${f.paidMonth===curMonth()?' · ✅ pago':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
-    <p class="mut" style="margin-top:10px"><b>Faturas do mês</b></p>
+    <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div></div>
+  <div class="card"><h3>🧾 Contas fixas de ${monthName(curMonth())}</h3>
+    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===curMonth(),`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===curMonth()?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">vence dia ${f.day||'-'}${f.paidMonth===curMonth()?' · ✅ pago':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div>
+  <div class="card"><h3>💳 Cartões — faturas de ${monthName(curMonth())}</h3>
     ${D.cards.map(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);
-      return v>0?`<div class="item">${cardIcon(c)}<div style="flex:1"><b>Fatura ${esc(c.name)}</b><div class="mut">${monthName(curMonth())}${c.due?' · vence dia '+c.due:''}</div></div><b class="hv">${BRL(v)}</b><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button></div>`:'';}).join('')||'<p class="mut">Nenhuma fatura neste mês.</p>'}
-    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===curMonth()).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')}</div>
-  <div class="card"><h3>Lançamentos recentes</h3>
-    ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum lançamento ainda.</p>'}</div>`;
+      return v>0?`<div class="item">${cardIcon(c)}<div style="flex:1"><b>Fatura ${esc(c.name)}</b><div class="mut">${monthName(curMonth())}${c.due?' · vence dia '+c.due:''}</div></div><b class="hv">${BRL(v)}</b><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button></div>`:'';}).join('')||'<p class="mut">Nenhuma fatura neste mês.</p>'}</div>
+  <div class="card"><button class="sec" onclick="document.getElementById('ultimosGastos').classList.toggle('hidden')">🕘 Ver últimos gastos</button>
+    <div id="ultimosGastos" class="hidden" style="margin-top:10px">
+    ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum lançamento ainda.</p>'}</div></div>`;
 }
 function autoFillCat(){const a=autoCat($('#e_desc').value);if(!a)return;
   if(D.categories.includes(a[0])){$('#e_cat').value=a[0];$('#e_sub').innerHTML=subOptions(a[0],a[1]);}}
@@ -1251,7 +1251,7 @@ function invest(){
   const years=[1,2,5,10];
   $('#app').innerHTML=head('📈 Investimentos')+`
   <div class="card"><h3>💡 Quanto guardar?</h3>
-    <p class="mut">Renda ${BRL(sug.inc)} − fixas ${BRL(sug.fix)} − gastos ${BRL(sug.gas)} = <b style="color:${sug.saldo<0?'var(--red)':'var(--grn)'}">${saldoLabel(sug.saldo)} de ${BRL(sug.saldo)}</b>.<br>${sug.saldo>0?`Sugestão: investir metade, <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).`:'Sem saldo pra investir este mês.'}</p></div>
+    <p class="mut">${sug.saldo>0?`Investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra investir este mês.'}</p></div>
   ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
