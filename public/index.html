@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=60;
+const APP_VERSION=61;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -1473,7 +1473,13 @@ function invest(){
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
     <div class="big" style="color:var(--grn)">${BRL(inv.amount)}</div>
     <div style="height:8px"></div>
-    <button onclick="projId=projId==='${inv.id}'?'':'${inv.id}';render()">${projId===inv.id?'Fechar projeção':'📈 Ver projeção'}</button>
+    <div class="row"><button onclick="projId=projId==='${inv.id}'?'':'${inv.id}';render()">${projId===inv.id?'Fechar projeção':'📈 Ver projeção'}</button>
+    <button class="sec" onclick="aporteFor=aporteFor==='${inv.id}'?'':'${inv.id}';render()">💰 Fazer aporte</button></div>
+    ${aporteFor===inv.id?`<div style="margin-top:8px"><label>Valor do aporte (R$)</label>
+      <div class="row"><input id="ap_val" type="number" step="0.01" placeholder="Ex.: 250">
+      <button onclick="manualAporte('${inv.id}')">Confirmar aporte</button></div>
+      <p class="mut" style="margin-top:4px">O valor soma no investimento e já entra na projeção.</p></div>`:''}
+    ${inv.aportes&&inv.aportes.length?`<p class="mut" style="margin-top:6px">Últimos aportes: ${inv.aportes.slice(-3).reverse().map(a=>BRL(a.amount)+' em '+a.date.split('-').reverse().join('/')).join(' · ')}</p>`:''}
     ${projId===inv.id?projPanel(inv):''}${editId.investments===inv.id?invEditForm(inv):''}</div>`).join('')}
   ${D.investments.length>1?`<div class="card"><h3>Total de todos os investimentos</h3>
     <div class="big" style="color:var(--grn)">${BRL(D.investments.reduce((s,i)=>s+ +i.amount,0))}</div>
@@ -1490,7 +1496,16 @@ function invest(){
     <label><input type="checkbox" id="inv_remind" checked style="width:auto"> ⏰ Me lembrar no dia do aporte (notificação + check no app)</label>
     <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Salvar investimento</button>`:''}</div>`;
 }
-let projId='',projMonths=60,projAportes=true;
+let projId='',projMonths=60,projAportes=true,aporteFor='';
+function manualAporte(id){
+  const inv=D.investments.find(x=>x.id===id);if(!inv)return;
+  const v=parseFloat(document.querySelector('#ap_val').value);
+  if(!(v>0))return alert('Digite o valor do aporte.');
+  inv.amount=(+inv.amount||0)+v;
+  inv.aportes=inv.aportes||[];inv.aportes.push({date:today(),amount:v});
+  aporteFor='';save();render();
+  outflowModal(v,'O aporte em "'+inv.name+'"',yes=>{if(yes){postInvestmentOutflow(v,inv.name);save();render();}});
+}
 function projSeries(inv,months,aportes){
   const r=inv.ratePeriod==='ano'?Math.pow(1+ +inv.rate/100,1/12)-1:+inv.rate/100;
   let v=+inv.amount||0;const out=[v];
