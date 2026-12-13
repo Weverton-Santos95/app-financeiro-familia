@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=56;
+const APP_VERSION=57;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -1160,9 +1160,9 @@ function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do 
   save();render();}
 
 /* Futuros */
-let showProjTable=false;
+let showProjTable=false,futMonths=12;
 function futuros(){
-  const rows=[];for(let k=0;k<12;k++){const mk=addMonths(curMonth(),k);
+  const rows=[];for(let k=0;k<futMonths;k++){const mk=addMonths(curMonth(),k);
     const inc=incomeOf(mk),proj=fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses();
     rows.push({mk,inc,proj,ok:proj<=inc});}
   $('#app').innerHTML=head('🔮 Gastos futuros')+`
@@ -1176,15 +1176,20 @@ function futuros(){
       const inc=incomeOf(f.month),proj=fixedTotal()+installmentsOf(f.month)+futureOf(f.month)+avgExpenses();
       return `<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${monthName(f.month)} · ${proj<=inc?'✅ cabe no orçamento':'❌ estoura o orçamento'} (projeção ${BRL(proj)} de ${BRL(inc)})</div></div>
       <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${editBtn('future',f.id)}${delBtn('future',f.id)}</div></div>${editId.future===f.id?futureEditForm(f):''}`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
-  <div class="card"><h3>Como ficam os próximos 12 meses</h3>
-    ${(()=>{const sobras=rows.map(r=>r.inc-r.proj);const media=sobras.reduce((a,b)=>a+b,0)/rows.length;
-      const max=Math.max(1,...sobras.map(Math.abs));
-      return `<p class="mut">Com renda de <b style="color:var(--txt)">${BRL(rows[0].inc)}/mês</b>, sobra em média <b style="color:${media>=0?'#34d399':'#f87171'}">${BRL(media)}/mês</b> (já contando fixas, parcelas, planejados e média de gastos).</p>
-      <div style="display:flex;align-items:flex-end;gap:4px;height:110px;margin:10px 0 4px">
-      ${rows.map(r=>{const sob=r.inc-r.proj;return `<div style="flex:1;text-align:center"><div title="${monthName(r.mk)}: sobra ${BRL(sob)}" style="height:${Math.max(4,Math.abs(sob)/max*80)}px;background:${sob>=0?'#22c55e':'#ef4444'};border-radius:4px 4px 0 0;margin:0 auto;width:80%"></div><div class="mut" style="font-size:10px;margin-top:3px">${monthName(r.mk)}</div></div>`;}).join('')}
-      </div><p class="mut">Cada barra é a sobra daquele mês: <span style="color:#34d399">verde sobra</span>, <span style="color:#f87171">vermelho falta</span>.</p>
-      <button class="ghost" onclick="showProjTable=!showProjTable;render()">${showProjTable?'Fechar detalhes':'Ver mês a mês'}</button>
-      ${showProjTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Vai sair</th><th>Sobra</th></tr>
+  <div class="card"><h3>Contas mês a mês</h3>
+    ${(()=>{const inc=rows[0].inc;const max=Math.max(1,inc,...rows.map(r=>r.proj));
+      const W=720,H=230,bw=W/rows.length;let bars='',labels='';
+      rows.forEach((r,i)=>{const x=i*bw,h=r.proj/max*(H-44);
+        bars+=`<rect x="${x+3}" y="${H-26-h}" width="${Math.max(3,bw-6)}" height="${h}" rx="4" fill="${r.ok?'#22c55e':'#ef4444'}"/>`;
+        if(rows.length<=12||i%Math.ceil(rows.length/12)===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
+      const yInc=H-26-inc/max*(H-44);
+      const drops=[];rows.forEach((r,i)=>{if(i>0&&r.proj<rows[i-1].proj-0.005)drops.push(`<b style="color:var(--txt)">${monthName(r.mk)}</b>: cai pra ${BRL(r.proj)}`);});
+      return `<p class="mut">Cada barra é a soma das contas do mês (fixas + parcelas + planejados + média de gastos). A linha tracejada é a renda (${BRL(inc)}): barra abaixo dela, sobra; acima, falta.</p>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}<line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>${labels}</svg>
+      ${drops.length?`<p class="mut">As contas diminuem em: ${drops.join(' · ')}.</p>`:'<p class="mut">As contas ficam no mesmo nível nesse período.</p>'}
+      <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[36,'3 anos']].map(([n,l])=>`<button class="${futMonths===n?'':'ghost'} sm" onclick="futMonths=${n};render()">${l}</button>`).join('')}</div>
+      <div style="height:8px"></div><button class="ghost" onclick="showProjTable=!showProjTable;render()">${showProjTable?'Fechar detalhes':'Ver mês a mês'}</button>
+      ${showProjTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Contas</th><th>Sobra</th></tr>
       ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.proj)}</td><td style="color:${r.inc-r.proj>=0?'#34d399':'#f87171'}"><b>${BRL(r.inc-r.proj)}</b></td></tr>`).join('')}</table>`:''}`;})()}
     </div>`;
 }
@@ -1195,6 +1200,7 @@ function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc')
 
 
 /* Quando a dívida acaba */
+let debtMonths=0;
 function divida(){
   const start=addMonths(curMonth(),1);
   const items=D.expenses.filter(e=>e.cardId&&!e.recurring&&(+e.installments||1)>1).map(e=>{
@@ -1211,7 +1217,8 @@ function divida(){
   const totalRest=items.reduce((s,x)=>s+x.restante,0);
   const endAll=items[items.length-1].end;
   const rows=[];let mk=start,guard=0;
-  while(mk<=endAll&&guard<60){rows.push({mk,val:installmentsOf(mk)});mk=addMonths(mk,1);guard++;}
+  const viewEnd=debtMonths?addMonths(start,debtMonths-1):endAll;
+  while(mk<=viewEnd&&mk<=endAll&&guard<60){rows.push({mk,val:installmentsOf(mk)});mk=addMonths(mk,1);guard++;}
   const base=installmentsOf(curMonth())||rows[0].val;
   let folgaAcum=0;rows.forEach(r=>{r.folga=Math.max(0,base-r.val);folgaAcum+=r.folga;r.folgaAcum=folgaAcum;});
   const have=(+D.settings.saved||0)+D.investments.reduce((s,i)=>s+ +i.amount,0);
@@ -1226,15 +1233,15 @@ function divida(){
   $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
   <div class="card"><h3>Parcelas de cartão que ainda vão cair</h3>
     <div class="big" style="color:#f59e0b">${BRL(totalRest)}</div>
-    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b> — depois disso, ${BRL(base)}/mês que hoje vão pras parcelas ficam livres.</div></div>
+    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div>
   <div class="card"><h3>As parcelas vão diminuindo</h3>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
-    <p class="mut">Cada barra é o total de parcelas daquele mês. Quando uma compra termina de pagar, a barra cai — e esse valor <b style="color:#34d399">fica livre</b> todo mês.</p>
-    <table><tr><th>Mês</th><th>Parcelas</th><th>Fica livre</th></tr>
-    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td><td style="color:#34d399">${r.folga?BRL(r.folga)+'/mês':'—'}</td></tr>`).join('')}</table>
-    <p class="mut">"Fica livre" compara com este mês (${BRL(base)} em parcelas).</p>
-    ${reserveRow?`<p class="mut">🛟 Guardando a folga, a reserva de 3 meses (${BRL(reserveTarget)}) fecha em <b style="color:var(--txt)">${monthName(reserveRow.mk)}</b>.</p>`
-      :`<p class="mut">🛟 Guardando a folga: ${BRL(have+folgaAcum)} até ${monthName(endAll)} (meta: ${BRL(reserveTarget)}).</p>`}</div>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}${labels}</svg>
+    <p class="mut">Cada barra é a soma das parcelas daquele mês. Quando uma compra termina, a soma cai.</p>
+    ${(()=>{const drops=[];rows.forEach((r,i)=>{if(i>0&&r.val<rows[i-1].val-0.005)drops.push(`<b style="color:var(--txt)">${monthName(r.mk)}</b>: ${BRL(r.val)}`);});
+      return drops.length?`<p class="mut">A soma diminui em: ${drops.join(' · ')}. Em <b style="color:var(--txt)">${monthName(endAll)}</b> cai a última parcela — depois disso, nenhuma parcela de cartão.</p>`:'';})()}
+    <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[0,'Até acabar']].map(([n,l])=>`<button class="${debtMonths===n?'':'ghost'} sm" onclick="debtMonths=${n};render()">${l}</button>`).join('')}</div>
+    <table style="margin-top:8px"><tr><th>Mês</th><th>Parcelas</th></tr>
+    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td></tr>`).join('')}</table></div>
   <div class="card"><h3>Quando cada parcela termina</h3>
     ${items.map(x=>{const c=card(x.e.cardId);return `<div class="item">${cardIcon(c)}<div style="flex:1"><b>${esc(x.e.desc)}</b>
       <div class="mut">${c?esc(c.name):''} · ${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(x.end)}</b></div></div>
