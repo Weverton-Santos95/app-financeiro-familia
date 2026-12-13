@@ -147,23 +147,46 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=45;
+const APP_VERSION=46;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
 async function checkVersion(){
+  try{const seenLocal=+localStorage.getItem('ff_seen_version')||0;
+    if(APP_VERSION>seenLocal){localStorage.setItem('ff_seen_version',APP_VERSION);showPiggyFilling();}}catch(e){}
   try{
     const r=await fetch('/version.json?ts='+Date.now(),{cache:'no-store'});
     if(!r.ok)return;
     const j=await r.json();
     const seen=+localStorage.getItem('ff_seen_version')||0;
     if(j.version>APP_VERSION)showUpdateBlock(j.version);
-    else if(j.version>seen){localStorage.setItem('ff_seen_version',j.version);if(seen>0)showPiggyDone();}
+    else if(APP_VERSION>seen){localStorage.setItem('ff_seen_version',APP_VERSION);showPiggyFilling();}
   }catch(e){}
 }
 function piggySVG(fillPct,animated){
   const hh=Math.round(fillPct/100*92),y=134-hh;
   return `${piggySVG(4,true)}`;
+}
+function showPiggyFilling(){
+  if(document.getElementById('updBlock'))return;
+  const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
+  m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:center">
+    <h3 id="pigTitle">Atualizando o app</h3>
+    ${piggySVG(4,true)}
+    <div class="mut" id="updPct" style="font-size:18px;font-weight:bold">4%</div>
+    <p class="mut" id="pigMsg">Enchendo o cofrinho com a versão nova...</p>
+    <div style="height:8px"></div><button id="pigBtn" class="hidden" onclick="document.getElementById('updBlock').remove()">Continuar</button></div></div>`;
+  document.body.appendChild(m);
+  let pct=4;const bar=document.getElementById('updBar'),pctEl=document.getElementById('updPct');
+  const tick=setInterval(()=>{
+    pct=Math.min(100,pct+Math.max(2,Math.round((104-pct)/5)));
+    const hh=Math.round(pct/100*92);if(bar){bar.setAttribute('y',String(134-hh));bar.setAttribute('height',String(hh));}
+    if(pctEl)pctEl.textContent=pct+'%';
+    if(pct>=100){clearInterval(tick);
+      const t=document.getElementById('pigTitle');if(t)t.textContent='App atualizado! 🎉';
+      const msg=document.getElementById('pigMsg');if(msg)msg.textContent='O cofrinho encheu: você já está na versão mais nova, com todas as funções.';
+      const b=document.getElementById('pigBtn');if(b)b.classList.remove('hidden');}
+  },220);
 }
 function showPiggyDone(){
   if(document.getElementById('updBlock'))return;
@@ -174,7 +197,7 @@ function showPiggyDone(){
     <p class="mut">O cofrinho encheu: você já está na versão mais nova, com todas as funções.</p>
     <div style="height:8px"></div><button onclick="document.getElementById('updBlock').remove()">Continuar</button></div></div>`;
   document.body.appendChild(m);
-  setTimeout(()=>{const el=document.getElementById('updBlock');if(el)el.remove();},6000);
+
 }
 function showUpdateBlock(v){
   if(document.getElementById('updBlock'))return;
