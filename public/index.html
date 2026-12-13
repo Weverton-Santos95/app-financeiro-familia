@@ -119,6 +119,7 @@ window.addEventListener('appinstalled',()=>document.querySelector('#installBtn')
 <script>
 const $=s=>document.querySelector(s);
 const LOCALES={'pt-BR':'pt-BR','en':'en-US','es':'es-ES'};
+const saldoLabel=v=>v>=0?'Saldo positivo':'Saldo negativo';
 const BRL=v=>{const cur=(typeof D!=='undefined'&&D&&D.settings&&D.settings.currency)||'BRL';
   const loc=LOCALES[(typeof D!=='undefined'&&D&&D.settings&&D.settings.lang)||'pt-BR']||'pt-BR';
   try{return (+v||0).toLocaleString(loc,{style:'currency',currency:cur});}catch(e){return (+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}};
@@ -147,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=46;
+const APP_VERSION=47;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -558,7 +559,7 @@ function inicio(){
   const invTotal=D.investments.reduce((s,i)=>s+ +i.amount,0);
   $('#app').innerHTML=head('🏠 Início')+`
   <div class="card" style="margin-top:14px"><div class="row" style="align-items:center"><div>
-    <div class="mut">Sobra de ${monthName(mk)} depois de tudo</div>
+    <div class="mut">${saldoLabel(inc-committed)} de ${monthName(mk)} depois de tudo</div>
     <div class="balance hv" style="color:${inc-committed<0?'var(--red)':'var(--txt)'}">${BRL(inc-committed)}</div>
     <div class="mut hv">${BRL(committed)} comprometidos de ${BRL(inc)} · ${pct.toFixed(0)}% da renda</div></div>
     <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
@@ -582,7 +583,7 @@ function inicio(){
     <div class="kpi" style="border-left-color:var(--grn)"><small>Guardado + investido</small><b>${BRL((+D.settings.saved||0)+invTotal)}</b></div>
   </div>
   <div class="card"><h3>💡 Sugestão de investimento</h3>
-    <p class="mut">Sobra estimada: <b style="color:var(--txt)">${BRL(sug.sobra)}</b>. Sugestão: guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
+    <p class="mut">Saldo estimado: <b style="color:var(--txt)">${BRL(sug.sobra)}</b>. Sugestão: guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
     <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
     <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
@@ -874,16 +875,7 @@ async function readFile(input,fileOverride){
       if(!it.category)it.category='Outros';
     });
     const payLabel=isPix?'Pix':isDebit?'débito':payCard?('cartão '+payCard.name):'sem cartão';
-    /* lançamento automático: todos os itens com valor entram sozinhos */
-    if(pendingItems.every(it=>it.amount)){
-      if(pendingFileHash&&D.expenses.some(e=>e.fileHash&&e.fileHash===pendingFileHash)){
-        const dup=D.expenses.find(e=>e.fileHash===pendingFileHash);
-        st.textContent='';dupModal(dup,()=>autoSaveItems(payCard,isPix||isDebit,payLabel));return;
-      }
-      autoSaveItems(payCard,isPix||isDebit,payLabel);return;
-    }
-    /* falta valor em algum item: mostra a conferência já preenchida */
-    st.textContent=`Encontrei ${pendingItems.length} item(ns). Confira e confirme:`;
+    st.textContent=`Encontrei ${pendingItems.length} item(ns) — já preenchi tudo. Confira e confirme pra salvar:`;
     $('#ocr_items').innerHTML=pendingItems.map((it,i)=>`
       <div style="border-bottom:1px solid var(--line);padding:10px 0">
       <div class="row"><div style="flex:2"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
@@ -893,7 +885,7 @@ async function readFile(input,fileOverride){
       <div><label>Parcelas</label><input id="pi_inst_${i}" type="number" min="1" max="48" value="${it.installments||1}"></div>
       <div><label>Já pagas</label><input id="pi_paidinst_${i}" type="number" min="0" max="48" value="${it.paidInstallments||0}"></div></div>
       <input type="hidden" id="pi_date_${i}" value="${it.date}"></div>`).join('')
-      +`<p class="mut">💳 Detectei: <b>${esc(payLabel)}</b> — já deixei selecionado abaixo.</p>`
+      +`<p class="mut">💳 Detectei: <b>${esc(payLabel)}</b> — já deixei selecionado abaixo.${(isPix||isDebit)?' Pix/débito entra como já pago.':''}</p>`
       +((pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))?`<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">
         <b>📅 Cadastro detectado no comprovante</b>
         ${pendingMeta.bill?`<div class="mut">Conta: ${esc(pendingMeta.bill.name)}</div>`:''}
@@ -902,35 +894,11 @@ async function readFile(input,fileOverride){
         <label><input type="checkbox" id="pi_applydates" style="width:auto" checked> Atualizar o cadastro com essas datas</label></div>`:'')
       +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${catOptions(pendingItems[0].category)}</select></div>
         <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão / débito / pix</option>${cardOptions(payCard?payCard.id:null)}</select></div></div>
-        <div style="height:10px"></div><button onclick="confirmItems()">Confirmar e salvar ${pendingItems.length} item(ns)</button>`;
+        <div style="height:10px"></div><button onclick="confirmItems()">✅ Confirmar e salvar ${pendingItems.length} item(ns)</button>
+        <div style="height:8px"></div><button class="ghost" onclick="cancelOcr()">Cancelar</button>`;
   }catch(e){st.textContent='Erro ao ler: '+e.message+'. Preencha manualmente.';}
 }
-let lastAutoIds=[];
-function autoSaveItems(payCard,paidNow,payLabel){
-  const st=$('#ocr_status');let skipped=0;lastAutoIds=[];
-  pendingItems.forEach(it=>{
-    const cand={desc:it.desc,amount:it.amount,date:it.date,cardId:payCard?payCard.id:null,installments:it.installments||1};
-    if(findDup(cand)){skipped++;return;}
-    const e={id:uid(),desc:it.desc,amount:it.amount,date:it.date,fileHash:pendingFileHash,
-      category:it.category||'Outros',subcategory:it.subcategory||'',cardId:payCard?payCard.id:null,
-      installments:it.installments||1,paidInstallments:it.paidInstallments||0,unexpected:false,paid:!!paidNow,profileId};
-    D.expenses.push(e);lastAutoIds.push(e.id);
-  });
-  if(pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))
-    applyMetaToRegistry(payCard?payCard.id:null,pendingMeta.closingDay||'',pendingMeta.dueDay||'');
-  pendingItems=[];pendingMeta=null;pendingFileHash=null;
-  save();render();
-  const st2=$('#ocr_status');
-  if(st2)st2.innerHTML=`✅ <b>Lançado automaticamente</b> (${esc(payLabel)})${skipped?` — ${skipped} repetido(s) ignorado(s)`:''}. Confira nos lançamentos recentes.
-    <div style="height:8px"></div><button class="ghost" onclick="undoAutoSave()">↩️ Desfazer lançamento</button>`;
-}
-function undoAutoSave(){
-  if(!lastAutoIds.length)return;
-  lastAutoIds.forEach(id=>addTombstone(id));
-  D.expenses=D.expenses.filter(e=>!lastAutoIds.includes(e.id));
-  lastAutoIds=[];save();render();
-  const st=$('#ocr_status');if(st)st.textContent='Lançamento desfeito.';
-}
+function cancelOcr(){pendingItems=[];pendingMeta=null;pendingFileHash=null;const b=$('#ocr_items');if(b)b.innerHTML='';const st=$('#ocr_status');if(st)st.textContent='Leitura cancelada. Nada foi lançado.';}
 function confirmItems(force){
   if(!force&&pendingFileHash&&D.expenses.some(e=>e.fileHash&&e.fileHash===pendingFileHash)){
     const dup=D.expenses.find(e=>e.fileHash===pendingFileHash);
@@ -944,7 +912,7 @@ function confirmItems(force){
     if(desc&&amount>0)D.expenses.push({id:uid(),desc,amount,date:$('#pi_date_'+i).value,fileHash:pendingFileHash,
       category:($('#pi_cat_'+i)||{}).value||$('#pi_cat').value,subcategory:($('#pi_sub_'+i)||{}).value||'',
       cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1),
-      paidInstallments:Math.max(0,+($('#pi_paidinst_'+i)||{}).value||0),unexpected:false,paid:false,profileId});
+      paidInstallments:Math.max(0,+($('#pi_paidinst_'+i)||{}).value||0),unexpected:false,paid:!$('#pi_card').value,profileId});
   });
   let cid=$('#pi_card')?$('#pi_card').value||null:null;
   if(!cid&&pendingItems[0]&&pendingItems[0].brand){
@@ -1034,7 +1002,7 @@ function futuros(){
       return `<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${monthName(f.month)} · ${proj<=inc?'✅ cabe no orçamento':'❌ estoura o orçamento'} (projeção ${BRL(proj)} de ${BRL(inc)})</div></div>
       <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${editBtn('future',f.id)}${delBtn('future',f.id)}</div></div>${editId.future===f.id?futureEditForm(f):''}`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
   <div class="card"><h3>Projeção dos próximos 12 meses</h3>
-    <table><tr><th>Mês</th><th>Renda</th><th>Projeção</th><th>Sobra</th></tr>
+    <table><tr><th>Mês</th><th>Renda</th><th>Projeção</th><th>Saldo</th></tr>
     ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.inc)}</td><td style="color:${r.ok?'#34d399':'#f87171'}">${BRL(r.proj)}</td><td>${BRL(r.inc-r.proj)}</td></tr>`).join('')}</table>
     <p class="mut">Já soma fixas, parcelas, futuros e média de gastos.</p></div>`;
 }
@@ -1134,7 +1102,7 @@ function runSim(){
   simResult=`<div class="card"><h3>${esc(desc)} — ${BRL(amount)}${down?' (entrada '+BRL(down)+')':''} em ${inst}x de ${BRL(parcel)}</h3>
     <div class="alert ${verdict[1]}"><b>${verdict[0]}.</b> ${verdict[2]}</div>
     ${worst.pct>=a2?`<p class="mut">Parcela máxima no mês mais pesado: <b style="color:var(--txt)">${BRL(maxParcel)}</b>${needDown>down?` — ou entrada de <b style="color:var(--txt)">${BRL(needDown)}</b> mantendo ${inst}x`:''}.</p>`:''}
-    <table><tr><th>Mês da fatura</th><th>Já comprometido</th><th>+ parcela</th><th>Total</th><th>% da renda</th><th>Sobra</th></tr>
+    <table><tr><th>Mês da fatura</th><th>Já comprometido</th><th>+ parcela</th><th>Total</th><th>% da renda</th><th>Saldo</th></tr>
     ${rows.map((r,k)=>`<tr${r===worst?' style="font-weight:bold"':''}><td>${monthName(r.mk)}</td><td>${BRL(r.base)}</td>
       <td>${BRL(parcel+(k===0?down:0))}</td><td>${BRL(r.total)}</td>
       <td style="color:${r.pct>100||r.pct>=a2?'#f87171':r.pct>=a1?'#f59e0b':'#34d399'}">${r.pct.toFixed(0)}%</td>
@@ -1168,7 +1136,7 @@ function relatorio(){
       <div class="kpi" style="border-left-color:#fb923c"><small>Contas fixas</small><b class="hv">${BRL(fix)}</b></div>
       <div class="kpi" style="border-left-color:#f472b6"><small>Gastos e faturas</small><b class="hv">${BRL(exp)}</b></div>
       <div class="kpi" style="border-left-color:#f87171"><small>Imprevistos</small><b class="hv">${BRL(unexp)}</b></div>
-      <div class="kpi" style="border-left-color:${sobra<0?'#ef4444':'#22c55e'}"><small>Sobra</small><b class="hv">${BRL(sobra)}</b></div>
+      <div class="kpi" style="border-left-color:${sobra<0?'#ef4444':'#22c55e'}"><small>${saldoLabel(sobra)}</small><b class="hv">${BRL(sobra)}</b></div>
       <div class="kpi" style="border-left-color:#a78bfa"><small>Comprometido</small><b>${inc?(committed/inc*100).toFixed(0):0}%</b></div>
     </div>
     <div class="bar"><div style="width:${inc?Math.min(100,committed/inc*100):0}%;background:${committed/inc>=.85?'#ef4444':committed/inc>=.7?'#f59e0b':'#22c55e'}"></div></div>
@@ -1241,7 +1209,7 @@ function invest(){
   const years=[1,2,5,10];
   $('#app').innerHTML=head('📈 Investimentos')+`
   <div class="card"><h3>💡 Quanto guardar?</h3>
-    <p class="mut">Sobra estimada: <b style="color:var(--txt)">${BRL(sug.sobra)}/mês</b>. Sugestão: investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
+    <p class="mut">Saldo estimado: <b style="color:var(--txt)">${BRL(sug.sobra)}/mês</b>. Sugestão: investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b> (${sug.pct.toFixed(0)}% da renda).</p></div>
   ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
@@ -1340,7 +1308,7 @@ function graficos(){
   <div class="card"><h3>Gastos por categoria em ${monthName(mk)}</h3>
     ${tot?`<div class="row"><svg viewBox="0 0 220 220" style="width:220px;flex:none">${slices}</svg>
     <div class="legend" style="line-height:2">${legend}</div></div>`:'<p class="mut">Sem gastos neste mês ainda.</p>'}</div>
-  <div class="card"><h3>Resumo</h3><table><tr><th>Mês</th><th>Renda</th><th>Gastos/Projeção</th><th>Sobra</th></tr>
+  <div class="card"><h3>Resumo</h3><table><tr><th>Mês</th><th>Renda</th><th>Gastos/Projeção</th><th>Saldo</th></tr>
     ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' 🔮':''}</td><td>${BRL(d.inc)}</td>
     <td style="color:${d.val>d.inc?'#f87171':'#34d399'}">${BRL(d.val)}</td><td>${BRL(d.inc-d.val)}</td></tr>`).join('')}</table></div>`;
 }
