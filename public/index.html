@@ -1436,6 +1436,24 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('messa
   await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
 async function handleShared(){
   if(locked||!token)return;
+  const sp=new URLSearchParams(location.search);
+  if(sp.get('shared')==='server'&&sp.get('sid')){
+    const sid=sp.get('sid');history.replaceState({},'',location.pathname);
+    try{
+      const r=await fetch('/api/share-file?sid='+encodeURIComponent(sid));
+      if(!r.ok)throw new Error('expirado');
+      const j=await r.json();
+      const bin=atob(j.data);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+      const file=new File([arr],j.name||'comprovante',{type:j.type||'application/octet-stream'});
+      sharedCaption=((j.text||j.title||'')+'').trim();
+      tab='lancar';render();
+      const cap=document.querySelector('#ocr_caption');if(cap)cap.value=sharedCaption;
+      const st0=document.querySelector('#ocr_status');if(st0)st0.textContent='📥 Comprovante recebido ('+Math.max(1,Math.round(arr.length/1024))+' KB) — lendo...';
+      await readFile(null,file);
+    }catch(e){tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent='O arquivo compartilhado expirou. Compartilhe de novo ou use o botão abaixo pra escolher a foto/PDF.';}
+    return;
+  }
+  if(sp.get('shared')==='big'||sp.get('shared')==='none'){history.replaceState({},'',location.pathname);tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent=sp.get('shared')==='big'?'O arquivo compartilhado é grande demais. Use o botão abaixo pra escolher a foto/PDF.':'Recebi o compartilhamento, mas sem o arquivo. Use o botão abaixo pra escolher a foto/PDF.';return;}
   try{
     const cache=await caches.open('ff-shared');
     const fileRes=await cache.match('/shared-file');
