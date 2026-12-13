@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=51;
+const APP_VERSION=52;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -581,7 +581,7 @@ function inicio(){
   <div class="card" style="margin-top:14px"><div class="row" style="align-items:center"><div>
     <div class="mut" style="color:${inc-committed<0?'var(--red)':'var(--grn)'};font-weight:700">${saldoLabel(inc-committed)} de ${monthName(mk)} depois de tudo</div>
     <div class="balance hv" style="color:${inc-committed<0?'var(--red)':'var(--grn)'}">${BRL(inc-committed)}</div>
-    <div class="mut hv">${BRL(committed)} comprometidos de ${BRL(inc)} · ${pct.toFixed(0)}% da renda</div></div>
+</div>
     <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
     <div class="bar"><div style="width:${Math.min(100,pct)}%;background:${color}"></div></div></div>
   <div class="quick">
@@ -594,14 +594,6 @@ function inicio(){
     <button onclick="tab='graficos';render()"><span class="qic" style="background:#ccfbf1">📊</span>Gráficos</button>
   </div>`+alert+`
   ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>⏰ Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
-  <div class="grid">
-    <div class="kpi" style="border-left-color:#38bdf8"><small>Renda do mês</small><b>${BRL(inc)}</b></div>
-    <div class="kpi" style="border-left-color:#f472b6"><small>Gastos do mês</small><b>${BRL(exp)}</b></div>
-    <div class="kpi" style="border-left-color:#fb923c"><small>Contas fixas</small><b>${BRL(fix)}</b></div>
-    <div class="kpi" style="border-left-color:#f87171"><small>Imprevistos</small><b>${BRL(expensesOf(mk,true))}</b></div>
-    <div class="kpi" style="border-left-color:#a78bfa"><small>Pontos acumulados</small><b>${Math.floor(pts).toLocaleString('pt-BR')}</b></div>
-    <div class="kpi" style="border-left-color:var(--grn)"><small>Guardado + investido</small><b>${BRL((+D.settings.saved||0)+invTotal)}</b></div>
-  </div>
   <div class="card"><h3>💡 Sugestão de investimento</h3>
     <p class="mut">${sug.saldo>0?`Guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra guardar este mês.'}</p></div>
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
@@ -1188,15 +1180,18 @@ function relatorio(){
       const subs=Object.entries(bySub).filter(([k])=>k.startsWith(c+' › ')).sort((a,b)=>b[1]-a[1]);
       return `<div style="margin:12px 0"><div class="row"><span>${st[0]} <b>${esc(c)}</b></span><b class="hv" style="text-align:right">${BRL(v)}</b></div>
       <div class="bar"><div style="width:${v/maxCat*100}%;background:${st[1]}"></div></div>
-      ${subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>↳ ${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join('')}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
-  <div class="card"><h3>🧾 Contas fixas do mês</h3>
-    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div>
-  <div class="card"><h3>💳 Faturas dos cartões</h3>
+      ${(subs.length>1||(subs.length===1&&subs[0][0].split(' › ')[1]!=='Outros'))?subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>↳ ${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join(''):''}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
+  <div class="card"><button class="sec" onclick="document.getElementById('relFixas').classList.toggle('hidden')">🧾 Contas fixas do mês</button>
+    <div id="relFixas" class="hidden" style="margin-top:10px">
+    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div></div>
+  <div class="card"><button class="sec" onclick="document.getElementById('relFaturas').classList.toggle('hidden')">💳 Faturas dos cartões</button>
+    <div id="relFaturas" class="hidden" style="margin-top:10px">
     ${D.cards.map(c=>{const fat=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);const bs=brandStyle(c.name);
       return `<div class="item">${cardIcon(c)}
-      <div style="flex:1"><b>${esc(c.name)}</b><div class="mut">fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}</div></div><b class="hv">${BRL(fat)}</b></div>`;}).join('')||'<p class="mut">Nenhum cartão.</p>'}</div>
-  <div class="card"><h3>Gastos sem cartão do mês</h3>
-    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto sem cartão neste mês.</p>'}</div>`;
+      <div style="flex:1"><b>${esc(c.name)}</b><div class="mut">fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}</div></div><b class="hv">${BRL(fat)}</b></div>`;}).join('')||'<p class="mut">Nenhum cartão.</p>'}</div></div>
+  <div class="card"><button class="sec" onclick="document.getElementById('relGastos').classList.toggle('hidden')">🕘 Lançamentos do mês</button>
+    <div id="relGastos" class="hidden" style="margin-top:10px">
+    ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto sem cartão neste mês.</p>'}</div></div>`;
 }
 
 /* Imprevistos */
