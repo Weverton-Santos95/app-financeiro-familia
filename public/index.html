@@ -585,6 +585,36 @@ function saveNewCardInline(){
     installments:$('#e_inst').value,paidInstallments:$('#e_paidinst').value};
   lancar(keep);window.scrollTo(0,0);
 }
+function normDesc(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');}
+function findDup(data,excludeId){
+  const nd=normDesc(data.desc);
+  return D.expenses.find(e=>{
+    if(excludeId&&e.id===excludeId)return false;
+    if(Math.abs((+e.amount)-(+data.amount))>0.005)return false;
+    if((e.cardId||null)!==(data.cardId||null))return false;
+    const ed=normDesc(e.desc);
+    const sameDesc=ed===nd||(ed.length>3&&nd.length>3&&(ed.includes(nd)||nd.includes(ed)));
+    const sameDate=e.date===data.date;
+    const sameInst=(+e.installments||1)===(+data.installments||1);
+    return sameDesc&&(sameDate||sameInst||e.cardId);
+  })||null;
+}
+function dupModal(dup,onForce){
+  const m=document.createElement('div');m.className='modalbg';m.id='dupModal';
+  m.innerHTML=`<div class="modal"><div class="stripes"></div><div class="modalbody">
+    <div class="warnsign">!</div>
+    <h3 style="color:#e5484d">Conta repetida?</h3>
+    <p class="mut">Já existe um lançamento igual:<br><b>${esc(dup.desc)}</b> · ${BRL(dup.amount)} · ${dup.date.split('-').reverse().join('/')}${dup.cardId?' · '+esc((card(dup.cardId)||{}).name||''):''}</p>
+    <p class="mut">Não salvei pra não duplicar. Se for outra compra igual, pode salvar mesmo assim.</p></div>
+    <div class="modalbtns"><button class="btncancel" onclick="document.getElementById('dupModal').remove()">Não salvar</button>
+    <button class="btndel" style="background:#820ad1" onclick="document.getElementById('dupModal').remove();(${onForce.toString()})()">Salvar mesmo assim</button></div></div>`;
+  document.body.appendChild(m);
+}
+let pendingFileHash='';
+async function fileHashOf(file){
+  try{const buf=await file.arrayBuffer();const h=await crypto.subtle.digest('SHA-256',buf);
+    return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return '';}
+}
 function addExpense(){
   const desc=$('#e_desc').value.trim(),amount=parseFloat($('#e_amount').value);
   if(!desc||!amount)return alert('Preencha descrição e valor.');
@@ -595,7 +625,11 @@ function addExpense(){
     recurring:$('#e_rec').checked,recurringUntil:$('#e_recuntil').value||'',
     unexpected:$('#e_unexp').checked,paid:$('#e_paid').checked,profileId};
   if(editId.expenses){Object.assign(D.expenses.find(x=>x.id===editId.expenses)||{},data);editId.expenses=null;}
-  else D.expenses.push({id:uid(),...data});
+  else{
+    const dup=findDup(data);
+    if(dup){dupModal(dup,()=>{D.expenses.push({id:uid(),...data});save();tab='inicio';render();});return;}
+    D.expenses.push({id:uid(),...data});
+  }
   save();tab='inicio';render();
 }
 function addToCard(cardId){tab='lancar';render();const sel=$('#e_card');if(sel)sel.value=cardId;window.scrollTo(0,0);}
@@ -649,6 +683,7 @@ let sharedCaption='';
 async function readFile(input,fileOverride){
   const f=fileOverride||input.files[0];if(!f)return;
   const caption=((document.querySelector('#ocr_caption')||{}).value||sharedCaption||'').trim();
+  pendingFileHash=await fileHashOf(f);
   const st=$('#ocr_status');st.textContent='⏳ Lendo arquivo...';
   try{
     let text='';
@@ -695,15 +730,23 @@ async function readFile(input,fileOverride){
         <div style="height:10px"></div><button onclick="confirmItems()">Confirmar e salvar ${pendingItems.length} item(ns)</button>`;
   }catch(e){st.textContent='Erro ao ler: '+e.message+'. Preencha manualmente.';}
 }
-function confirmItems(){
+function confirmItems(force){
+  if(!force&&pendingFileHash&&D.expenses.some(e=>e.fileHash&&e.fileHash===pendingFileHash)){
+    const dup=D.expenses.find(e=>e.fileHash===pendingFileHash);
+    dupModal(dup,()=>confirmItems(true));return;
+  }
+  let skipped=0;
   pendingItems.forEach((it,i)=>{
     const desc=$('#pi_desc_'+i).value.trim(),amount=parseFloat($('#pi_amt_'+i).value);
-    if(desc&&amount>0)D.expenses.push({id:uid(),desc,amount,date:$('#pi_date_'+i).value,
+    const cand={desc,amount,date:$('#pi_date_'+i).value,cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1)};
+    if(desc&&amount>0&&!force&&findDup(cand)){skipped++;return;}
+    if(desc&&amount>0)D.expenses.push({id:uid(),desc,amount,date:$('#pi_date_'+i).value,fileHash:pendingFileHash,
       category:($('#pi_cat_'+i)||{}).value||$('#pi_cat').value,subcategory:($('#pi_sub_'+i)||{}).value||'',
       cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1),
       paidInstallments:Math.max(0,+($('#pi_paidinst_'+i)||{}).value||0),unexpected:false,paid:false,profileId});
   });
-  pendingItems=[];save();tab='inicio';render();
+  pendingItems=[];pendingFileHash='';save();tab='inicio';render();
+  if(skipped)alert('⚠️ '+skipped+' item(ns) repetido(s) não foram salvos pra não duplicar.');
 }
 
 /* Fixas e cartões */
@@ -1155,6 +1198,9 @@ function saveExpEdit(id){
   const amount=parseFloat($('#ex_amount').value);
   if(!$('#ex_desc').value.trim()||!amount)return alert('Preencha descrição e valor.');
   const inst=Math.max(1,+$('#ex_inst').value||1);
+  const nd={desc:$('#ex_desc').value.trim(),amount,date:$('#ex_date').value||e.date,cardId:$('#ex_card').value||null,installments:inst};
+  const dup=findDup(nd,id);
+  if(dup){dupModal(dup,()=>{Object.assign(e,{desc:nd.desc,amount,date:nd.date,category:$('#ex_cat').value,subcategory:$('#ex_sub').value,cardId:nd.cardId,installments:inst,paidInstallments:Math.min(inst,Math.max(0,+$('#ex_paidinst').value||0)),recurring:$('#ex_rec').checked,paid:$('#ex_paid').checked});editId.expenses=null;save();render();});return;}
   Object.assign(e,{desc:$('#ex_desc').value.trim(),amount,date:$('#ex_date').value||e.date,
     category:$('#ex_cat').value,subcategory:$('#ex_sub').value,cardId:$('#ex_card').value||null,
     installments:inst,paidInstallments:Math.min(inst,Math.max(0,+$('#ex_paidinst').value||0)),
