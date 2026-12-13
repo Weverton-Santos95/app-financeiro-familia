@@ -25,7 +25,7 @@
 </head>
 <body>
 <h1>📊 Uso do app</h1>
-<div class="sub">Só a conta do dono do app vê esta página. Números agregados, sem nomes nem e-mails das famílias.</div>
+<div class="sub">Só a conta do dono do app vê esta página. Só números do aplicativo: cadastros e famílias ativas. Nenhuma informação pessoal.</div>
 <div id="err"></div>
 <div id="out"></div>
 <script>
@@ -46,10 +46,7 @@ fetch('/api/admin-stats',{headers:{Authorization:'Bearer '+(localStorage.getItem
       <div class="bar">${s.byDay.map(d=>`<div title="${d.date}: ${d.n}" style="height:${d.n/max*100}%"></div>`).join('')}</div>
       <div class="labels">${s.byDay.map(d=>`<span>${d.date.slice(8)}/${d.date.slice(5,7)}</span>`).join('')}</div>
     </div>
-    <div style="height:14px"></div>
-    <table><tr><th>Cadastro</th><th>Última atividade</th><th>Perfis</th><th>Lançamentos</th><th>Cartões</th></tr>
-    ${s.list.map(f=>`<tr><td>${fmt(f.createdAt)}</td><td>${fmt(f.lastSeenAt)}</td><td>${f.profiles}</td><td>${f.expenses}</td><td>${f.cards}</td></tr>`).join('')}
-    </table>`;
+    `;
  })
  .catch(e=>{document.getElementById('err').textContent='Não consegui carregar: '+e.message+' (entre no app com a sua conta neste navegador e recarregue).';});
 </script>
