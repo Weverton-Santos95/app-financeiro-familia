@@ -12,8 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Finanças">
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<!-- OCR (Tesseract/pdf.js) carrega só quando a pessoa lê uma foto/PDF -->
 <style>
 :root{--bg:#f4f4f6;--card:#ffffff;--txt:#191919;--mut:#767676;--purple:#820ad1;--purple2:#a259e6;--grn:#0a9d58;--yel:#f59e0b;--red:#e5484d;--line:#ececf0}
 *{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -148,7 +147,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=41;
+const APP_VERSION=42;
 async function checkVersion(){
   try{
     const r=await fetch('/version.json?ts='+Date.now(),{cache:'no-store'});
@@ -263,7 +262,7 @@ async function syncNow(rerender){
   try{
     const r=await api('/api/data');family=r.family;
     const merged=mergeData(r.data,D);
-    await api('/api/data','PUT',{data:merged});
+    if(JSON.stringify(merged)!==JSON.stringify(r.data))await api('/api/data','PUT',{data:merged});
     D=merged;localStorage.removeItem('ff_dirty');localStorage.removeItem('ff_deleted');cacheLocal();
     syncBar('✅ Sincronizado');setTimeout(()=>{if(navigator.onLine)syncBar('',false);},2500);
     if(rerender)render();
@@ -320,9 +319,14 @@ const today=()=>new Date().toISOString().slice(0,10);
 /* cálculos */
 function incomeOf(mk){return D.incomes.filter(i=>i.month===mk||i.recurring).reduce((s,i)=>s+ +i.amount,0);}
 /* mês da 1ª parcela/fatura: compra depois do fechamento cai na fatura do mês seguinte */
-function invoiceStart(e){const c=e.cardId?card(e.cardId):null;const mk=monthKey(e.date);
-  if(!c||!+c.closing)return mk;
-  return +e.date.slice(8,10)>+c.closing?addMonths(mk,1):mk;}
+const _invCache=new Map();
+function invoiceStart(e){
+  const c=e.cardId?card(e.cardId):null;
+  const key=e.id+'|'+e.date+'|'+(c?c.closing:'');
+  if(_invCache.has(key))return _invCache.get(key);
+  const mk=monthKey(e.date);
+  const out=(!c||!+c.closing)?mk:(+e.date.slice(8,10)>+c.closing?addMonths(mk,1):mk);
+  _invCache.set(key,out);return out;}
 function parcelInMonth(e,mk){const start=invoiceStart(e);
   if(e.recurring)return (mk>=start&&(!e.recurringUntil||mk<=e.recurringUntil))?+e.amount:0;
   const n=Math.max(1,+e.installments||1);
@@ -392,13 +396,12 @@ function cardPoints(c){
   if(c.hasPoints===false)return{spent:0,gen:0,total:0};const spent=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+ +e.amount,0);
   const gen=c.pointsType==='dollar'?spent/(+c.dollarRate||5.7)*(+c.pointsRate||0):spent*(+c.pointsRate||0);
   return{spent,gen,total:(+c.pointsBalance||0)+gen};}
-function fv(inv,years){const m=years*12;const r=inv.ratePeriod==='ano'?Math.pow(1+ +inv.rate/100,1/12)-1:+inv.rate/100;
-  let v=+inv.amount||0;for(let i=0;i<m;i++)v=v*(1+r)+(+inv.monthly||0);return v;}
 function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal()-avgExpenses()-installmentsOf(addMonths(curMonth(),1));
   const sug=Math.max(0,Math.round(sobra*0.5));return{inc,sobra,sug,pct:inc?sug/inc*100:0};}
 
 /* navegação */
 function render(){
+  _invCache.clear();
   if(D&&D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
   if(D&&D.deletedIds&&D.deletedIds.length){let mudou=false;for(const c of COLLS){const antes=(D[c]||[]).length;D[c]=(D[c]||[]).filter(x=>!D.deletedIds.includes(x.id));if(D[c].length!==antes)mudou=true;}if(mudou)save();}
   try{const nl=localStorage.getItem('ff_newlang'),nc=localStorage.getItem('ff_newcur');
@@ -792,11 +795,22 @@ async function imageSharpness(file){
   }catch(e){return null;}
 }
 let sharedCaption='';
+let _ocrLibs=null;
+function loadOCR(){
+  if(_ocrLibs)return _ocrLibs;
+  const load=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s);});
+  _ocrLibs=Promise.all([
+    load('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'),
+    load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js')
+  ]);
+  return _ocrLibs;
+}
 async function readFile(input,fileOverride){
   const f=fileOverride||input.files[0];if(!f)return;
   const caption=((document.querySelector('#ocr_caption')||{}).value||sharedCaption||'').trim();
   pendingFileHash=await fileHashOf(f);
   const st=$('#ocr_status');st.textContent='⏳ Lendo arquivo...';
+  try{await loadOCR();}catch(e){st.textContent='Não consegui carregar o leitor de foto/PDF. Verifique a internet e tente de novo.';return;}
   try{
     let text='';
     if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
