@@ -24,7 +24,7 @@ h1{font-size:22px}h2{font-size:19px;margin:18px 0 10px}h3{font-size:15px;margin-
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .kpi{border-radius:18px;padding:14px;color:#191919;font-weight:700;background:#fff;box-shadow:0 2px 14px #0000000d;border-left:6px solid #ccc}
 .kpi small{display:block;font-weight:600;color:var(--mut)}.kpi b{font-size:20px}
-input,select,button{font-size:16px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--txt);padding:12px;width:100%}
+input,select,button{font-size:16px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--txt);padding:14px;width:100%;min-height:50px}
 input:focus,select:focus{outline:2px solid var(--purple2);border-color:transparent}
 button{background:var(--purple);border:none;font-weight:700;cursor:pointer;color:var(--txt)}
 button.sec{background:#f0e6fa;color:var(--purple)}button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut);font-weight:600}button.danger{background:#fdecec;color:var(--red)}button.sm{width:auto;padding:7px 12px;font-size:13px;border-radius:99px}
@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=47;
+const APP_VERSION=48;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -409,7 +409,9 @@ function cardPoints(c){
   if(c.hasPoints===false)return{spent:0,gen:0,total:0};const spent=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+ +e.amount,0);
   const gen=c.pointsType==='dollar'?spent/(+c.dollarRate||5.7)*(+c.pointsRate||0):spent*(+c.pointsRate||0);
   return{spent,gen,total:(+c.pointsBalance||0)+gen};}
-function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal()-avgExpenses()-installmentsOf(addMonths(curMonth(),1));
+function avgVariable(){let t=0,c=0;for(let k=1;k<=3;k++){const m=addMonths(curMonth(),-k);const v=expensesOf(m,false)-installmentsOf(m);if(expensesOf(m,false)>0){t+=Math.max(0,v);c++;}}
+  return c?t/c:Math.max(0,expensesOf(curMonth(),false)-installmentsOf(curMonth()));}
+function suggestion(){const inc=incomeOf(curMonth());const sobra=inc-fixedTotal()-avgVariable()-installmentsOf(addMonths(curMonth(),1));
   const sug=Math.max(0,Math.round(sobra*0.5));return{inc,sobra,sug,pct:inc?sug/inc*100:0};}
 
 /* navegação */
@@ -559,8 +561,8 @@ function inicio(){
   const invTotal=D.investments.reduce((s,i)=>s+ +i.amount,0);
   $('#app').innerHTML=head('🏠 Início')+`
   <div class="card" style="margin-top:14px"><div class="row" style="align-items:center"><div>
-    <div class="mut">${saldoLabel(inc-committed)} de ${monthName(mk)} depois de tudo</div>
-    <div class="balance hv" style="color:${inc-committed<0?'var(--red)':'var(--txt)'}">${BRL(inc-committed)}</div>
+    <div class="mut" style="color:${inc-committed<0?'var(--red)':'var(--grn)'};font-weight:700">${saldoLabel(inc-committed)} de ${monthName(mk)} depois de tudo</div>
+    <div class="balance hv" style="color:${inc-committed<0?'var(--red)':'var(--grn)'}">${BRL(inc-committed)}</div>
     <div class="mut hv">${BRL(committed)} comprometidos de ${BRL(inc)} · ${pct.toFixed(0)}% da renda</div></div>
     <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
     <div class="bar"><div style="width:${Math.min(100,pct)}%;background:${color}"></div></div></div>
@@ -654,11 +656,13 @@ function lancar(prefill={}){
       <div><label>Vence dia</label><input id="nc_due" type="number" min="1" max="31"></div></div>
       <div style="height:6px"></div><button type="button" class="sm" onclick="saveNewCardInline()">Salvar cartão e continuar o lançamento</button>
       <button type="button" class="ghost sm" onclick="toggleNewCard()">Cancelar</button></div>
-    <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div>
-    <div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
+    <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div></div>
+    <button type="button" class="ghost" onclick="document.getElementById('e_more').classList.toggle('hidden')">⚙️ Mais opções (parcelas pagas, assinatura, imprevisto)</button>
+    <div id="e_more" class="hidden">
+    <div class="row"><div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
     <label><input type="checkbox" id="e_rec" style="width:auto"> 🔁 Assinatura mensal neste cartão</label>
     <div class="row"><div><label>Recorrente até (opcional)</label><input id="e_recuntil" type="month"></div></div>
-    <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label>
+    <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label></div>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div>
   <div class="card"><h3>☑️ Contas de ${monthName(curMonth())} — marque o que já pagou</h3>
@@ -1136,7 +1140,7 @@ function relatorio(){
       <div class="kpi" style="border-left-color:#fb923c"><small>Contas fixas</small><b class="hv">${BRL(fix)}</b></div>
       <div class="kpi" style="border-left-color:#f472b6"><small>Gastos e faturas</small><b class="hv">${BRL(exp)}</b></div>
       <div class="kpi" style="border-left-color:#f87171"><small>Imprevistos</small><b class="hv">${BRL(unexp)}</b></div>
-      <div class="kpi" style="border-left-color:${sobra<0?'#ef4444':'#22c55e'}"><small>${saldoLabel(sobra)}</small><b class="hv">${BRL(sobra)}</b></div>
+      <div class="kpi" style="border-left-color:${sobra<0?'#ef4444':'#22c55e'}"><small style="color:${sobra<0?'var(--red)':'var(--grn)'}">${saldoLabel(sobra)}</small><b class="hv" style="color:${sobra<0?'var(--red)':'var(--grn)'}">${BRL(sobra)}</b></div>
       <div class="kpi" style="border-left-color:#a78bfa"><small>Comprometido</small><b>${inc?(committed/inc*100).toFixed(0):0}%</b></div>
     </div>
     <div class="bar"><div style="width:${inc?Math.min(100,committed/inc*100):0}%;background:${committed/inc>=.85?'#ef4444':committed/inc>=.7?'#f59e0b':'#22c55e'}"></div></div>
@@ -1314,8 +1318,22 @@ function graficos(){
 }
 
 /* Ajustes */
+function shareDiagHTML(){
+  let log=[];try{log=JSON.parse(localStorage.getItem('ff_share_log')||'[]');}catch(e){}
+  return `<div class="card"><h3>📤 Compartilhamento de comprovantes</h3>
+  <p class="mut">Compartilhe uma foto ou PDF do WhatsApp ou do banco para o Finanças: ele lê e preenche o lançamento pra você confirmar.</p>
+  <button class="sec" onclick="testShareRead()">🧪 Testar a leitura agora</button>
+  <div id="share_test" class="mut" style="margin-top:8px"></div>
+  ${log.length?`<p class="mut" style="margin-top:10px"><b>Últimos compartilhamentos neste celular:</b><br>${log.map(esc).join('<br>')}</p>`:'<p class="mut" style="margin-top:10px">Nenhum compartilhamento recebido neste celular ainda.</p>'}
+  </div>`;
+}
+function testShareRead(){
+  const items=extractItems('Comprovante de pagamento\nPix enviado\nValor: R$ 280,69\nCPFL Energia\n13/12/2026');
+  const el=document.querySelector('#share_test');
+  if(el)el.innerHTML=items.length?`✅ Leitura funcionando: detectei <b>${esc(items[0].desc)}</b> de <b>${BRL(items[0].amount)}</b> (Pix). Se o compartilhamento do WhatsApp não chegar, o problema está na entrega do Android, não na leitura.`:'❌ A leitura falhou neste aparelho.';
+}
 function ajustes(){
-  $('#app').innerHTML=head('⚙️ Ajustes')+`
+  $('#app').innerHTML=head('⚙️ Ajustes')+shareDiagHTML()+`
   <div class="card"><h3>👨‍👩‍👧 Perfis da família</h3>
     ${D.profiles.map(p=>`<div class="item"><div><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b></div>
       ${D.profiles.length>1?`<button class="danger sm" onclick="del('profiles','${p.id}')">Excluir</button>`:''}</div>`).join('')}
@@ -1570,12 +1588,14 @@ if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('messa
 /* ============================================================
    COMPARTILHAMENTO DE COMPROVANTES
    ============================================================ */
+function shareLog(msg){try{const l=JSON.parse(localStorage.getItem('ff_share_log')||'[]');l.unshift(new Date().toLocaleString('pt-BR')+' — '+msg);localStorage.setItem('ff_share_log',JSON.stringify(l.slice(0,5)));}catch(e){}}
 async function handleShared(){
   if(locked||!token)return;
   const sp=new URLSearchParams(location.search);
   if(sp.get('shared')==='server'&&sp.get('sid')){
     const sid=sp.get('sid');history.replaceState({},'',location.pathname);
     try{
+      shareLog('comprovante chegou pelo servidor');
       const r=await fetch('/api/share-file?sid='+encodeURIComponent(sid));
       if(!r.ok)throw new Error('expirado');
       const j=await r.json();
@@ -1593,9 +1613,10 @@ async function handleShared(){
   try{
     const cache=await caches.open('ff-shared');
     const fileRes=await cache.match('/shared-file');
+    if(fileRes)shareLog('comprovante chegou pelo aparelho');
     const veioShare=location.search.includes('shared=1')||location.pathname==='/share';
     history.replaceState({},'',location.pathname);
-    if(!fileRes){
+    if(!fileRes){if(veioShare)shareLog('compartilhou, mas o arquivo não chegou');
       const metaRes2=await cache.match('/shared-meta');
       if(metaRes2){const m2=await metaRes2.json().catch(()=>({}));await cache.delete('/shared-meta');
         tab='lancar';render();const cap2=document.querySelector('#ocr_caption');if(cap2&&(m2.text||m2.title))cap2.value=(m2.text||m2.title);
