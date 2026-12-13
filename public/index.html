@@ -27,7 +27,7 @@ h1{font-size:22px}h2{font-size:19px;margin:18px 0 10px}h3{font-size:15px;margin-
 input,select,button{font-size:16px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--txt);padding:12px;width:100%}
 input:focus,select:focus{outline:2px solid var(--purple2);border-color:transparent}
 button{background:var(--purple);border:none;font-weight:700;cursor:pointer;color:var(--txt)}
-button.sec{background:#f0e6fa;color:var(--purple)}button.danger{background:#fdecec;color:var(--red)}button.sm{width:auto;padding:7px 12px;font-size:13px;border-radius:99px}
+button.sec{background:#f0e6fa;color:var(--purple)}button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut);font-weight:600}button.danger{background:#fdecec;color:var(--red)}button.sm{width:auto;padding:7px 12px;font-size:13px;border-radius:99px}
 label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.sm{flex:none}
 .bar{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin:8px 0}
@@ -147,7 +147,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=43;
+const APP_VERSION=44;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -1334,8 +1334,8 @@ const opt=(v,label,sel)=>`<option value="${v}" ${sel?'selected':''}>${esc(label)
 const catOptions=cur=>D.categories.map(c=>opt(c,c,c===cur)).join('');
 const cardOptions=cur=>D.cards.map(c=>opt(c.id,c.name,c.id===cur)).join('');
 const profileOptions=cur=>D.profiles.map(p=>opt(p.id,p.name,p.id===cur)).join('');
-const editActions=(coll,saveFn,id)=>`<div style="height:8px"></div><button onclick="${saveFn}('${id}')">💾 Salvar alterações</button>
-  <button class="ghost sm" onclick="cancelEdit('${coll}')">Cancelar</button>`;
+const editActions=(coll,saveFn,id)=>`<div style="height:10px"></div><button onclick="${saveFn}('${id}')">💾 Salvar alterações</button>
+  <div style="height:8px"></div><button class="ghost" onclick="cancelEdit('${coll}')">Cancelar</button>`;
 const chkFld=(id,label,on)=>`<label><input type="checkbox" id="${id}" style="width:auto" ${on?'checked':''}> ${label}</label>`;
 
 /* ============================================================
@@ -1453,7 +1453,7 @@ function cardFormHTML(){
     <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1"></div></div>
     <div class="row"><div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
     <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div></div>
-    <div style="height:8px"></div><button id="c_btn" onclick="addCard()">Cadastrar cartão</button>${editId.cards?' <button class="ghost sm" onclick="cancelEdit(\'cards\')">Cancelar</button>':''}`;
+    <div style="height:10px"></div><button id="c_btn" onclick="addCard()">Cadastrar cartão</button>${editId.cards?'<div style="height:8px"></div><button class="ghost" onclick="cancelEdit(\'cards\')">Cancelar</button>':''}`;
 }
 function startEdit(coll,id){
   const it=(D[coll]||[]).find(x=>x.id===id);if(!it)return;
