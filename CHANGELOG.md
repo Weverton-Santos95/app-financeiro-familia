@@ -1,0 +1,76 @@
+# Histórico de versões
+
+Cada versão abaixo foi publicada na branch `main` (deploy automático na
+Vercel) e conferida no ar. A versão atual do app web é a **v54**; o APK
+Android atual é a **1.0.1** (versionCode 2).
+
+## 13/12/2026 — limpeza visual e comprovantes (v45–v54)
+
+- **v54** — Botão "📸 Enviar foto ou PDF" no lugar do campo de arquivo;
+  cartão de comprovante sem textão.
+- **v53** — Relatório sai da barra inferior; fica só o botão da tela
+  inicial (sem redundância).
+- **v52** — Início sem a grade de indicadores e sem a linha de
+  comprometidos (informação fica no Relatório); listas do Relatório atrás
+  de botões; subcategoria "Outros" não repete o total.
+- **v51** — Sugestão de investimento direta ("Guardar R$ X/mês", sem
+  explicação); formulário "Novo gasto" fechado atrás de botão; blocos
+  separados (comprovante, novo gasto, contas fixas, cartões, últimos
+  gastos em janela).
+- **v50** — Cofrinho da atualização restaurado (a função do desenho
+  chamava ela mesma); compartilhamento em uma janela só.
+- **v49** — Sugestão de investimento pelo saldo real do mês (metade do
+  saldo, nunca acima dele); comprovante que bate com conta fixa confirma
+  a conta como paga e atualiza valor/vencimento, sem duplicar.
+- **v48** — Saldo positivo em verde / negativo em vermelho; tela Lançar
+  mais limpa ("Mais opções"); diagnóstico de compartilhamento em Ajustes.
+- **v47** — Botão de confirmação antes de salvar comprovante; linguagem
+  "Saldo positivo/negativo".
+- **v46** — Cofrinho enchendo na primeira abertura após atualizar.
+- **v45** — Leitura de comprovante detecta banco e Pix/débito/crédito e
+  preenche o lançamento.
+
+APK **1.0.1** (13/12/2026): mesma assinatura do APK anterior, versionCode
+2. Instala por cima (atualização) e dispara nova verificação do Android,
+corrigindo aparelhos em que o Compartilhar abria o app sem entregar o
+arquivo.
+
+## 12/12/2026 — redesign, leitura inteligente e compartilhamento (v13–v44)
+
+- **v42–v44** — Código revisado e organizado em seções, sem duplicação;
+  OCR carregado sob demanda; sincronização sem gravações desnecessárias;
+  botão Cancelar neutro e afastado do Salvar.
+- **v36–v41** — Atualização obrigatória para todos (conferência de versão
+  ao abrir e a cada minuto) com animação de cofrinho enchendo.
+- **v35** — Compartilhamento com entrega garantida pelo servidor (arquivo
+  temporário, apagado após a entrega ou em 15 minutos).
+- **v29–v34** — Correções do recebimento de compartilhamento e da trava
+  por digital (só religa após 5 minutos fora); Pix não é tratado como
+  fatura de cartão; Pontos mostra só cartão que pontua.
+- **v25–v28** — Edição no próprio item; boas-vindas perguntando digital e
+  notificações; bloqueio de lançamento repetido; comprovante arruma o
+  cadastro (datas de fechamento/vencimento e conta fixa).
+- **v23–v24** — Lembretes de vencimento; compartilhar comprovante direto
+  pro app com legenda; modo escuro; textos simplificados.
+- **v21–v22** — Raio X do cartão mês a mês; lançamentos compactos;
+  crédito negativo aceito.
+- **v20** — Detecção automática de pontos por nome do cartão.
+- **v19** — Tela Lançar enxuta; novo cartão sem sair do lançamento.
+- **v18** — Tela "Quando a dívida acaba" (parcelas mês a mês até zerar).
+- **v17** — Política de privacidade e exclusão de conta (Play Store).
+- **v16** — Exclusão definitiva sincronizada entre aparelhos.
+- **v14–v15** — Foto tremida recusada; idioma (PT/EN/ES) e moeda, também
+  no cadastro.
+- **v13** — Leitura inteligente de nota/fatura: itens, parcelas,
+  categoria/subcategoria e marca do cartão detectados.
+
+## 11–12/12/2026 — base do app
+
+- Redesign estilo banco (cabeçalho, saldo com ocultar, cartões visuais,
+  quadradinho de pago verde), trava por digital, subcategorias com
+  gráfico, relatório do mês, projeção de investimento com gráfico.
+- Simulador "Posso comprar?", assinaturas recorrentes no cartão, regra de
+  fechamento (compra após o fechamento cai na fatura seguinte), contas
+  editáveis com parcelas discriminadas, marcar como pago.
+- Modo offline com sincronização; PWA instalável; publicação gratuita na
+  Vercel com banco Neon Postgres; cadastro por família com perfis.
