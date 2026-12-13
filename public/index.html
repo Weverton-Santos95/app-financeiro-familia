@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=58;
+const APP_VERSION=59;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -446,9 +446,9 @@ function render(){
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
   $('#nav').classList.remove('hidden');
-  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','🧾 Fixas e cartões'],['futuros','🔮 Futuros'],['divida','📉 Dívida'],['simular','🤔 Posso comprar?'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
+  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','📌 Contas fixas'],['cartoes','💳 Cartões'],['renda','💵 Renda'],['futuros','🔮 Futuros'],['divida','📉 Dívida'],['simular','🤔 Posso comprar?'],['imprevistos','⚠️ Imprevistos'],['pontos','✈️ Pontos'],['invest','📈 Investir'],['graficos','📊 Gráficos'],['ajustes','⚙️ Ajustes']];
   $('#nav').innerHTML=tabs.map(([k,l])=>{const[ic,...rest]=l.split(' ');return `<button class="${tab===k?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic}</span>${rest.join(' ')}</button>`;}).join('');
-  ({inicio,lancar,fixas,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray}[tab]||inicio)();translateDOM();
+  ({inicio,lancar,fixas,cartoes,renda,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray}[tab]||inicio)();translateDOM();
 }
 function head(title){const p=profile(profileId);
   return `<div class="bankhead"><div class="row" style="align-items:center">
@@ -744,12 +744,17 @@ function inicio(){
     <div class="balance hv" style="color:${inc-committed<0?'var(--red)':'var(--grn)'}">${BRL(inc-committed)}</div>
 </div>
     <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
-    <div class="bar"><div style="width:${Math.min(100,pct)}%;background:${color}"></div></div></div>
+    <div class="bar"><div style="width:${Math.min(100,pct)}%;background:${color}"></div></div>
+    <div class="row" style="margin-top:12px;text-align:center">
+      <div style="flex:1"><div class="mut">⬆️ Entradas</div><b class="hv" style="color:var(--grn)">${BRL(inc)}</b></div>
+      <div style="flex:1"><div class="mut">⬇️ Saídas</div><b class="hv" style="color:var(--red)">${BRL(committed)}</b></div>
+      <div style="flex:1"><div class="mut">${saldoLabel(inc-committed)}</div><b class="hv" style="color:${inc-committed<0?'var(--red)':'var(--grn)'}">${BRL(inc-committed)}</b></div>
+    </div></div>
   <div class="quick">
     <button onclick="tab='lancar';render()"><span class="qic" style="background:#dcfce7">➕</span>Lançar</button>
     <button onclick="tab='simular';render()"><span class="qic" style="background:#f3e8ff">🤔</span>Posso comprar?</button>
     <button onclick="tab='divida';render()"><span class="qic" style="background:#ffe4e6">📉</span>Dívida</button>
-    <button onclick="tab='fixas';render()"><span class="qic" style="background:#dbeafe">💳</span>Cartões</button>
+    <button onclick="tab='cartoes';render()"><span class="qic" style="background:#dbeafe">💳</span>Cartões</button>
     <button onclick="tab='futuros';render()"><span class="qic" style="background:#fef3c7">🔮</span>Futuros</button>
     <button onclick="tab='pontos';render()"><span class="qic" style="background:#fce7f3">✈️</span>Pontos</button>
     <button onclick="tab='graficos';render()"><span class="qic" style="background:#ccfbf1">📊</span>Gráficos</button>
@@ -780,7 +785,7 @@ function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
 let xrayCard='',xrayMonth='';
 function openXray(cardId){xrayCard=cardId;xrayMonth=curMonth();tab='xray';render();}
 function xray(){
-  const c=card(xrayCard);if(!c){tab='fixas';return render();}
+  const c=card(xrayCard);if(!c){tab='cartoes';return render();}
   const mk=xrayMonth||curMonth();
   const items=D.expenses.filter(e=>e.cardId===c.id&&parcelInMonth(e,mk)!==0).sort((a,b)=>b.date.localeCompare(a.date));
   const total=items.reduce((t,e)=>t+parcelInMonth(e,mk),0);
@@ -793,9 +798,18 @@ function xray(){
     <button class="sec sm" onclick="xrayMonth=addMonths('${mk}',1);render()">›</button></div>
     <div style="height:8px"></div>
     ${items.map(e=>{const n=Math.max(1,+e.installments||1);const k=parcNum(e);
-      return `<div class="item">${cardIcon(c)}<div style="flex:1;min-width:0"><b>${esc(e.desc)}</b><div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${e.recurring?' · 🔁 mensal':''}</div></div>
+      return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(e.desc)}</b><div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${e.recurring?' · 🔁 mensal':''}</div></div>
       <div class="valcol"><b class="hv" style="font-size:16px">${BRL(parcelInMonth(e,mk))}</b>${n>1?`<div class="mut">Parcela ${k} de ${n}</div>`:''}<div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>${editId.expenses===e.id?expEditForm(e):''}`;}).join('')||'<p class="mut">Nada cai nesta fatura.</p>'}
-    <div style="height:8px"></div><button class="ghost" onclick="tab='fixas';render()">← Voltar aos cartões</button></div>`;
+    <div style="height:8px"></div><button class="ghost" onclick="tab='cartoes';render()">← Voltar aos cartões</button></div>
+  ${(()=>{const cm=curMonth();
+    const open=D.expenses.filter(e=>e.cardId===c.id&&!e.recurring&&(+e.installments||1)>1).map(e=>{
+      const n=+e.installments,st=invoiceStart(e),end=addMonths(st,n-1);
+      let atual=0;for(let k=0;k<n;k++)if(addMonths(st,k)<=cm)atual=k+1;
+      return{e,n,atual,end,parc:+e.amount/n,comeca:st};
+    }).filter(x=>x.end>=cm).sort((a,b)=>a.end.localeCompare(b.end));
+    if(!open.length)return '';
+    return `<div class="card"><h3>📆 Parcelas em aberto</h3>
+    ${open.map(x=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(x.e.desc)}</b><div class="mut">${x.atual?x.atual+'/'+x.n:'começa em '+monthName(x.comeca)} · última em ${monthName(x.end)}</div></div><b class="hv">${BRL(x.parc)}/mês</b></div>`).join('')}</div>`;})()}`;
 }
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 function lancar(prefill={}){
@@ -842,6 +856,11 @@ function lancar(prefill={}){
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div></div>
   <div class="card"><h3>🧾 Contas fixas de ${monthName(curMonth())}</h3>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===curMonth(),`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===curMonth()?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">vence dia ${f.day||'-'}${f.paidMonth===curMonth()?' · ✅ pago':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div>
+  ${(()=>{const mk=curMonth();const invs=D.cards.map(c=>({c,v:D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,mk),0),paid:!!(c.paidInvoices&&c.paidInvoices[mk])})).filter(x=>x.v!==0);
+    if(!invs.length)return '';
+    return `<div class="card"><h3>💳 Contas variáveis — total ${BRL(invs.reduce((t,x)=>t+x.v,0))}</h3>
+    ${invs.map(x=>`<div class="item">${chkBox(x.paid,`togglePaidInvoice('${x.c.id}')`)}<div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b class="${x.paid?'paidtxt':''}">Fatura ${esc(x.c.name)}</b><div class="mut">vence dia ${x.c.due||'-'}${x.paid?' · ✅ paga':' · tocar pra ver o Raio X'}</div></div><b class="hv">${BRL(x.v)}</b></div>`).join('')}
+    <div style="height:8px"></div><button class="ghost" onclick="tab='cartoes';render()">Ir para os cartões</button></div>`;})()}
   <div class="card"><h3>💳 Cartões — faturas de ${monthName(curMonth())}</h3>
     ${D.cards.map(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);
       return v>0?`<div class="item">${cardIcon(c)}<div style="flex:1"><b>Fatura ${esc(c.name)}</b><div class="mut">${monthName(curMonth())}${c.due?' · vence dia '+c.due:''}</div></div><b class="hv">${BRL(v)}</b><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button></div>`:'';}).join('')||'<p class="mut">Nenhuma fatura neste mês.</p>'}</div>
@@ -1129,10 +1148,11 @@ function confirmItems(force){
 /* Fixas e cartões */
 let showForm={};
 function formBtn(key,label){return `<button class="ghost" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':'➕ '+label}</button>`;}
-function fixas(){
+function renda(){
   const mk=curMonth();
-  $('#app').innerHTML=head('🧾 Fixas e cartões')+`
-  <div class="card"><h3>💵 Renda familiar (editável)</h3>
+  $('#app').innerHTML=head('💵 Renda familiar')+`
+  <div class="card"><h3>Entradas de ${monthName(mk)} — ${BRL(incomeOf(mk))}</h3>
+    <p class="mut">Renda fixa repete todo mês. Renda variável (bico, comissão, extra): cadastre sem marcar "Repete todo mês", no mês em que entra.</p>
     ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><div><b>${esc(i.desc)}</b>
       <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div></div>
       <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div>${editId.incomes===i.id?incomeEditForm(i):''}`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
@@ -1142,8 +1162,11 @@ function fixas(){
     <div><label>De quem</label><select id="i_profile">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
     <div><label>Mês</label><input id="i_month" type="month" value="${mk}"></div></div>
     <label><input type="checkbox" id="i_rec" checked style="width:auto"> Repete todo mês</label>
-    <div style="height:8px"></div><button id="i_btn" onclick="addIncome()">Salvar renda</button>`:''}</div>
-
+    <div style="height:8px"></div><button id="i_btn" onclick="addIncome()">Salvar renda</button>`:''}</div>`;
+}
+function fixas(){
+  const mk=curMonth();
+  $('#app').innerHTML=head('📌 Contas fixas')+`
   <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${f.paidMonth===mk?' · ✅ pago em '+monthName(mk):''}</div></div>
       <div class="valcol"><b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
@@ -1152,8 +1175,11 @@ function fixas(){
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
     <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
     <div><label>Categoria</label><select id="f_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div></div>
-    <div style="height:8px"></div><button id="f_btn" onclick="addFixed()">Salvar conta fixa</button>`:''}</div>
-
+    <div style="height:8px"></div><button id="f_btn" onclick="addFixed()">Salvar conta fixa</button>`:''}</div>`;
+}
+function cartoes(){
+  const mk=curMonth();
+  $('#app').innerHTML=head('💳 Cartões')+`
   <div class="card"><h3>💳 Cartões de crédito</h3>
     ${D.cards.map(c=>{const p=profile(c.ownerId),pts=cardPoints(c);
       const fatura=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);
@@ -1176,6 +1202,7 @@ function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').v
   if(editId.incomes){Object.assign(D.incomes.find(x=>x.id===editId.incomes)||{},data);editId.incomes=null;}else D.incomes.push({id:uid(),...data});
   showForm.income=false;save();render();}
 function togglePaidFixed(id){const f=D.fixed.find(x=>x.id===id);if(f){f.paidMonth=f.paidMonth===curMonth()?'':curMonth();save();render();}}
+function togglePaidInvoice(cardId){const c=D.cards.find(x=>x.id===cardId);if(!c)return;c.paidInvoices=c.paidInvoices||{};const mk=curMonth();c.paidInvoices[mk]=!c.paidInvoices[mk];save();render();}
 function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#f_desc').value.trim(),amount:a,day:$('#f_day').value,category:$('#f_cat').value};
   if(editId.fixed){Object.assign(D.fixed.find(x=>x.id===editId.fixed)||{},data);editId.fixed=null;}else D.fixed.push({id:uid(),...data});
@@ -1409,7 +1436,7 @@ function pontos(){
   ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><h3>💳 ${esc(c.name)}</h3>
     <div class="big" style="color:#a78bfa">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
     <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
-    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Fixas e cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'fixas\';render()">Ir para os cartões</button></div>'}
+    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Fixas e cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'cartoes\';render()">Ir para os cartões</button></div>'}
   <div class="card"><h3>🎯 Metas (viagem, brinde...)</h3>
     ${D.goals.map(g=>{const c=card(g.cardId);const have=c?cardPoints(c).total:0;
       const pct=Math.min(100,have/g.points*100);
@@ -1757,7 +1784,7 @@ function cardFormHTML(){
 function startEdit(coll,id){
   const it=(D[coll]||[]).find(x=>x.id===id);if(!it)return;
   editId[coll]=id;
-  tab={incomes:'fixas',fixed:'fixas',cards:'fixas',future:'futuros',goals:'pontos',investments:'invest'}[coll]||tab;
+  tab={incomes:'renda',fixed:'fixas',cards:'cartoes',future:'futuros',goals:'pontos',investments:'invest'}[coll]||tab;
   render();
   const set=(sel,v)=>{const el=$(sel);if(el)el.value=v??'';};
   const chk=(sel,v)=>{const el=$(sel);if(el)el.checked=!!v;};
