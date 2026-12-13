@@ -634,6 +634,40 @@ function addExpense(){
 }
 function addToCard(cardId){tab='lancar';render();const sel=$('#e_card');if(sel)sel.value=cardId;window.scrollTo(0,0);}
 function parseMoney(s){return parseFloat(s.replace(/\./g,'').replace(',','.'));}
+let pendingMeta=null;
+function extractMeta(text){
+  const low=text.toLowerCase();
+  const dayOf=(re)=>{const m=low.match(re);if(!m)return 0;const d=+m[1];return d>=1&&d<=31?d:0;};
+  const dueDay=dayOf(/vencimento[^0-9]{0,12}(\d{1,2})[\/\-]/)||dayOf(/vence(?:\s+dia)?\s*(\d{1,2})\b/)||dayOf(/data de vencimento[^0-9]{0,12}(\d{1,2})[\/\-]/);
+  const closingDay=dayOf(/fechamento[^0-9]{0,12}(\d{1,2})[\/\-]/)||dayOf(/fecha(?:\s+dia)?\s*(\d{1,2})\b/)||dayOf(/melhor dia de compra[^0-9]{0,12}(\d{1,2})\b/);
+  let bill=null;
+  if(/cpfl|enel|neoenergia|equatorial|energia el|conta de luz|kwh/.test(low))bill={name:'Energia de casa',category:'Contas da casa'};
+  else if(/sabesp|saneamento|água e esgoto|agua e esgoto|conta de água/.test(low))bill={name:'Água e esgoto',category:'Contas da casa'};
+  else if(/vivo|claro|tim\b|oi\b|internet|fibra|banda larga/.test(low))bill={name:'Internet de casa',category:'Contas da casa'};
+  else if(/comgás|comgas|gás encanado|gas encanado/.test(low))bill={name:'Gás',category:'Contas da casa'};
+  else if(/condomínio|condominio/.test(low))bill={name:'Condomínio',category:'Moradia'};
+  return{dueDay,closingDay,bill};
+}
+function applyMetaToRegistry(cardId,savedItems){
+  const notes=[];
+  if(!pendingMeta)return notes;
+  const applyDates=$('#pi_applydates')?$('#pi_applydates').checked:true;
+  if(!applyDates)return notes;
+  const due=+($('#pi_due')||{}).value||pendingMeta.dueDay||0;
+  const closing=+($('#pi_closing')||{}).value||pendingMeta.closingDay||0;
+  if(cardId&&(due||closing)){
+    const c=card(cardId);
+    if(c){if(due)c.due=due;if(closing)c.closing=closing;notes.push('datas do cartão '+c.name+' atualizadas (fecha '+(c.closing||'-')+', vence '+(c.due||'-')+')');}
+  }
+  if(pendingMeta.bill&&savedItems.length){
+    const b=pendingMeta.bill;
+    let f=D.fixed.find(x=>normDesc(x.desc)===normDesc(b.name))||D.fixed.find(x=>x.category===b.category&&normDesc(x.desc).includes(normDesc(b.name.split(' ')[0])));
+    const amt=savedItems[0].amount;
+    if(f){if(due)f.day=due;if(amt)f.amount=amt;notes.push('conta fixa "'+f.desc+'" atualizada'+(due?' (vence dia '+due+')':''));}
+    else if(due){D.fixed.push({id:uid(),desc:b.name,amount:amt||0,day:due,category:b.category});notes.push('conta fixa "'+b.name+'" criada (vence dia '+due+')');}
+  }
+  return notes;
+}
 function extractItems(text){
   const items=[];const lines=text.split(/\n/).map(l=>l.trim()).filter(Boolean);
   const dateM=text.match(/(\d{2})\/(\d{2})\/(\d{4})/);
@@ -710,6 +744,7 @@ async function readFile(input,fileOverride){
       text=r.data.text;
     }
     pendingItems=extractItems(text);
+    pendingMeta=extractMeta(text);
     if(caption&&pendingItems.length===1){pendingItems[0].desc=caption;const a=autoCat(caption);if(a){pendingItems[0].category=a[0];pendingItems[0].subcategory=a[1];}}else if(caption){const a=autoCat(caption);if(a)pendingItems.forEach(it=>{if(!it.category){it.category=a[0];it.subcategory=a[1];}});}
     if(!pendingItems.length){st.textContent='Não consegui identificar valores. Preencha manualmente abaixo.';return;}
     st.textContent=`Encontrei ${pendingItems.length} item(ns). Confira e confirme:`;
@@ -723,7 +758,13 @@ async function readFile(input,fileOverride){
       <div><label>Parcelas</label><input id="pi_inst_${i}" type="number" min="1" max="48" value="${it.installments||1}"></div>
       <div><label>Já pagas</label><input id="pi_paidinst_${i}" type="number" min="0" max="48" value="${it.paidInstallments||0}"></div></div>
       <input type="hidden" id="pi_date_${i}" value="${it.date}"></div>`).join('')
-      +(brandCard?`<p class="mut">💳 Detectei que é fatura do <b>${esc(brandCard.name)}</b> — já deixei esse cartão selecionado abaixo.</p>`:'');
+      +(brandCard?`<p class="mut">💳 Detectei que é fatura do <b>${esc(brandCard.name)}</b> — já deixei esse cartão selecionado abaixo.</p>`:'')
+      +((pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))?`<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">
+        <b>📅 Cadastro detectado no comprovante</b>
+        ${pendingMeta.bill?`<div class="mut">Conta: ${esc(pendingMeta.bill.name)}</div>`:''}
+        <div class="row"><div><label>Fecha dia</label><input id="pi_closing" type="number" min="1" max="31" value="${pendingMeta.closingDay||''}"></div>
+        <div><label>Vence dia</label><input id="pi_due" type="number" min="1" max="31" value="${pendingMeta.dueDay||''}"></div></div>
+        <label><input type="checkbox" id="pi_applydates" style="width:auto" checked> Atualizar o cadastro com essas datas</label></div>`:'');
     if(brandCard){const pc=$('#pi_card');if(pc)pc.value=brandCard.id;}
       +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
         <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão</option>${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div></div>
@@ -745,8 +786,18 @@ function confirmItems(force){
       cardId:$('#pi_card').value||null,installments:Math.max(1,+($('#pi_inst_'+i)||{}).value||1),
       paidInstallments:Math.max(0,+($('#pi_paidinst_'+i)||{}).value||0),unexpected:false,paid:false,profileId});
   });
-  pendingItems=[];pendingFileHash='';save();tab='inicio';render();
+  let cid=$('#pi_card')?$('#pi_card').value||null:null;
+  if(!cid&&pendingItems[0]&&pendingItems[0].brand){
+    const nm=pendingItems[0].brand.replace(/\b\w/g,c=>c.toUpperCase());
+    const det=detectCard(nm);
+    const nc={id:uid(),name:nm,owner:profileId,limit:0,closing:pendingMeta?pendingMeta.closingDay||'':'',due:pendingMeta?pendingMeta.dueDay||'':'',hasPoints:det?det.points:false,program:det?det.program:'',pointsType:det?det.type:'real',pointsRate:det?det.rate:0,dollarRate:5.70,pointsBalance:0};
+    D.cards.push(nc);cid=nc.id;
+    D.expenses.forEach(e=>{if(e.fileHash&&e.fileHash===pendingFileHash)e.cardId=cid;});
+  }
+  const notes=applyMetaToRegistry(cid,pendingItems);
+  pendingItems=[];pendingFileHash='';pendingMeta=null;save();tab='inicio';render();
   if(skipped)alert('⚠️ '+skipped+' item(ns) repetido(s) não foram salvos pra não duplicar.');
+  if(notes.length)alert('✅ Cadastro arrumado: '+notes.join('; ')+'.');
 }
 
 /* Fixas e cartões */
