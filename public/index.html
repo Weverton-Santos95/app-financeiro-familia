@@ -1417,9 +1417,13 @@ async function unlockBio(){
 
 /* religa a trava ao voltar pro app (saiu pra outro app e retornou) */
 let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{
+document.addEventListener('visibilitychange',async()=>{
   if(document.visibilityState==='hidden'){hiddenAt=Date.now();return;}
-  if(token&&D&&localStorage.getItem('ff_bio')&&!locked&&hiddenAt&&Date.now()-hiddenAt>15000){locked=true;try{sessionStorage.removeItem('ff_unlocked');}catch(e){}lockScreen();}
+  if(!token||!D||locked||!hiddenAt)return;
+  if(Date.now()-hiddenAt<300000){handleShared();return;}
+  let shared=false;try{const c=await caches.open('ff-shared');shared=!!(await c.match('/shared-file'));}catch(e){}
+  if(shared){handleShared();return;}
+  if(localStorage.getItem('ff_bio')){locked=true;try{sessionStorage.removeItem('ff_unlocked');}catch(e){}lockScreen();}
 });
 
 if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='ff-shared-file')handleShared();});}
