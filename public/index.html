@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=53;
+const APP_VERSION=54;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -638,8 +638,10 @@ function xray(){
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 function lancar(prefill={}){
   $('#app').innerHTML=head('➕ Lançar gasto')+`
-  <div class="card"><h3>📷 Foto da nota ou PDF (nota/fatura)</h3>
-    <label>Arquivo (imagem ou PDF)</label><input type="file" id="ocr_file" accept="image/*,.pdf" onchange="readFile(this)"><label>Legenda (opcional)</label><input id="ocr_caption"><p class="mut">Também dá pra compartilhar foto, print ou PDF direto pra cá pelo Compartilhar do celular.</p>
+  <div class="card"><h3>📷 Comprovante</h3>
+    <input type="file" id="ocr_file" accept="image/*,.pdf" style="display:none" onchange="readFile(this)">
+    <button type="button" onclick="document.getElementById('ocr_file').click()">📸 Enviar foto ou PDF</button>
+    <label>Legenda (opcional)</label><input id="ocr_caption">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><button onclick="document.getElementById('gastoForm').classList.toggle('hidden')">➕ Novo gasto</button>
   <div id="gastoForm" class="${prefill.desc?'':'hidden'}">
