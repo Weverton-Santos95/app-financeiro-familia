@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=62;
+const APP_VERSION=63;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -355,6 +355,8 @@ function invoiceStart(e){
   const mk=monthKey(e.date);
   const out=(!c||!+c.closing)?mk:(+e.date.slice(8,10)>+c.closing?addMonths(mk,1):mk);
   _invCache.set(key,out);return out;}
+function payOffset(c){if(!c)return 0;if(c.payNextMonth)return 1;return(+c.due&&+c.closing&&+c.due<+c.closing)?1:0;}
+function payMonthOf(c,mk){return addMonths(mk,payOffset(c));}
 function parcelInMonth(e,mk){const start=invoiceStart(e);
   if(e.recurring)return (mk>=start&&(!e.recurringUntil||mk<=e.recurringUntil))?+e.amount:0;
   const n=Math.max(1,+e.installments||1);
@@ -405,16 +407,33 @@ function detectCard(name){
   for(const[re,info]of CARD_DB)if(re.test(n))return info;
   return null;
 }
-function cardDetectUI(prefix){
+let _lastDetect={};
+async function fetchDollar(prefix){
+  const el=$('#'+prefix+'_dollar');if(!el)return;
+  try{const cache=JSON.parse(localStorage.getItem('ff_usd')||'null');
+    if(cache&&Date.now()-cache.ts<6*3600*1000){el.value=cache.rate;return;}
+    const r=await fetch('https://economia.awesomeapi.com.br/json/last/USD-BRL');
+    const j=await r.json();const rate=parseFloat(j.USDBRL.bid);
+    if(rate>0){el.value=rate.toFixed(2);localStorage.setItem('ff_usd',JSON.stringify({rate:rate.toFixed(2),ts:Date.now()}));}
+  }catch(e){}
+}
+function cardDetectUI(prefix,noFill){
   const name=$('#'+prefix+'_name').value;const d=detectCard(name);
   const box=$('#'+prefix+'_detect');if(!box)return;
-  if(!name.trim()){box.innerHTML='';return;}
-  if(!d){box.innerHTML='<span class="mut">Não reconheci esse cartão — marque abaixo se ele pontua.</span>';return;}
+  if(!name.trim()){box.innerHTML='';_lastDetect[prefix]='';return;}
+  if(!d){box.innerHTML='<span class="mut">Não reconheci esse cartão — marque abaixo se ele pontua e informe quantos pontos ele gera.</span>';return;}
   box.innerHTML=d.points
-    ?`✅ <b>Pontua</b> no programa <b>${d.program}</b> (≈ ${d.rate} ${d.type==='dollar'?'pts/US$':'pts/R$'}). Pode ajustar se o seu for diferente.`
+    ?`✅ <b>Pontua</b> no programa <b>${d.program}</b> (referência: ≈ ${d.rate} ${d.type==='dollar'?'pts/US$':'pts/R$'}). Informe abaixo quantos pontos o seu gera.`
     :`ℹ️ <b>Não pontua</b> — ${d.note||'sem programa de pontos'}.`;
-  const chk=$('#'+prefix+'_haspoints');if(chk){chk.checked=!!d.points;togglePointsFields(prefix);}
-  if(d.points){const r=$('#'+prefix+'_prate');if(r)r.value=d.rate;const t=$('#'+prefix+'_ptype');if(t)t.value=d.type;const pr=$('#'+prefix+'_program');if(pr)pr.value=d.program;}
+  const key=d.program||d.note||'';
+  const chk=$('#'+prefix+'_haspoints');if(chk&&_lastDetect[prefix]!==key){chk.checked=!!d.points;togglePointsFields(prefix);}
+  if(d.points&&!noFill&&_lastDetect[prefix]!==key){
+    const r=$('#'+prefix+'_prate');if(r&&!r.value)r.value=d.rate;
+    const t=$('#'+prefix+'_ptype');if(t)t.value=d.type;
+    const pr=$('#'+prefix+'_program');if(pr&&!pr.value)pr.value=d.program;
+    if(d.type==='dollar')fetchDollar(prefix);
+  }
+  _lastDetect[prefix]=key;
 }
 function togglePointsFields(prefix){
   const on=$('#'+prefix+'_haspoints')&&$('#'+prefix+'_haspoints').checked;
@@ -810,7 +829,7 @@ function xray(){
     }).filter(x=>x.end>=cm).sort((a,b)=>a.end.localeCompare(b.end));
     if(!open.length)return '';
     return `<div class="card"><h3>📆 Parcelas em aberto</h3>
-    ${open.map(x=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(x.e.desc)}</b><div class="mut">${x.atual?x.atual+'/'+x.n:'começa em '+monthName(x.comeca)} · última em ${monthName(x.end)}</div></div><b class="hv">${BRL(x.parc)}/mês</b></div>`).join('')}</div>`;})()}`;
+    ${open.map(x=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(x.e.desc)}</b><div class="mut">${x.atual?x.atual+'/'+x.n:'começa em '+monthName(x.comeca)} · última em ${monthName(payMonthOf(c,x.end))}</div></div><b class="hv">${BRL(x.parc)}/mês</b></div>`).join('')}</div>`;})()}`;
 }
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 function lancar(prefill={}){
@@ -1206,7 +1225,7 @@ function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').va
   showForm.fixed=false;save();render();}
 function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
   const data={name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:0,
-    closing:$('#c_closing').value,due:$('#c_due').value,pointsType:$('#c_ptype').value,
+    closing:$('#c_closing').value,due:$('#c_due').value,payNextMonth:$('#c_paynext').checked,pointsType:$('#c_ptype').value,
     hasPoints:$('#c_haspoints').checked,pointsProgram:$('#c_program').value.trim(),pointsRate:parseFloat($('#c_prate').value)||0,dollarRate:parseFloat($('#c_dollar').value)||5.7,
     pointsBalance:parseFloat($('#c_pbal').value)||0};
   if(editId.cards){Object.assign(D.cards.find(x=>x.id===editId.cards)||{},data);editId.cards=null;}else D.cards.push({id:uid(),...data});
@@ -1288,9 +1307,9 @@ function divida(){
     ${(()=>{const groups={};items.forEach(x=>{const k=x.e.cardId||'sem';(groups[k]=groups[k]||[]).push(x);});
       return Object.entries(groups).map(([cid,list])=>{const c=card(cid);
         return `<div class="item" style="border:none;padding-bottom:2px">${c?cardIcon(c):''}<b style="font-size:17px">${c?esc(c.name):'Sem cartão'}</b></div>
-        ${list.map(x=>`<div class="item" style="margin-left:14px"><div style="flex:1"><b>${esc(x.e.desc)}</b>
-          <div class="mut">${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(x.end)}</b></div></div>
-          <div class="valcol"><b class="hv" style="font-size:16px">${BRL(x.restante)}</b></div></div>`).join('')}`;}).join('');})()}
+        ${list.map(x=>{const off=payOffset(c);return `<div class="item" style="margin-left:14px"><div style="flex:1"><b>${esc(x.e.desc)}</b>
+          <div class="mut">${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(addMonths(x.end,off))}</b>${off?' (fatura de '+monthName(x.end)+')':''}</div></div>
+          <div class="valcol"><b class="hv" style="font-size:16px">${BRL(x.restante)}</b></div></div>`;}).join('')}`;}).join('');})()}
     <p class="mut">Casa e carro não entram: falta o nº de parcelas restantes.</p></div>`;
 }
 
@@ -1809,12 +1828,13 @@ function cardFormHTML(){
 
     <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
     <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
+    <label><input type="checkbox" id="c_paynext" style="width:auto"> A fatura é paga no mês seguinte (ex.: fatura de janeiro, paga em fevereiro)</label>
     <label><input type="checkbox" id="c_haspoints" style="width:auto" onchange="togglePointsFields('c')"> Este cartão pontua (opcional)</label>
     <div id="c_pointsfields" class="hidden">
     <div class="row"><div><label>Programa</label><input id="c_program"></div>
-    <div><label>Regra</label><select id="c_ptype"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
+    <div><label>Regra</label><select id="c_ptype" onchange="if(this.value==='dollar')fetchDollar('c')"><option value="real">pontos por real</option><option value="dollar">pontos por dólar</option></select></div>
     <div><label>Quantos pontos</label><input id="c_prate" type="number" step="0.1"></div></div>
-    <div class="row"><div><label>Cotação do dólar (R$)</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
+    <div class="row"><div><label>Cotação do dólar (R$) — atualizada automática</label><input id="c_dollar" type="number" step="0.01" value="5.70"></div>
     <div><label>Saldo atual de pontos</label><input id="c_pbal" type="number" step="1" value="0"></div></div></div>
     <div style="height:10px"></div><button id="c_btn" onclick="addCard()">Cadastrar cartão</button>${editId.cards?'<div style="height:8px"></div><button class="ghost" onclick="cancelEdit(\'cards\')">Cancelar</button>':''}`;
 }
@@ -1829,8 +1849,8 @@ function startEdit(coll,id){
   if(coll==='expenses'){/* edição inline no próprio item */}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
-  if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_closing',it.closing);
-    set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);set('#c_program',it.pointsProgram||'');const hp=$('#c_haspoints');if(hp){hp.checked=it.hasPoints!==false&&(it.hasPoints===true||+it.pointsRate>0);togglePointsFields('c');}cardDetectUI('c');btn('#c_btn');}
+  if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_closing',it.closing);chk('#c_paynext',it.payNextMonth);
+    set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);set('#c_program',it.pointsProgram||'');const hp=$('#c_haspoints');if(hp){hp.checked=it.hasPoints!==false&&(it.hasPoints===true||+it.pointsRate>0);togglePointsFields('c');}cardDetectUI('c',true);if((it.pointsType||'real')==='dollar')fetchDollar('c');btn('#c_btn');}
   if(coll==='future'){set('#fu_desc',it.desc);set('#fu_amount',it.amount);set('#fu_month',it.month);btn('#fu_btn');}
   if(coll==='goals'){set('#g_name',it.name);set('#g_points',it.points);set('#g_card',it.cardId);set('#g_deadline',it.deadline);btn('#g_btn');}
   if(coll==='investments'){set('#inv_name',it.name);set('#inv_where',it.where);set('#inv_amount',it.amount);
