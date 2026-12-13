@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=59;
+const APP_VERSION=60;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -651,10 +651,11 @@ function aportesDue(){
   return out;
 }
 function confirmAporte(type,id){
-  const mk=curMonth();
-  if(type==='inv'){const inv=D.investments.find(x=>x.id===id);if(!inv)return;inv.amount=(+inv.amount||0)+ +inv.monthly;inv.lastAporte=mk;}
-  else{D.settings.saved=(+D.settings.saved||0)+ +D.settings.reserveAporte;D.settings.reserveLast=mk;}
+  const mk=curMonth();let amount=0,label='';
+  if(type==='inv'){const inv=D.investments.find(x=>x.id===id);if(!inv)return;inv.amount=(+inv.amount||0)+ +inv.monthly;inv.lastAporte=mk;amount=+inv.monthly;label='O aporte em "'+inv.name+'"';}
+  else{D.settings.saved=(+D.settings.saved||0)+ +D.settings.reserveAporte;D.settings.reserveLast=mk;amount=+D.settings.reserveAporte;label='O aporte da reserva de emergência';}
   save();render();
+  if(amount>0)outflowModal(amount,label,yes=>{if(yes){postInvestmentOutflow(amount,label.replace(/^O aporte (em|da) /,'').replace(/"/g,''));save();render();}});
 }
 function aportesCard(){
   const list=aportesDue();if(!list.length)return '';
@@ -1523,13 +1524,35 @@ function projPanel(inv){
     </div>
     <p class="mut" style="margin-top:6px">${projAportes?`Investindo ${BRL(inv.monthly)} todo mês por ${months} meses.`:`Sem novos aportes: só o valor atual rendendo por ${months} meses.`}</p></div>`;
 }
+let pendingOutflow=null;
+function outflowModal(amount,label,after){
+  pendingOutflow=after;
+  const m=document.createElement('div');m.className='modalbg';m.id='outflowModal';
+  m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:left">
+    <h2 style="color:var(--txt)">💸 Saiu do saldo de ${monthName(curMonth())}?</h2>
+    <p class="mut" style="font-size:15px">${esc(label)} de <b style="color:var(--txt)">${BRL(amount)}</b>: esse dinheiro saiu do saldo líquido deste mês? Se sim, lanço nas saídas do mês. Se já estava guardado de antes, não lanço.</p></div>
+    <div class="modalbtns"><button class="btncancel" onclick="closeOutflow(false)">Não, já estava guardado</button>
+    <button onclick="closeOutflow(true)">Sim, lançar nas saídas</button></div></div>`;
+  document.body.appendChild(m);
+}
+function closeOutflow(yes){
+  const m=$('#outflowModal');if(m)m.remove();
+  const cb=pendingOutflow;pendingOutflow=null;
+  if(cb)cb(yes);
+}
+function postInvestmentOutflow(amount,label){
+  if(!D.categories.includes('Investimentos'))D.categories.push('Investimentos');
+  D.expenses.push({id:uid(),desc:'Investimento: '+label,amount,date:today(),category:'Investimentos',subcategory:'',cardId:null,installments:1,paidInstallments:0,recurring:false,recurringUntil:'',unexpected:false,paid:true,profileId});
+}
 function addInvestment(){if(!$('#inv_name').value.trim())return alert('Digite o nome do investimento.');
   const data={name:$('#inv_name').value.trim(),where:$('#inv_where').value.trim(),
     amount:parseFloat($('#inv_amount').value)||0,monthly:parseFloat($('#inv_monthly').value)||0,
     rate:parseFloat($('#inv_rate').value)||0,ratePeriod:$('#inv_period').value,
     aporteDay:parseInt($('#inv_aday').value)||0,remindAporte:$('#inv_remind').checked};
+  const isNew=!editId.investments;
   if(editId.investments){Object.assign(D.investments.find(x=>x.id===editId.investments)||{},data);editId.investments=null;}else D.investments.push({id:uid(),...data});
-  showForm.inv=false;save();render();}
+  showForm.inv=false;save();render();
+  if(isNew&&data.amount>0)outflowModal(data.amount,'O investimento "'+data.name+'"',yes=>{if(yes){postInvestmentOutflow(data.amount,data.name);save();render();}});}
 
 /* Gráficos */
 let showChartTable=false;
