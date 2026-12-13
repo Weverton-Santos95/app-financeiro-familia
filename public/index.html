@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=57;
+const APP_VERSION=58;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -641,12 +641,34 @@ function dueInDays(day,today){
   const t=today||new Date();const base=new Date(t.getFullYear(),t.getMonth(),t.getDate());
   return Math.round((nextDueDate(day,base)-base)/86400000);
 }
+function aportesDue(){
+  const mk=curMonth(),todayD=new Date().getDate(),out=[];
+  D.investments.forEach(inv=>{if(+inv.monthly>0&&+inv.aporteDay>0)
+    out.push({type:'inv',id:inv.id,name:inv.name,amount:+inv.monthly,day:+inv.aporteDay,done:inv.lastAporte===mk,due:+inv.aporteDay<=todayD});});
+  const st=D.settings;
+  if(+st.reserveAporte>0&&+st.reserveDay>0)
+    out.push({type:'res',id:'res',name:'Reserva de emergência',amount:+st.reserveAporte,day:+st.reserveDay,done:st.reserveLast===mk,due:+st.reserveDay<=todayD});
+  return out;
+}
+function confirmAporte(type,id){
+  const mk=curMonth();
+  if(type==='inv'){const inv=D.investments.find(x=>x.id===id);if(!inv)return;inv.amount=(+inv.amount||0)+ +inv.monthly;inv.lastAporte=mk;}
+  else{D.settings.saved=(+D.settings.saved||0)+ +D.settings.reserveAporte;D.settings.reserveLast=mk;}
+  save();render();
+}
+function aportesCard(){
+  const list=aportesDue();if(!list.length)return '';
+  return `<div class="card" style="border:2px solid #22c55e"><h3>🎯 Aportes de ${monthName(curMonth())}</h3>
+  ${list.map(a=>`<div class="item"><div style="flex:1"><b>${esc(a.name)}</b><div class="mut">${BRL(a.amount)} · dia ${a.day}${a.done?' · ✅ feito':a.due?' · chegou o dia!':''}</div></div>
+  ${a.done?'<b style="color:#34d399">✅</b>':`<button class="sm" onclick="confirmAporte('${a.type}','${a.id}')">✅ Já fiz</button>`}</div>`).join('')}</div>`;
+}
 function dueSoon(){
   const out=[];
   const add=(name,day,amount,paid)=>{if(!day||paid)return;const diff=dueInDays(+day);
     if(diff<=3)out.push({name,day:+day,amount,diff});};
   D.fixed.forEach(f=>add(f.desc,+f.day,f.amount,f.paidMonth===curMonth()));
   D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);add('Fatura '+c.name,+c.due,v,false);});
+  aportesDue().forEach(a=>{if(!a.done)add('Aporte: '+a.name,a.day,a.amount,false);});
   return out.sort((a,b)=>a.diff-b.diff);
 }
 async function saveReminders(){
@@ -654,6 +676,7 @@ async function saveReminders(){
     const push=(name,day,amount)=>{if(!day)return;list.push({name,day:+day,amount,nextDue:nextDueDate(+day).toISOString().slice(0,10)});};
     D.fixed.forEach(f=>{if(f.paidMonth!==curMonth())push(f.desc,+f.day,f.amount);});
     D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);if(v>0)push('Fatura '+c.name,+c.due,v);});
+    aportesDue().forEach(a=>{if(!a.done)push('Aporte: '+a.name,a.day,a.amount);});
     const cache=await caches.open('ff-reminders');
     await cache.put('/reminders',new Response(JSON.stringify(list),{headers:{'Content-Type':'application/json'}}));
   }catch(e){}
@@ -732,6 +755,7 @@ function inicio(){
     <button onclick="tab='graficos';render()"><span class="qic" style="background:#ccfbf1">📊</span>Gráficos</button>
   </div>`+alert+`
   ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>⏰ Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
+  ${aportesCard()}
   <div class="card"><h3>💡 Sugestão de investimento</h3>
     <p class="mut">${sug.saldo>0?`Guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra guardar este mês.'}</p></div>
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
@@ -1103,6 +1127,8 @@ function confirmItems(force){
 }
 
 /* Fixas e cartões */
+let showForm={};
+function formBtn(key,label){return `<button class="ghost" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':'➕ '+label}</button>`;}
 function fixas(){
   const mk=curMonth();
   $('#app').innerHTML=head('🧾 Fixas e cartões')+`
@@ -1110,21 +1136,23 @@ function fixas(){
     ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><div><b>${esc(i.desc)}</b>
       <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div></div>
       <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div>${editId.incomes===i.id?incomeEditForm(i):''}`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
-    <label>Descrição</label><input id="i_desc">
+    ${formBtn('income','Adicionar renda')}
+    ${showForm.income?`<label>Descrição</label><input id="i_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="i_amount" type="number" step="0.01"></div>
     <div><label>De quem</label><select id="i_profile">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
     <div><label>Mês</label><input id="i_month" type="month" value="${mk}"></div></div>
     <label><input type="checkbox" id="i_rec" checked style="width:auto"> Repete todo mês</label>
-    <div style="height:8px"></div><button id="i_btn" onclick="addIncome()">Adicionar renda</button></div>
+    <div style="height:8px"></div><button id="i_btn" onclick="addIncome()">Salvar renda</button>`:''}</div>
 
   <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${f.paidMonth===mk?' · ✅ pago em '+monthName(mk):''}</div></div>
       <div class="valcol"><b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
-    <label>Descrição</label><input id="f_desc">
+    ${formBtn('fixed','Adicionar conta fixa')}
+    ${showForm.fixed?`<label>Descrição</label><input id="f_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
     <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
     <div><label>Categoria</label><select id="f_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div></div>
-    <div style="height:8px"></div><button id="f_btn" onclick="addFixed()">Adicionar conta fixa</button></div>
+    <div style="height:8px"></div><button id="f_btn" onclick="addFixed()">Salvar conta fixa</button>`:''}</div>
 
   <div class="card"><h3>💳 Cartões de crédito</h3>
     ${D.cards.map(c=>{const p=profile(c.ownerId),pts=cardPoints(c);
@@ -1139,25 +1167,26 @@ function fixas(){
       <div class="row" style="margin:8px 0"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
       <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div>
       ${editId.cards===c.id?editBox('<b>Editar cartão</b>'+cardFormHTML()):''}</div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
-    ${editId.cards?'':cardFormHTML()}
+    ${editId.cards?'':formBtn('card','Cadastrar cartão')}
+    ${!editId.cards&&showForm.card?cardFormHTML():''}
 </div>`;
 }
 function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#i_desc').value.trim(),amount:a,profileId:$('#i_profile').value,month:$('#i_month').value||curMonth(),recurring:$('#i_rec').checked};
   if(editId.incomes){Object.assign(D.incomes.find(x=>x.id===editId.incomes)||{},data);editId.incomes=null;}else D.incomes.push({id:uid(),...data});
-  save();render();}
+  showForm.income=false;save();render();}
 function togglePaidFixed(id){const f=D.fixed.find(x=>x.id===id);if(f){f.paidMonth=f.paidMonth===curMonth()?'':curMonth();save();render();}}
 function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#f_desc').value.trim(),amount:a,day:$('#f_day').value,category:$('#f_cat').value};
   if(editId.fixed){Object.assign(D.fixed.find(x=>x.id===editId.fixed)||{},data);editId.fixed=null;}else D.fixed.push({id:uid(),...data});
-  save();render();}
+  showForm.fixed=false;save();render();}
 function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
   const data={name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:0,
     closing:$('#c_closing').value,due:$('#c_due').value,pointsType:$('#c_ptype').value,
     hasPoints:$('#c_haspoints').checked,pointsProgram:$('#c_program').value.trim(),pointsRate:parseFloat($('#c_prate').value)||0,dollarRate:parseFloat($('#c_dollar').value)||5.7,
     pointsBalance:parseFloat($('#c_pbal').value)||0};
   if(editId.cards){Object.assign(D.cards.find(x=>x.id===editId.cards)||{},data);editId.cards=null;}else D.cards.push({id:uid(),...data});
-  save();render();}
+  showForm.card=false;save();render();}
 
 /* Futuros */
 let showProjTable=false,futMonths=12;
@@ -1166,16 +1195,6 @@ function futuros(){
     const inc=incomeOf(mk),proj=fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses();
     rows.push({mk,inc,proj,ok:proj<=inc});}
   $('#app').innerHTML=head('🔮 Gastos futuros')+`
-  <div class="card"><h3>Planejar um gasto futuro</h3>
-    <label>O que vocês querem fazer/comprar</label><input id="fu_desc">
-    <div class="row"><div><label>Valor (R$)</label><input id="fu_amount" type="number" step="0.01"></div>
-    <div><label>Mês</label><input id="fu_month" type="month" value="${addMonths(curMonth(),1)}"></div></div>
-    <div style="height:8px"></div><button id="fu_btn" onclick="addFuture()">Adicionar ao planejamento</button></div>
-  <div class="card"><h3>Planejados</h3>
-    ${D.future.slice().sort((a,b)=>a.month.localeCompare(b.month)).map(f=>{
-      const inc=incomeOf(f.month),proj=fixedTotal()+installmentsOf(f.month)+futureOf(f.month)+avgExpenses();
-      return `<div class="item"><div><b>${esc(f.desc)}</b><div class="mut">${monthName(f.month)} · ${proj<=inc?'✅ cabe no orçamento':'❌ estoura o orçamento'} (projeção ${BRL(proj)} de ${BRL(inc)})</div></div>
-      <div class="row" style="flex:none"><b>${BRL(f.amount)}</b>${editBtn('future',f.id)}${delBtn('future',f.id)}</div></div>${editId.future===f.id?futureEditForm(f):''}`;}).join('')||'<p class="mut">Nada planejado ainda.</p>'}</div>
   <div class="card"><h3>Contas mês a mês</h3>
     ${(()=>{const inc=rows[0].inc;const max=Math.max(1,inc,...rows.map(r=>r.proj));
       const W=720,H=230,bw=W/rows.length;let bars='',labels='';
@@ -1184,7 +1203,7 @@ function futuros(){
         if(rows.length<=12||i%Math.ceil(rows.length/12)===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
       const yInc=H-26-inc/max*(H-44);
       const drops=[];rows.forEach((r,i)=>{if(i>0&&r.proj<rows[i-1].proj-0.005)drops.push(`<b style="color:var(--txt)">${monthName(r.mk)}</b>: cai pra ${BRL(r.proj)}`);});
-      return `<p class="mut">Cada barra é a soma das contas do mês (fixas + parcelas + planejados + média de gastos). A linha tracejada é a renda (${BRL(inc)}): barra abaixo dela, sobra; acima, falta.</p>
+      return `<p class="mut">Barras: soma das contas do mês. Linha tracejada: renda (${BRL(inc)}).</p>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}<line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>${labels}</svg>
       ${drops.length?`<p class="mut">As contas diminuem em: ${drops.join(' · ')}.</p>`:'<p class="mut">As contas ficam no mesmo nível nesse período.</p>'}
       <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[36,'3 anos']].map(([n,l])=>`<button class="${futMonths===n?'':'ghost'} sm" onclick="futMonths=${n};render()">${l}</button>`).join('')}</div>
@@ -1200,7 +1219,7 @@ function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc')
 
 
 /* Quando a dívida acaba */
-let debtMonths=0;
+let debtMonths=0,showDebtTable=false;
 function divida(){
   const start=addMonths(curMonth(),1);
   const items=D.expenses.filter(e=>e.cardId&&!e.recurring&&(+e.installments||1)>1).map(e=>{
@@ -1229,19 +1248,18 @@ function divida(){
   let bars='',labels='';
   rows.forEach((r,i)=>{const x=i*bw,h=r.val/max*(H-46);
     bars+=`<rect x="${x+3}" y="${H-26-h}" width="${Math.max(4,bw-6)}" height="${h}" rx="4" fill="${i===rows.length-1?'#22c55e':'#f59e0b'}"/>`;
+    if(i===0||r.val<rows[i-1].val-0.005)bars+=`<text x="${x+bw/2}" y="${H-30-h}" fill="#e5e7eb" font-size="11" font-weight="bold" text-anchor="middle">${Math.round(r.val)}</text>`;
     if(rows.length<=18||i%2===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
   $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
   <div class="card"><h3>Parcelas de cartão que ainda vão cair</h3>
     <div class="big" style="color:#f59e0b">${BRL(totalRest)}</div>
     <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div>
-  <div class="card"><h3>As parcelas vão diminuindo</h3>
+  <div class="card"><h3>Parcelas por mês (R$)</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}${labels}</svg>
-    <p class="mut">Cada barra é a soma das parcelas daquele mês. Quando uma compra termina, a soma cai.</p>
-    ${(()=>{const drops=[];rows.forEach((r,i)=>{if(i>0&&r.val<rows[i-1].val-0.005)drops.push(`<b style="color:var(--txt)">${monthName(r.mk)}</b>: ${BRL(r.val)}`);});
-      return drops.length?`<p class="mut">A soma diminui em: ${drops.join(' · ')}. Em <b style="color:var(--txt)">${monthName(endAll)}</b> cai a última parcela — depois disso, nenhuma parcela de cartão.</p>`:'';})()}
     <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[0,'Até acabar']].map(([n,l])=>`<button class="${debtMonths===n?'':'ghost'} sm" onclick="debtMonths=${n};render()">${l}</button>`).join('')}</div>
-    <table style="margin-top:8px"><tr><th>Mês</th><th>Parcelas</th></tr>
-    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td></tr>`).join('')}</table></div>
+    <div style="height:8px"></div><button class="ghost" onclick="showDebtTable=!showDebtTable;render()">${showDebtTable?'Fechar detalhes':'Ver mês a mês'}</button>
+    ${showDebtTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Parcelas</th></tr>
+    ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td></tr>`).join('')}</table>`:''}</div>
   <div class="card"><h3>Quando cada parcela termina</h3>
     ${items.map(x=>{const c=card(x.e.cardId);return `<div class="item">${cardIcon(c)}<div style="flex:1"><b>${esc(x.e.desc)}</b>
       <div class="mut">${c?esc(c.name):''} · ${x.faltam}× de ${BRL(x.parc)} · termina em <b style="color:var(--txt)">${monthName(x.end)}</b></div></div>
@@ -1367,7 +1385,13 @@ function imprevistos(){
     <div class="mut">${pct.toFixed(0)}% da reserva · faltam ${BRL(Math.max(0,reserveTarget-have))}</div>
     <label>Valor guardado (editável, R$)</label>
     <div class="row"><input id="saved_val" type="number" step="0.01" value="${D.settings.saved||0}">
-    <button class="sm" onclick="D.settings.saved=parseFloat(document.querySelector('#saved_val').value)||0;save();render()">Salvar</button></div></div>
+    <button class="sm" onclick="D.settings.saved=parseFloat(document.querySelector('#saved_val').value)||0;save();render()">Salvar</button></div>
+    <div style="height:10px"></div>${formBtn('res','Programar aporte da reserva')}
+    ${showForm.res?`<div class="row"><div><label>Aporte mensal (R$)</label><input id="res_amount" type="number" step="0.01" value="${D.settings.reserveAporte||''}"></div>
+    <div><label>Dia do aporte (1–31)</label><input id="res_day" type="number" min="1" max="31" value="${D.settings.reserveDay||''}"></div></div>
+    <div style="height:8px"></div><button onclick="D.settings.reserveAporte=parseFloat(document.querySelector('#res_amount').value)||0;D.settings.reserveDay=parseInt(document.querySelector('#res_day').value)||0;showForm.res=false;save();render()">Salvar compromisso</button>
+    <p class="mut" style="margin-top:6px">No dia, o app lembra por notificação e pede o check "Já fiz" — confirmando, o valor entra na reserva.</p>`:''}
+    ${+D.settings.reserveAporte>0?`<p class="mut" style="margin-top:8px">🎯 Compromisso: ${BRL(D.settings.reserveAporte)} todo dia ${D.settings.reserveDay}${D.settings.reserveLast===mk?' · ✅ feito este mês':''}</p>`:''}</div>
   <div class="card"><h3>Imprevistos de ${monthName(mk)} — ${BRL(expensesOf(mk,true))}</h3>
     <button onclick="showUnexpForm=!showUnexpForm;render()">${showUnexpForm?'Fechar':'➕ Lançar imprevisto'}</button>
     ${showUnexpForm?`<div style="margin-top:10px">
@@ -1396,17 +1420,18 @@ function pontos(){
         <div class="mut">${Math.floor(have).toLocaleString('pt-BR')} de ${(+g.points).toLocaleString('pt-BR')} pts (${pct.toFixed(0)}%)
         ${have>=g.points?'· 🎉 meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
         ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${editBtn('goals',g.id)}${delBtn('goals',g.id)}</div>${editId.goals===g.id?goalEditForm(g):''}`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
-    <label>Nome da meta</label><input id="g_name">
+    ${formBtn('goal','Criar meta')}
+    ${showForm.goal?`<label>Nome da meta</label><input id="g_name">
     <div class="row"><div><label>Pontos necessários</label><input id="g_points" type="number" min="1"></div>
     <div><label>Cartão</label><select id="g_card">${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
     <div><label>Prazo (opcional)</label><input id="g_deadline" type="date"></div></div>
-    <div style="height:8px"></div><button id="g_btn" onclick="addGoal()">Criar meta</button></div>`;
+    <div style="height:8px"></div><button id="g_btn" onclick="addGoal()">Salvar meta</button>`:''}</div>`;
 }
 function addGoal(){const pts=parseFloat($('#g_points').value);if(!$('#g_name').value.trim()||!(pts>0))return alert('Preencha nome e pontos.');
   if(!D.cards.length)return alert('Cadastre um cartão primeiro.');
   const data={name:$('#g_name').value.trim(),points:pts,cardId:$('#g_card').value,deadline:$('#g_deadline').value};
   if(editId.goals){Object.assign(D.goals.find(x=>x.id===editId.goals)||{},data);editId.goals=null;}else D.goals.push({id:uid(),...data});
-  save();render();}
+  showForm.goal=false;save();render();}
 
 /* Investimentos */
 function invest(){
@@ -1425,15 +1450,17 @@ function invest(){
   ${D.investments.length>1?`<div class="card"><h3>Total de todos os investimentos</h3>
     <div class="big" style="color:var(--grn)">${BRL(D.investments.reduce((s,i)=>s+ +i.amount,0))}</div>
     <p class="mut">Toque em “Ver projeção” em cada investimento pra ver o gráfico dele.</p></div>`:''}
-  <div class="card"><h3>Cadastrar investimento</h3>
-    <div class="row"><div><label>Nome</label><input id="inv_name"></div>
+  ${aportesCard()}
+  <div class="card">${formBtn('inv','Cadastrar investimento')}
+    ${showForm.inv?`<div class="row"><div><label>Nome</label><input id="inv_name"></div>
     <div><label>Onde investiu</label><input id="inv_where"></div></div>
-    <div class="row"><div><label>Valor atual (R$, editável)</label><input id="inv_amount" type="number" step="0.01"></div>
+    <div class="row"><div><label>Valor atual (R$)</label><input id="inv_amount" type="number" step="0.01"></div>
     <div><label>Aporte mensal (R$)</label><input id="inv_monthly" type="number" step="0.01"></div>
     <div><label>Taxa de juros (%)</label><input id="inv_rate" type="number" step="0.01"></div>
     <div><label>Período da taxa</label><select id="inv_period"><option value="mes">ao mês</option><option value="ano">ao ano</option></select></div></div>
-    <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Cadastrar investimento</button>
-    <p class="mut" style="margin-top:6px">Usa a taxa cadastrada de cada investimento.</p></div>`;
+    <div class="row"><div><label>Dia do aporte (1–31)</label><input id="inv_aday" type="number" min="1" max="31"></div></div>
+    <label><input type="checkbox" id="inv_remind" checked style="width:auto"> ⏰ Me lembrar no dia do aporte (notificação + check no app)</label>
+    <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Salvar investimento</button>`:''}</div>`;
 }
 let projId='',projMonths=60,projAportes=true;
 function projSeries(inv,months,aportes){
@@ -1472,9 +1499,10 @@ function projPanel(inv){
 function addInvestment(){if(!$('#inv_name').value.trim())return alert('Digite o nome do investimento.');
   const data={name:$('#inv_name').value.trim(),where:$('#inv_where').value.trim(),
     amount:parseFloat($('#inv_amount').value)||0,monthly:parseFloat($('#inv_monthly').value)||0,
-    rate:parseFloat($('#inv_rate').value)||0,ratePeriod:$('#inv_period').value};
+    rate:parseFloat($('#inv_rate').value)||0,ratePeriod:$('#inv_period').value,
+    aporteDay:parseInt($('#inv_aday').value)||0,remindAporte:$('#inv_remind').checked};
   if(editId.investments){Object.assign(D.investments.find(x=>x.id===editId.investments)||{},data);editId.investments=null;}else D.investments.push({id:uid(),...data});
-  save();render();}
+  showForm.inv=false;save();render();}
 
 /* Gráficos */
 let showChartTable=false;
@@ -1698,7 +1726,8 @@ function invEditForm(inv){
   <div class="row">${txtFld('Nome','iv_name',inv.name)}${txtFld('Onde investiu','iv_where',inv.where||'')}</div>
   <div class="row">${numFld('Valor atual (R$)','iv_amount',inv.amount)}${numFld('Aporte mensal (R$)','iv_monthly',inv.monthly||0)}
   ${numFld('Taxa de juros (%)','iv_rate',inv.rate)}
-  ${selFld('Período da taxa','iv_period',opt('mes','ao mês',inv.ratePeriod==='mes')+opt('ano','ao ano',inv.ratePeriod==='ano'))}</div>
+  ${selFld('Período da taxa','iv_period',opt('mes','ao mês',inv.ratePeriod==='mes')+opt('ano','ao ano',inv.ratePeriod==='ano'))}
+  ${numFld('Dia do aporte (1–31)','iv_aday',inv.aporteDay||'')}</div>
   ${editActions('investments','saveInvEdit',inv.id)}`);
 }
 function saveInvEdit(id){
@@ -1706,7 +1735,7 @@ function saveInvEdit(id){
   if(!val('#iv_name').trim())return alert('Digite o nome do investimento.');
   Object.assign(inv,{name:val('#iv_name').trim(),where:val('#iv_where').trim(),
     amount:num('#iv_amount')||0,monthly:num('#iv_monthly')||0,
-    rate:num('#iv_rate')||0,ratePeriod:val('#iv_period')});
+    rate:num('#iv_rate')||0,ratePeriod:val('#iv_period'),aporteDay:parseInt(val('#iv_aday'))||0});
   finishEdit('investments');
 }
 function cardFormHTML(){
