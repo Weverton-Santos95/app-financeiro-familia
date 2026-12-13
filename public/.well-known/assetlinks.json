@@ -3,6 +3,6 @@
       "target": {
         "namespace": "android_app",
         "package_name": "app.vercel.app_financeiro_familia_liart.twa",
-        "sha256_cert_fingerprints": ["2C:D4:0A:4B:06:12:DD:4E:3C:DF:CC:69:9E:0B:D4:E0:1A:4F:46:41:02:41:8E:C4:39:41:3E:40:29:B0:0F:67"]
+        "sha256_cert_fingerprints": ["AD:14:82:84:A0:FE:B6:78:31:C9:5B:C3:0E:FE:8C:BA:7D:CC:C7:E7:F8:39:7E:B3:89:64:B1:2D:CB:25:C1:1C"]
       }
     }]
