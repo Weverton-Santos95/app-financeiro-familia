@@ -15,6 +15,16 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — telas separadas e contas variáveis (v59)
+
+- **v59** — "Fixas e cartões" virou três telas: Contas fixas, Cartões e
+  Renda (a renda variável entra sem repetir todo mês). Início mostra
+  Entradas, Saídas e o saldo. No Lançar, abaixo das contas fixas,
+  entram as contas variáveis: faturas dos cartões do mês com check de
+  paga, no mesmo estilo das fixas, tocando para abrir o Raio X. O Raio X
+  ganhou "Parcelas em aberto" (ex.: Ar 10/18 · última em 08/2027), sem
+  repetir a imagem do cartão em cada item.
+
 ## 13/12/2026 — formulários fechados e compromisso de aporte (v58)
 
 - **v58** — Todos os cadastros atrás de botão (renda, conta fixa, cartão,
