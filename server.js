@@ -60,6 +60,62 @@ function hashPassword(pw, salt) {
 }
 function newToken() { return crypto.randomBytes(32).toString('hex'); }
 
+/* ============================================================
+   RECUPERAÇÃO DE SENHA
+   - Código de recuperação: mostrado uma única vez (cadastro ou
+     regeneração em Ajustes); no servidor fica só o hash scrypt.
+   - Token por e-mail: só funciona se RESEND_API_KEY estiver
+     configurada no ambiente (plano gratuito, sem cartão). Sem a
+     chave, o caminho válido é o código de recuperação.
+   ============================================================ */
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function newRecoveryCode() {
+  const bytes = crypto.randomBytes(12);
+  const chars = Array.from(bytes, b => CODE_ALPHABET[b % CODE_ALPHABET.length]);
+  return chars.slice(0, 4).join('') + '-' + chars.slice(4, 8).join('') + '-' + chars.slice(8, 12).join('');
+}
+function setRecoveryCode(fam) {
+  const code = newRecoveryCode();
+  const salt = crypto.randomBytes(16).toString('hex');
+  fam.recovery = { salt, hash: hashPassword(code.replace(/-/g, ''), salt), attempts: 0, lockUntil: 0 };
+  return code;
+}
+function checkRecoveryCode(fam, code) {
+  if (!fam.recovery) return false;
+  if (fam.recovery.lockUntil && Date.now() < fam.recovery.lockUntil) return false;
+  const ok = hashPassword(String(code || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(), fam.recovery.salt) === fam.recovery.hash;
+  if (ok) { fam.recovery.attempts = 0; fam.recovery.lockUntil = 0; }
+  else {
+    fam.recovery.attempts = (fam.recovery.attempts || 0) + 1;
+    if (fam.recovery.attempts >= 5) { fam.recovery.lockUntil = Date.now() + 15 * 60 * 1000; fam.recovery.attempts = 0; }
+  }
+  return ok;
+}
+function resetFamilyPassword(fam, newPassword) {
+  fam.salt = crypto.randomBytes(16).toString('hex');
+  fam.hash = hashPassword(newPassword, fam.salt);
+  fam.resetToken = null;
+  for (const t of Object.keys(db.sessions)) if (db.sessions[t] === fam.id) delete db.sessions[t];
+}
+async function sendResetEmail(email, token) {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return false;
+  const from = process.env.RESEND_FROM || 'Finanças da Família <onboarding@resend.dev>';
+  const base = process.env.APP_URL || 'https://app-financeiro-familia-liart.vercel.app';
+  try {
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from, to: [email],
+        subject: 'Redefinir sua senha — Finanças da Família',
+        text: 'Você pediu para redefinir a senha da sua família no Finanças da Família.\n\nAbra este link em até 1 hora para criar uma nova senha:\n' + base + '/?reset=' + token + '\n\nSe não foi você, ignore este e-mail.'
+      })
+    });
+    return r.ok;
+  } catch (e) { return false; }
+}
+
 function send(res, code, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -163,9 +219,57 @@ async function handle(req, res) {
       const salt = crypto.randomBytes(16).toString('hex');
       const fam = { id: crypto.randomUUID(), name: String(familyName || 'Minha família').slice(0, 80),
         email: em, salt, hash: hashPassword(password, salt), data: emptyData(), createdAt: Date.now(), lastSeenAt: Date.now() };
+      const recoveryCode = setRecoveryCode(fam);
       db.families.push(fam);
       const token = newToken(); db.sessions[token] = fam.id; await save();
-      return send(res, 201, { token, family: { name: fam.name, email: fam.email }, data: fam.data });
+      return send(res, 201, { token, family: { name: fam.name, email: fam.email }, data: fam.data, recoveryCode });
+    }
+    if (url.pathname === '/api/recovery-code' && req.method === 'POST') {
+      const fam = authFamily(req);
+      if (!fam) return send(res, 401, { error: 'Sessão expirada. Entre de novo.' });
+      const { password } = await readBody(req);
+      if (hashPassword(String(password || ''), fam.salt) !== fam.hash)
+        return send(res, 401, { error: 'Senha incorreta.' });
+      const recoveryCode = setRecoveryCode(fam);
+      await save();
+      return send(res, 200, { recoveryCode });
+    }
+    if (url.pathname === '/api/forgot-password' && req.method === 'POST') {
+      const { email } = await readBody(req);
+      const em = String(email || '').trim().toLowerCase();
+      const fam = db.families.find(f => f.email === em);
+      let emailSent = false;
+      if (fam && process.env.RESEND_API_KEY) {
+        const token = newToken();
+        fam.resetToken = { hash: crypto.createHash('sha256').update(token).digest('hex'), exp: Date.now() + 60 * 60 * 1000 };
+        await save();
+        emailSent = await sendResetEmail(em, token);
+        if (!emailSent) { fam.resetToken = null; await save(); }
+      }
+      // Resposta igual exista ou não a conta: não revela cadastro.
+      return send(res, 200, { ok: true, emailEnabled: !!process.env.RESEND_API_KEY, emailSent });
+    }
+    if (url.pathname === '/api/reset-password' && req.method === 'POST') {
+      const { email, code, token, newPassword } = await readBody(req);
+      if (!newPassword || String(newPassword).length < 6)
+        return send(res, 400, { error: 'A nova senha precisa de pelo menos 6 caracteres.' });
+      let fam = null;
+      if (token) {
+        const th = crypto.createHash('sha256').update(String(token)).digest('hex');
+        fam = db.families.find(f => f.resetToken && f.resetToken.hash === th && f.resetToken.exp > Date.now()) || null;
+        if (!fam) return send(res, 400, { error: 'Link inválido ou expirado. Peça um novo.' });
+      } else {
+        const em = String(email || '').trim().toLowerCase();
+        fam = db.families.find(f => f.email === em) || null;
+        if (!fam || !checkRecoveryCode(fam, code)) {
+          if (fam) await save();
+          return send(res, 401, { error: 'E-mail ou código de recuperação incorretos.' });
+        }
+      }
+      resetFamilyPassword(fam, String(newPassword));
+      const recoveryCode = setRecoveryCode(fam);
+      await save();
+      return send(res, 200, { ok: true, recoveryCode });
     }
     if (url.pathname === '/api/login' && req.method === 'POST') {
       const { email, password } = await readBody(req);
@@ -229,7 +333,7 @@ async function handle(req, res) {
         profiles: list.reduce((a, f) => a + f.profiles, 0),
         active7d: active(7), active30d: active(30),
         new7d: list.filter(f => f.createdAt && now - f.createdAt <= 7 * day).length,
-        byDay,
+        byDay, list: list.sort((a, b) => (b.lastSeenAt || 0) - (a.lastSeenAt || 0)),
       });
     }
     if (url.pathname === '/share' && req.method === 'POST') return handleShareUpload(req, res);

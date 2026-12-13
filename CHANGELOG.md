@@ -1,8 +1,34 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v54**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v55**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 13/12/2026 — pacote de ajustes prioritários (v55)
+
+- **v55** — Recuperação de senha: código de recuperação mostrado uma
+  única vez no cadastro (contas antigas geram em Ajustes) e link por
+  e-mail opcional via Resend (`RESEND_API_KEY`); trocar a senha invalida
+  as sessões antigas. Backup: exportar e importar os dados da família
+  (JSON, com CSV de lançamentos). Lembretes de vencimento 3 dias antes e
+  no dia, para contas fixas e faturas. Painel de estatísticas do
+  administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
+  `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
+
+## 13/12/2026 — alcance global e telas simples (v55–v56)
+
+- **v56** — Telas simplificadas: projeção dos próximos 12 meses vira
+  barras da sobra por mês (verde sobra, vermelho falta) com detalhes
+  atrás de botão; "Quando a dívida acaba" explica em uma frase e mostra
+  só Mês | Parcelas | Fica livre; Gráficos sem tabela repetida (números
+  atrás de botão) e legenda da pizza alinhada; botão "Lançar imprevisto"
+  direto na tela de Imprevistos; cadastro de cartão sem campo de limite.
+- **v55** — Pacote prioritário para famílias de qualquer lugar:
+  recuperação de senha (código de recuperação guardado só como hash;
+  link por e-mail pronto para quando houver chave de envio), exportar
+  backup (JSON/CSV) e importar, lembretes de vencimento 3 dias antes e
+  no dia. Estatísticas de uso do app para o dono (só números agregados:
+  cadastros e famílias ativas), em /admin.html.
 
 ## 13/12/2026 — limpeza visual e comprovantes (v45–v54)
 
