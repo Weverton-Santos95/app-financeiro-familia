@@ -148,7 +148,7 @@ if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener
 applyTheme();
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=63;
+const APP_VERSION=64;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -355,7 +355,7 @@ function invoiceStart(e){
   const mk=monthKey(e.date);
   const out=(!c||!+c.closing)?mk:(+e.date.slice(8,10)>+c.closing?addMonths(mk,1):mk);
   _invCache.set(key,out);return out;}
-function payOffset(c){if(!c)return 0;if(c.payNextMonth)return 1;return(+c.due&&+c.closing&&+c.due<+c.closing)?1:0;}
+function payOffset(c){if(!c)return 0;return c.payNextMonth===false?0:1;}
 function payMonthOf(c,mk){return addMonths(mk,payOffset(c));}
 function parcelInMonth(e,mk){const start=invoiceStart(e);
   if(e.recurring)return (mk>=start&&(!e.recurringUntil||mk<=e.recurringUntil))?+e.amount:0;
@@ -875,10 +875,16 @@ function lancar(prefill={}){
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div></div>
   <div class="card"><button class="ghost" onclick="tab='fixas';render()">📌 Ir para as contas fixas</button></div>
-  ${(()=>{const mk=curMonth();const invs=D.cards.map(c=>({c,v:D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,mk),0),paid:!!(c.paidInvoices&&c.paidInvoices[mk])})).filter(x=>x.v!==0);
+  ${(()=>{const mk=curMonth();const nmk=addMonths(mk,1);
+    const invs=D.cards.map(c=>{const paid=!!(c.paidInvoices&&c.paidInvoices[mk]);
+      const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,paid?nmk:mk),0);
+      return{c,v,paid};}).filter(x=>x.v!==0||x.paid);
     if(!invs.length)return '';
-    return `<div class="card"><h3>💳 Contas variáveis — total ${BRL(invs.reduce((t,x)=>t+x.v,0))}</h3>
-    ${invs.map(x=>`<div class="item">${chkBox(x.paid,`togglePaidInvoice('${x.c.id}')`)}<div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b class="${x.paid?'paidtxt':''}">Fatura ${esc(x.c.name)}</b><div class="mut">vence dia ${x.c.due||'-'}${x.paid?' · ✅ paga':' · tocar pra ver o Raio X'}</div></div><b class="hv">${BRL(x.v)}</b></div>`).join('')}
+    const total=invs.filter(x=>!x.paid).reduce((t,x)=>t+x.v,0);
+    return `<div class="card"><h3>💳 Contas variáveis — total ${BRL(total)}</h3>
+    ${invs.map(x=>x.paid
+      ?`<div class="item"><div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b>Fatura ${esc(x.c.name)}</b><div class="mut">✅ paga este mês · próxima fatura em ${monthName(payMonthOf(x.c,nmk))}</div></div><b class="hv">${BRL(x.v)}</b></div>`
+      :`<div class="item">${chkBox(false,`togglePaidInvoice('${x.c.id}')`)}<div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b>Fatura ${esc(x.c.name)}</b><div class="mut">vence dia ${x.c.due||'-'} · tocar pra ver o Raio X</div></div><b class="hv">${BRL(x.v)}</b></div>`).join('')}
     <div style="height:8px"></div><button class="ghost" onclick="tab='cartoes';render()">Ir para os cartões</button></div>`;})()}
   <div class="card"><button class="sec" onclick="document.getElementById('ultimosGastos').classList.toggle('hidden')">🕘 Ver últimos gastos</button>
     <div id="ultimosGastos" class="hidden" style="margin-top:10px">
@@ -1828,7 +1834,7 @@ function cardFormHTML(){
 
     <div><label>Fecha dia</label><input id="c_closing" type="number" min="1" max="31"></div>
     <div><label>Vence dia</label><input id="c_due" type="number" min="1" max="31"></div></div>
-    <label><input type="checkbox" id="c_paynext" style="width:auto"> A fatura é paga no mês seguinte (ex.: fatura de janeiro, paga em fevereiro)</label>
+    <label><input type="checkbox" id="c_paynext" checked style="width:auto"> A fatura é paga no mês seguinte (ex.: fatura de janeiro, paga em fevereiro)</label>
     <label><input type="checkbox" id="c_haspoints" style="width:auto" onchange="togglePointsFields('c')"> Este cartão pontua (opcional)</label>
     <div id="c_pointsfields" class="hidden">
     <div class="row"><div><label>Programa</label><input id="c_program"></div>
@@ -1849,7 +1855,7 @@ function startEdit(coll,id){
   if(coll==='expenses'){/* edição inline no próprio item */}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
-  if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_closing',it.closing);chk('#c_paynext',it.payNextMonth);
+  if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_closing',it.closing);chk('#c_paynext',it.payNextMonth!==false);
     set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);set('#c_program',it.pointsProgram||'');const hp=$('#c_haspoints');if(hp){hp.checked=it.hasPoints!==false&&(it.hasPoints===true||+it.pointsRate>0);togglePointsFields('c');}cardDetectUI('c',true);if((it.pointsType||'real')==='dollar')fetchDollar('c');btn('#c_btn');}
   if(coll==='future'){set('#fu_desc',it.desc);set('#fu_amount',it.amount);set('#fu_month',it.month);btn('#fu_btn');}
   if(coll==='goals'){set('#g_name',it.name);set('#g_points',it.points);set('#g_card',it.cardId);set('#g_deadline',it.deadline);btn('#g_btn');}
