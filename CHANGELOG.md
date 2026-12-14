@@ -15,6 +15,14 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 13/12/2026 — fatura paga conta no mês seguinte (v64)
+
+- **v64** — "Fatura paga no mês seguinte" vira o padrão de todo cartão
+  (dá pra desmarcar no cadastro do cartão). Nas Contas variáveis, a
+  fatura já paga sai do total do mês e o cartão passa a mostrar a
+  próxima fatura, com o mês do pagamento — cartão pago só conta no
+  mês seguinte.
+
 ## 13/12/2026 — mês do pagamento e dólar automático (v63)
 
 - **v63** — Cartão ganha a opção "A fatura é paga no mês seguinte":
