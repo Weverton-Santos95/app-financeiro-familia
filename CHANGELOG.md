@@ -15,6 +15,15 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 14/12/2026 — iPhone redondo (v65)
+
+- **v65** — No iPhone (Safari, antes de instalar), aparece um cartão
+  curto "📱 Instalar no iPhone" na entrada e no Início ensinando
+  Compartilhar → Adicionar à Tela de Início; some depois de instalar
+  ou de tocar em Entendi, e nunca aparece no Android. Onde o aparelho
+  não aceita notificações, o botão some e entra a orientação de
+  instalar primeiro, em vez de erro técnico.
+
 ## 13/12/2026 — fatura paga conta no mês seguinte (v64)
 
 - **v64** — "Fatura paga no mês seguinte" vira o padrão de todo cartão
