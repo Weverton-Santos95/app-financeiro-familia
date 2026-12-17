@@ -157,7 +157,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=66;
+const APP_VERSION=67;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -1292,7 +1292,7 @@ function futuros(){
       <input type="range" min="3" max="36" step="1" value="${futMonths}" oninput="futMonths=+this.value;render()" style="width:100%">
       <div style="height:8px"></div><button class="ghost" onclick="showProjTable=!showProjTable;render()">${showProjTable?'Fechar detalhes':'Ver mês a mês'}</button>
       ${showProjTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Contas</th><th>Sobra</th><th></th></tr>
-      ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.proj)}</td><td style="color:${r.inc-r.proj>=0?'#34d399':'#f87171'}"><b>${BRL(r.inc-r.proj)}</b></td><td><button class="ghost sm" onclick="futSel='${r.mk}';render()">${futSel===r.mk?'Fechar':'Detalhes'}</button></td></tr>`).join('')}</table>
+      ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.proj)}</td><td style="color:${r.inc-r.proj>=0?'#34d399':'#f87171'}"><b>${BRL(r.inc-r.proj)}</b></td><td><button class="ghost sm" onclick="futSel=futSel==='${r.mk}'?null:'${r.mk}';render()">${futSel===r.mk?'Fechar':'Detalhes'}</button></td></tr>`).join('')}</table>
       ${futSel&&rows.some(r=>r.mk===futSel)?(()=>{const mk=futSel;const r=rows.find(x=>x.mk===mk);
         const invs=D.cards.map(c=>({c,v:D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,mk),0)})).filter(x=>x.v>0.005);
         const futs=D.future.filter(f=>f.month===mk);
