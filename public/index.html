@@ -57,6 +57,13 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;t
 .quick{display:flex;gap:14px;overflow-x:auto;padding:14px 2px 4px}
 .quick button{background:none;color:var(--txt);width:auto;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;font-weight:600}
 .quick .qic{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 3px 10px #0002}
+/* balão de fala do tutorial (estilo manhwa) */
+.tutwrap{display:flex;gap:10px;align-items:flex-end;margin:12px 0;position:sticky;bottom:96px;z-index:6}
+.tutav{flex:none;width:52px;height:52px;border-radius:50%;background:#ffe4ef;border:2px solid #191919;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:2px 2px 0 #191919}
+.tutbub{position:relative;flex:1;background:#fff;color:#191919;border:2px solid #191919;border-radius:18px;padding:14px 16px;box-shadow:3px 3px 0 #191919}
+.tutbub:before{content:'';position:absolute;left:-11px;bottom:16px;border:6px solid transparent;border-right-color:#191919;border-left:0}
+.tutbub:after{content:'';position:absolute;left:-7px;bottom:17px;border:5px solid transparent;border-right-color:#fff;border-left:0}
+.tutbub h3{font-size:16px}.tutbub .mut{color:#555}.tutbub .row{margin-top:8px}
 /* ícone colorido por categoria */
 .catic{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}
 .cardic{width:56px;height:40px;border-radius:9px;flex:none;display:flex;flex-direction:column;justify-content:space-between;padding:5px 7px;color:#fff;box-shadow:0 3px 8px #0003;position:relative;overflow:hidden}
@@ -157,7 +164,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=68;
+const APP_VERSION=70;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -305,6 +312,16 @@ async function syncNow(rerender){
     else syncBar('📴 Sem conexão — guardado no celular, sincroniza ao voltar a internet');
   }finally{syncing=false;}
 }
+function markLaunch(){D.settings.lastLaunchAt=today();}
+function daysSinceLaunch(){let last=D.settings.lastLaunchAt||'';
+  if(!last){const ds=D.expenses.map(e=>e.date).filter(d=>d&&d<=today()).sort();last=ds[ds.length-1]||'';}
+  if(!last)return 0;return Math.floor((new Date(today())-new Date(last))/86400000);}
+function nudgeCard(){const d=daysSinceLaunch();if(d<2)return'';
+  if(localStorage.getItem('ff_nudge_dismiss')===today())return'';
+  if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('ff_nudge_notif')!==today()){
+    localStorage.setItem('ff_nudge_notif',today());
+    try{new Notification('🐷 Cofrinho chamando',{body:'Faz '+d+' dias que nada é lançado no Finanças da Família. Lança rapidinho?'});}catch(e){}}
+  return `<div class="tutwrap" style="position:static"><div class="tutav">🐷</div><div class="tutbub"><h3>Faz ${d} dias que nada é lançado por aqui 👀</h3><p class="mut">Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle.</p><div class="row"><button onclick="tab='lancar';render()">➕ Lançar agora</button><button class="ghost" onclick="localStorage.setItem('ff_nudge_dismiss',today());render()">Hoje não</button></div></div></div>`;}
 function save(){cacheLocal();localStorage.setItem('ff_dirty','1');
   if(!navigator.onLine)syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet');
   clearTimeout(saveT);saveT=setTimeout(()=>syncNow(false),400);}
@@ -751,9 +768,10 @@ function tutStart(){tutStep=0;tab=TUT[0][0];render();}
 function tutNext(){if(tutStep===null)return;if(tutStep>=TUT.length-1)return tutEnd();tutStep++;tab=TUT[tutStep][0];render();}
 function tutEnd(){tutStep=null;localStorage.setItem('ff_tutorial_done','1');render();}
 function tutCard(){if(tutStep===null)return'';const[t,title,txt]=TUT[tutStep];
- return `<div class="card" style="border:2px solid var(--purple);position:sticky;bottom:8px;z-index:5"><h3>${title}</h3><p class="mut">${txt}</p>
- <p class="mut">Passo ${tutStep+1} de ${TUT.length}</p>
- <div class="row"><button onclick="tutNext()">${tutStep>=TUT.length-1?'Concluir':'Próximo'}</button><button class="ghost" onclick="tutEnd()">Pular</button></div></div>`;}
+ const dots=TUT.map((_,i)=>i===tutStep?'●':'○').join(' ');
+ return `<div class="tutwrap"><div class="tutav">🐷</div><div class="tutbub"><h3>${title}</h3><p class="mut">${txt}</p>
+ <p class="mut" style="letter-spacing:2px">${dots}</p>
+ <div class="row"><button onclick="tutNext()">${tutStep>=TUT.length-1?'Concluir':'Próximo'}</button><button class="ghost" onclick="tutEnd()">Pular</button></div></div></div>`;}
 async function setupActivate(kind){
   if(kind==='bio'){await enableBio();}
   else{await enableReminders();}
@@ -811,10 +829,11 @@ function inicio(){
     <button onclick="tab='graficos';render()"><span class="qic" style="background:#ccfbf1">📊</span>Gráficos</button>
   </div>`+alert+`
   ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>⏰ Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
+  ${nudgeCard()}
   ${aportesCard()}
   <div class="card"><h3>💡 Sugestão de investimento</h3>
     <p class="mut">${sug.saldo>0?`Guardar <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra guardar este mês.'}</p></div>
-  ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="card" style="border:2px solid var(--purple)"><h3>🎓 Primeira vez aqui?</h3><p class="mut">Veja um tutorial rapidinho de como usar o app.</p><div style="height:8px"></div><div class="row"><button onclick="tutStart()">Ver o tutorial</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div>`:''}
+  ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="tutwrap" style="position:static"><div class="tutav">🐷</div><div class="tutbub"><h3>Oi! Eu sou o Cofrinho 💰</h3><p class="mut">Primeira vez por aqui? Deixa eu te mostrar rapidinho como o app funciona.</p><div class="row"><button onclick="tutStart()">Me mostra!</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div></div>`:''}
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
     <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
     <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
@@ -979,7 +998,7 @@ function addExpense(){
   else{
     const dup=findDup(data);
     if(dup){dupModal(dup,()=>{D.expenses.push({id:uid(),...data});save();tab='inicio';render();});return;}
-    D.expenses.push({id:uid(),...data});
+    D.expenses.push({id:uid(),...data});markLaunch();
   }
   save();tab='inicio';render();
 }
@@ -1256,7 +1275,7 @@ function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').v
   const data={desc:$('#i_desc').value.trim(),amount:a,profileId:$('#i_profile').value,month:$('#i_month').value||curMonth(),recurring:$('#i_rec').checked};
   if(editId.incomes){Object.assign(D.incomes.find(x=>x.id===editId.incomes)||{},data);editId.incomes=null;}else D.incomes.push({id:uid(),...data});
   showForm.income=false;save();render();}
-function togglePaidFixed(id){const f=D.fixed.find(x=>x.id===id);if(f){f.paidMonth=f.paidMonth===curMonth()?'':curMonth();save();render();}}
+function togglePaidFixed(id){const f=D.fixed.find(x=>x.id===id);if(f){f.paidMonth=f.paidMonth===curMonth()?'':curMonth();if(f.paidMonth)markLaunch();save();render();}}
 function togglePaidInvoice(cardId){const c=D.cards.find(x=>x.id===cardId);if(!c)return;c.paidInvoices=c.paidInvoices||{};const mk=curMonth();c.paidInvoices[mk]=!c.paidInvoices[mk];save();render();}
 function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#f_desc').value.trim(),amount:a,day:$('#f_day').value,category:$('#f_cat').value};
@@ -1271,41 +1290,64 @@ function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do 
   showForm.card=false;save();render();}
 
 /* Futuros */
-let showProjTable=false,futMonths=12,futSel=null;
+let futMonths=12,futSel=null;
+function monthDiff(a,b){const[y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number);return (y2-y1)*12+(m2-m1);}
 function futuros(){
-  const rows=[];for(let k=0;k<futMonths;k++){const mk=addMonths(curMonth(),k);
-    const inc=incomeOf(mk),proj=fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses();
-    rows.push({mk,inc,proj,ok:proj<=inc});}
+  if(!futSel||futSel<curMonth())futSel=curMonth();
+  const mk=futSel,inc=incomeOf(mk),avg=avgExpenses();
+  const rows=[];for(let k=0;k<futMonths;k++){const m2=addMonths(curMonth(),k);
+    const i2=incomeOf(m2),proj=fixedTotal()+installmentsOf(m2)+futureOf(m2)+avg;
+    rows.push({mk:m2,inc:i2,proj,ok:proj<=i2});}
+  const invs=D.cards.map(c=>{
+    const lines=D.expenses.filter(e=>e.cardId===c.id).map(e=>{
+      const st=invoiceStart(e),k=monthDiff(st,mk);
+      if(e.recurring)return (mk>=st&&(!e.recurringUntil||mk<=e.recurringUntil))?{desc:e.desc,info:'todo mês',v:+e.amount}:null;
+      const n=Math.max(1,+e.installments||1);
+      return (k>=0&&k<n)?{desc:e.desc,info:'parcela '+(k+1)+'/'+n,v:+e.amount/n}:null;
+    }).filter(Boolean);
+    return {c,lines,v:lines.reduce((t,l)=>t+l.v,0)};
+  }).filter(x=>x.v>0.005);
+  const futs=D.future.filter(f=>f.month===mk);
+  const total=fixedTotal()+invs.reduce((t,x)=>t+x.v,0)+futs.reduce((t,f)=>t+ +f.amount,0)+avg;
+  const sobra=inc-total;
+  const isCur=mk===curMonth();
   $('#app').innerHTML=head('🔮 Gastos futuros')+`
-  <div class="card"><h3>Contas mês a mês</h3>
-    ${(()=>{const inc=rows[0].inc;const max=Math.max(1,inc,...rows.map(r=>r.proj));
+  <div class="card">
+    <div class="row" style="align-items:center">
+      <button class="ghost sm" ${isCur?'disabled style="opacity:.35"':''} onclick="futSel=addMonths(futSel,-1);render()">‹</button>
+      <div style="flex:2;text-align:center"><b style="font-size:19px">${monthName(mk)}</b>${isCur?'<div class="mut">mês atual</div>':''}</div>
+      <button class="ghost sm" onclick="futSel=addMonths(futSel,1);render()">›</button>
+    </div>
+    <div class="row" style="margin-top:10px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px">
+      ${rows.map(r=>`<button class="${r.mk===mk?'':'ghost'} sm" style="flex:none" onclick="futSel='${r.mk}';render()">${monthName(r.mk)}</button>`).join('')}
+    </div>
+    <label style="margin-top:6px">Ver quantos meses: <b>${futMonths}</b></label>
+    <input type="range" min="3" max="36" step="1" value="${futMonths}" oninput="futMonths=+this.value;render()" style="width:100%">
+  </div>
+  <div class="card">
+    <div class="item"><div style="flex:1">💵 Renda do mês</div><b class="hv">${BRL(inc)}</b></div>
+    <h3 style="margin-top:14px">📌 Contas fixas</h3>
+    ${D.fixed.length?D.fixed.map(f=>`<div class="item"><div style="flex:1">${esc(f.desc)}<div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${isCur&&f.paidMonth===mk?' · ✅ paga':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa cadastrada.</p>'}
+    ${invs.length?`<h3 style="margin-top:14px">💳 Faturas de cartão</h3>${invs.map(x=>`
+      <div class="item"><div style="flex:1"><b>Fatura ${esc(x.c.name)}</b><div class="mut">${+x.c.due?'vence dia '+x.c.due:''}${x.c.paidInvoices&&x.c.paidInvoices[addMonths(mk,-payOffset(x.c))]?' · ✅ paga':''}</div></div><b class="hv">${BRL(x.v)}</b></div>
+      ${x.lines.map(l=>`<div class="item" style="padding-left:14px"><div style="flex:1">${esc(l.desc)}<div class="mut">${l.info}</div></div><b class="hv">${BRL(l.v)}</b></div>`).join('')}`).join('')}`:''}
+    ${futs.length?`<h3 style="margin-top:14px">🗓️ Planejados</h3>${futs.map(f=>`<div class="item"><div style="flex:1">${esc(f.desc)}</div><b class="hv">${BRL(f.amount)}</b></div>`).join('')}`:''}
+    <div class="item" style="margin-top:8px"><div style="flex:1">🛒 Gastos do dia a dia<div class="mut">média dos últimos meses</div></div><b class="hv">${BRL(avg)}</b></div>
+    <div class="item"><div style="flex:1"><b>Total de contas</b></div><b class="hv">${BRL(total)}</b></div>
+    <div class="item"><div style="flex:1"><b>${sobra>=0?'Sobra no mês':'Falta no mês'}</b></div><b class="hv" style="color:${sobra>=0?'#34d399':'#f87171'};font-size:18px">${BRL(Math.abs(sobra))}</b></div>
+  </div>
+  <div class="card"><h3>Linha do tempo</h3>
+    ${(()=>{const max=Math.max(1,rows[0].inc,...rows.map(r=>r.proj));
       const W=720,H=230,bw=W/rows.length;let bars='',labels='';
       rows.forEach((r,i)=>{const x=i*bw,h=r.proj/max*(H-44);
-        bars+=`<rect x="${x+3}" y="${H-26-h}" width="${Math.max(3,bw-6)}" height="${h}" rx="4" fill="${r.ok?'#22c55e':'#ef4444'}"/>`;
+        bars+=`<rect x="${x+3}" y="${H-26-h}" width="${Math.max(3,bw-6)}" height="${h}" rx="4" fill="${r.mk===mk?'#820ad1':r.ok?'#22c55e':'#ef4444'}"/>`;
         if(rows.length<=12||i%Math.ceil(rows.length/12)===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
-      const yInc=H-26-inc/max*(H-44);
+      const yInc=H-26-rows[0].inc/max*(H-44);
       const drops=[];rows.forEach((r,i)=>{if(i>0&&r.proj<rows[i-1].proj-0.005)drops.push(`<b style="color:var(--txt)">${monthName(r.mk)}</b>: cai pra ${BRL(r.proj)}`);});
-      return `<p class="mut">Barras: soma das contas do mês. Linha tracejada: renda (${BRL(inc)}).</p>
+      return `<p class="mut">Barras: soma das contas do mês (a roxa é o mês aberto acima). Linha tracejada: renda (${BRL(rows[0].inc)}).</p>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}<line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>${labels}</svg>
-      ${drops.length?`<p class="mut">As contas diminuem em: ${drops.join(' · ')}.</p>`:'<p class="mut">As contas ficam no mesmo nível nesse período.</p>'}
-      <div class="row" style="margin-top:8px">${[[3,'3 meses'],[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[36,'3 anos']].map(([n,l])=>`<button class="${futMonths===n?'':'ghost'} sm" onclick="futMonths=${n};render()">${l}</button>`).join('')}</div>
-      <label style="margin-top:8px">Ver quantos meses: <b>${futMonths}</b></label>
-      <input type="range" min="3" max="36" step="1" value="${futMonths}" oninput="futMonths=+this.value;render()" style="width:100%">
-      <div style="height:8px"></div><button class="ghost" onclick="showProjTable=!showProjTable;render()">${showProjTable?'Fechar detalhes':'Ver mês a mês'}</button>
-      ${showProjTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Contas</th><th>Sobra</th><th></th></tr>
-      ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.proj)}</td><td style="color:${r.inc-r.proj>=0?'#34d399':'#f87171'}"><b>${BRL(r.inc-r.proj)}</b></td><td><button class="ghost sm" onclick="futSel=futSel==='${r.mk}'?null:'${r.mk}';render()">${futSel===r.mk?'Fechar':'Detalhes'}</button></td></tr>`).join('')}</table>
-      ${futSel&&rows.some(r=>r.mk===futSel)?(()=>{const mk=futSel;const r=rows.find(x=>x.mk===mk);
-        const invs=D.cards.map(c=>({c,v:D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,mk),0)})).filter(x=>x.v>0.005);
-        const futs=D.future.filter(f=>f.month===mk);
-        return `<div class="card" style="margin-top:8px"><h3>${monthName(mk)} — detalhe</h3>
-        <p class="mut">Contas fixas</p>${D.fixed.map(f=>`<div class="item"><div style="flex:1">${esc(f.name)}</div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma.</p>'}
-        ${invs.length?`<p class="mut" style="margin-top:8px">Faturas de cartão</p>${invs.map(x=>`<div class="item"><div style="flex:1">Fatura ${esc(x.c.name)}</div><b class="hv">${BRL(x.v)}</b></div>`).join('')}`:''}
-        ${futs.length?`<p class="mut" style="margin-top:8px">Planejados</p>${futs.map(f=>`<div class="item"><div style="flex:1">${esc(f.desc)}</div><b class="hv">${BRL(f.amount)}</b></div>`).join('')}`:''}
-        <div class="item" style="margin-top:8px"><div style="flex:1">Gastos do dia a dia (média)</div><b class="hv">${BRL(avgExpenses())}</b></div>
-        <div class="item"><div style="flex:1"><b>Total de contas</b></div><b class="hv">${BRL(r.proj)}</b></div>
-        <div class="item"><div style="flex:1">Renda do mês</div><b class="hv">${BRL(r.inc)}</b></div>
-        <div class="item"><div style="flex:1"><b>${r.inc-r.proj>=0?'Sobra':'Falta'}</b></div><b class="hv" style="color:${r.inc-r.proj>=0?'#34d399':'#f87171'}">${BRL(Math.abs(r.inc-r.proj))}</b></div></div>`;})():''}`:''}`;})()}
-    </div>`;
+      ${drops.length?`<p class="mut">As contas diminuem em: ${drops.join(' · ')}.</p>`:'<p class="mut">As contas ficam no mesmo nível nesse período.</p>'}`;})()}
+  </div>`;
 }
 function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
   const data={desc:$('#fu_desc').value.trim(),amount:a,month:$('#fu_month').value||curMonth()};
