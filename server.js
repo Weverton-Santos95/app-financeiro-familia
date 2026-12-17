@@ -153,7 +153,7 @@ function dueItemsFor(fam, targetDate) {
   const mk = targetDate.getUTCFullYear() + '-' + String(targetDate.getUTCMonth() + 1).padStart(2, '0');
   const items = [];
   for (const f of (d.fixed || [])) {
-    if (+f.dueDay === day && !(f.paidMonths && f.paidMonths[mk])) items.push({ name: f.name, amount: +f.amount });
+    if (+f.day === day && f.paidMonth !== mk) items.push({ name: f.desc, amount: +f.amount });
   }
   for (const c of (d.cards || [])) {
     if (+c.due !== day) continue;
@@ -170,6 +170,8 @@ async function runReminders(dry) {
   const base = process.env.APP_URL || 'https://app-financeiro-familia-liart.vercel.app';
   const fmt = v => 'R$ ' + v.toFixed(2).replace('.', ',');
   const out = [];
+  const todayStr = now.getUTCFullYear() + '-' + String(now.getUTCMonth() + 1).padStart(2, '0') + '-' + String(now.getUTCDate()).padStart(2, '0');
+  let dirty = false;
   for (const fam of db.families) {
     if (!fam.email) continue;
     if (fam.data && fam.data.settings && fam.data.settings.emailReminders === false) continue;
@@ -182,7 +184,23 @@ async function runReminders(dry) {
       out.push({ email: fam.email, offset, items: items.length });
       if (!dry) await sendEmail(fam.email, subject, text);
     }
+    // 2 dias sem lançar nada: e-mail de lembrete (no máximo 1 por dia)
+    const dd = fam.data || {};
+    let last = (dd.settings && dd.settings.lastLaunchAt) || '';
+    if (!last) { const ds = (dd.expenses || []).map(e => e.date).filter(x => x && x <= todayStr).sort(); last = ds[ds.length - 1] || ''; }
+    if (last) {
+      const diff = Math.floor((new Date(todayStr) - new Date(last)) / 86400000);
+      if (diff >= 2 && fam.lastNudgeAt !== todayStr) {
+        out.push({ email: fam.email, nudge: diff });
+        if (!dry) {
+          await sendEmail(fam.email, '🐷 Faz ' + diff + ' dias que nada é lançado — Finanças da Família',
+            'Olá, família ' + fam.name + '!\n\nFaz ' + diff + ' dias que nenhum gasto é lançado no Finanças da Família. Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle:\n' + base + '\n\nDica: dá pra enviar a foto do comprovante e o app preenche pra você.\n\nPara não receber estes e-mails, desligue em Ajustes → Lembretes por e-mail.');
+          fam.lastNudgeAt = todayStr; dirty = true;
+        }
+      }
+    }
   }
+  if (dirty) await save();
   return out;
 }
 

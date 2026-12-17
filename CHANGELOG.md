@@ -15,7 +15,17 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
-## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66–v68)
+## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66–v70)
+
+- **v70** — Futuros refeito para navegar mês a mês: setas e meses
+  clicáveis, com o detalhe completo do mês (fixas com vencimento,
+  faturas com cada parcela, planejados, média do dia a dia, total,
+  renda e sobra). A linha do tempo vira apoio, com o mês aberto
+  destacado.
+
+- **v69** — Tutorial em balões de fala estilo manhwa, com o Cofrinho
+  conversando com a pessoa. Aviso de 2 dias sem lançar nada: balão
+  no Início, notificação no aparelho e e-mail (no máximo 1 por dia).
 
 - **v68** — A opção "Esqueci minha senha" só aparece depois de errar
   a senha na entrada ou de a digital não ser reconhecida na tela de
