@@ -157,7 +157,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=67;
+const APP_VERSION=68;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -504,6 +504,7 @@ function delCategory(i){addTombstone('cat:'+D.categories[i]);D.deletedCats=D.del
 const delBtn=(coll,id)=>`<button class="danger sm" onclick="del('${coll}','${id}')">Excluir</button>`;
 const editBtn=(coll,id)=>`<button class="sec sm" onclick="startEdit('${coll}','${id}')">✏️ Editar</button>`;
 
+let authFailed=false;
 function authScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto">
@@ -514,7 +515,7 @@ function authScreen(){
     <label>E-mail da família</label><input id="li_email" type="email" autocomplete="email">
     <label>Senha</label><input id="li_pw" type="password" autocomplete="current-password">
     <div style="height:10px"></div><button onclick="doLogin()">Entrar</button>
-    <div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button></div>
+    ${authFailed?`<div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button>`:''}</div>
   <div class="card"><h3>Criar conta da família</h3>
     <label>Nome da família</label><input id="rg_name">
     <label>E-mail</label><input id="rg_email" type="email" autocomplete="email">
@@ -532,7 +533,7 @@ async function doRegister(){try{const r=await api('/api/register','POST',{family
   try{localStorage.setItem('ff_newlang',$('#rg_lang').value);localStorage.setItem('ff_newcur',$('#rg_cur').value);}catch(e){}
   token=r.token;family=r.family;D=r.data;localStorage.setItem('ff_token',token);try{sessionStorage.setItem('ff_unlocked','1');}catch(e){}localStorage.removeItem('ff_dirty');cacheLocal();try{localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}
   if(r.recoveryCode){showRecoveryCode(r.recoveryCode,()=>{render();handleShared();});}else{render();handleShared();}
-  }catch(e){alert(e.message);}}
+  }catch(e){authFailed=true;const em=$('#li_email').value;authScreen();$('#li_email').value=em;alert(e.message);}}
 /* ============================================================
    RECUPERAÇÃO DE SENHA
    ============================================================ */
@@ -555,7 +556,7 @@ function recoveryScreen(){
   <label>Nova senha (mín. 6 caracteres)</label><input id="rc_pw" type="password" autocomplete="new-password">
   <div style="height:10px"></div><button onclick="doResetPassword()">Criar nova senha</button>
   <div style="height:8px"></div><button class="ghost" onclick="doForgotEmail()">Não tenho o código — enviar link por e-mail</button>
-  <div style="height:8px"></div><button class="ghost" onclick="authScreen()">Voltar</button></div></div>`;
+  <div style="height:8px"></div><button class="ghost" onclick="locked&&token?lockScreen():authScreen()">Voltar</button></div></div>`;
 }
 async function doResetPassword(){
   try{const r=await api('/api/reset-password','POST',{email:$('#rc_email').value,code:$('#rc_code').value,newPassword:$('#rc_pw').value});
@@ -1934,13 +1935,15 @@ async function enableBio(){
     render();
   }catch(e){alert('Não consegui ativar: '+e.message);}
 }
+let bioFailed=false;
 function lockScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div class="lockwrap"><div style="font-size:64px">🔐</div>
     <h1>Finanças da Família</h1><p class="mut" style="margin:8px 0 20px">Confirme que é você pra ver as finanças.</p>
     <p id="lock_shared" class="mut" style="margin:0 0 14px"></p><button onclick="unlockBio()">👆 Desbloquear com a digital</button>
     <div style="height:10px"></div>
-    <button class="sec" onclick="logout()">Entrar com a senha da família</button></div>`;
+    <button class="sec" onclick="logout()">Entrar com a senha da família</button>
+    ${bioFailed?`<div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button>`:''}</div>`;
   try{caches.open('ff-shared').then(async c=>{const f=await c.match('/shared-file');const el=document.querySelector('#lock_shared');if(f&&el)el.innerHTML='📎 <b>Comprovante recebido!</b> Desbloqueie pra lançar.';});}catch(e){}
 }
 async function unlockBio(){
@@ -1951,7 +1954,7 @@ async function unlockBio(){
       allowCredentials:id?[{type:'public-key',id:unb64(id)}]:[],
       userVerification:'required',timeout:60000}});
     locked=false;try{sessionStorage.setItem('ff_unlocked','1');localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();
-  }catch(e){alert('Digital não reconhecida. Tente de novo ou entre com a senha.');}
+  }catch(e){bioFailed=true;lockScreen();alert('Digital não reconhecida. Tente de novo ou entre com a senha.');}
 }
 
 /* religa a trava ao voltar pro app (saiu pra outro app e retornou) */

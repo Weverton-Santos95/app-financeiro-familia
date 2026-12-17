@@ -15,7 +15,11 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
-## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66–v67)
+## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66–v68)
+
+- **v68** — A opção "Esqueci minha senha" só aparece depois de errar
+  a senha na entrada ou de a digital não ser reconhecida na tela de
+  trava.
 
 - **v67** — Correção: o botão Fechar do detalhe do mês nos Futuros
   agora fecha o painel.
