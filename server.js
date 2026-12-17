@@ -97,23 +97,93 @@ function resetFamilyPassword(fam, newPassword) {
   fam.resetToken = null;
   for (const t of Object.keys(db.sessions)) if (db.sessions[t] === fam.id) delete db.sessions[t];
 }
-async function sendResetEmail(email, token) {
+async function sendEmail(to, subject, text) {
+  const fromEmail = process.env.SENDER_EMAIL || 'onboarding@resend.dev';
+  const fromName = process.env.SENDER_NAME || 'Finanças da Família';
+  const brevoKey = process.env.BREVO_API_KEY;
+  if (brevoKey) {
+    try {
+      const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': brevoKey, 'Content-Type': 'application/json', 'accept': 'application/json' },
+        body: JSON.stringify({ sender: { email: fromEmail, name: fromName }, to: [{ email: to }], subject, textContent: text })
+      });
+      return r.ok;
+    } catch (e) { return false; }
+  }
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
-  const from = process.env.RESEND_FROM || 'Finanças da Família <onboarding@resend.dev>';
-  const base = process.env.APP_URL || 'https://app-financeiro-familia-liart.vercel.app';
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from, to: [email],
-        subject: 'Redefinir sua senha — Finanças da Família',
-        text: 'Você pediu para redefinir a senha da sua família no Finanças da Família.\n\nAbra este link em até 1 hora para criar uma nova senha:\n' + base + '/?reset=' + token + '\n\nSe não foi você, ignore este e-mail.'
-      })
+      body: JSON.stringify({ from: fromName + ' <' + fromEmail + '>', to: [to], subject, text })
     });
     return r.ok;
   } catch (e) { return false; }
+}
+async function sendResetEmail(email, token) {
+  const base = process.env.APP_URL || 'https://app-financeiro-familia-liart.vercel.app';
+  return sendEmail(email, 'Redefinir sua senha — Finanças da Família',
+    'Você pediu para redefinir a senha da sua família no Finanças da Família.\n\nAbra este link em até 1 hora para criar uma nova senha:\n' + base + '/?reset=' + token + '\n\nSe não foi você, ignore este e-mail.');
+}
+async function sendWelcomeEmail(email, name) {
+  const base = process.env.APP_URL || 'https://app-financeiro-familia-liart.vercel.app';
+  return sendEmail(email, 'Bem-vindo ao Finanças da Família',
+    'Olá! A conta da família ' + name + ' foi criada no Finanças da Família.\n\nAbra o app aqui: ' + base + '\n\nGuarde seu código de recuperação (mostrado na criação da conta). Se esquecer a senha, você também pode criar uma nova pelo link "Esqueci minha senha", que envia um e-mail para este endereço.\n\nVocê receberá um e-mail quando uma conta cadastrada estiver para vencer (3 dias antes e no dia). Dá para desligar em Ajustes.');
+}
+/* Lembretes de vencimento por e-mail (cron diário). */
+function addMonthsS(mk, n) { let [y, m] = mk.split('-').map(Number); m += n; y += Math.floor((m - 1) / 12); m = ((m - 1) % 12) + 1; return y + '-' + String(m).padStart(2, '0'); }
+function monthKeyS(dateStr) { return String(dateStr || '').slice(0, 7); }
+function invoiceStartS(e, cards) {
+  const c = e.cardId ? cards.find(x => x.id === e.cardId) : null;
+  const mk = monthKeyS(e.date);
+  return (!c || !+c.closing) ? mk : (+String(e.date).slice(8, 10) > +c.closing ? addMonthsS(mk, 1) : mk);
+}
+function parcelInMonthS(e, mk, cards) {
+  const start = invoiceStartS(e, cards);
+  if (e.recurring) return (mk >= start && (!e.recurringUntil || mk <= e.recurringUntil)) ? +e.amount : 0;
+  const n = Math.max(1, +e.installments || 1);
+  for (let k = 0; k < n; k++) if (addMonthsS(start, k) === mk) return +e.amount / n;
+  return 0;
+}
+function dueItemsFor(fam, targetDate) {
+  const d = fam.data || {};
+  const day = targetDate.getUTCDate();
+  const mk = targetDate.getUTCFullYear() + '-' + String(targetDate.getUTCMonth() + 1).padStart(2, '0');
+  const items = [];
+  for (const f of (d.fixed || [])) {
+    if (+f.dueDay === day && !(f.paidMonths && f.paidMonths[mk])) items.push({ name: f.name, amount: +f.amount });
+  }
+  for (const c of (d.cards || [])) {
+    if (+c.due !== day) continue;
+    const off = c.payNextMonth === false ? 0 : 1;
+    const invMk = addMonthsS(mk, -off);
+    if (c.paidInvoices && c.paidInvoices[invMk]) continue;
+    const v = (d.expenses || []).filter(e => e.cardId === c.id).reduce((t, e) => t + parcelInMonthS(e, invMk, d.cards || []), 0);
+    if (v > 0.005) items.push({ name: 'Fatura ' + c.name, amount: v });
+  }
+  return items;
+}
+async function runReminders(dry) {
+  const now = new Date(Date.now() - 3 * 60 * 60 * 1000); // America/Sao_Paulo (UTC-3)
+  const base = process.env.APP_URL || 'https://app-financeiro-familia-liart.vercel.app';
+  const fmt = v => 'R$ ' + v.toFixed(2).replace('.', ',');
+  const out = [];
+  for (const fam of db.families) {
+    if (!fam.email) continue;
+    if (fam.data && fam.data.settings && fam.data.settings.emailReminders === false) continue;
+    for (const [offset, label] of [[0, 'vence hoje'], [3, 'vence em 3 dias']]) {
+      const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
+      const items = dueItemsFor(fam, t);
+      if (!items.length) continue;
+      const subject = (offset === 0 ? '⏰ Conta vencendo hoje' : '⏰ Conta vencendo em 3 dias') + ' — Finanças da Família';
+      const text = 'Olá, família ' + fam.name + '!\n\nEstas contas ' + label + ':\n\n' + items.map(i => '• ' + i.name + ' — ' + fmt(i.amount)).join('\n') + '\n\nAbra o app para marcar como pago: ' + base + '\n\nPara não receber estes e-mails, desligue em Ajustes → Lembretes por e-mail.';
+      out.push({ email: fam.email, offset, items: items.length });
+      if (!dry) await sendEmail(fam.email, subject, text);
+    }
+  }
+  return out;
 }
 
 function send(res, code, obj) {
@@ -222,6 +292,7 @@ async function handle(req, res) {
       const recoveryCode = setRecoveryCode(fam);
       db.families.push(fam);
       const token = newToken(); db.sessions[token] = fam.id; await save();
+      sendWelcomeEmail(fam.email, fam.name);
       return send(res, 201, { token, family: { name: fam.name, email: fam.email }, data: fam.data, recoveryCode });
     }
     if (url.pathname === '/api/recovery-code' && req.method === 'POST') {
@@ -233,6 +304,14 @@ async function handle(req, res) {
       const recoveryCode = setRecoveryCode(fam);
       await save();
       return send(res, 200, { recoveryCode });
+    }
+    if (url.pathname === '/api/cron/reminders' && req.method === 'GET') {
+      const secret = process.env.CRON_SECRET;
+      const auth = req.headers.authorization || '';
+      if (secret && auth !== 'Bearer ' + secret && url.searchParams.get('key') !== secret) return send(res, 401, { error: 'não autorizado' });
+      const dry = url.searchParams.get('dry') === '1';
+      const sent = await runReminders(dry);
+      return send(res, 200, { ok: true, dry, sent });
     }
     if (url.pathname === '/api/forgot-password' && req.method === 'POST') {
       const { email } = await readBody(req);

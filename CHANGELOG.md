@@ -15,6 +15,16 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66)
+
+- **v66** — Futuros com linha do tempo ajustável (botões de 3 meses a
+  3 anos e controle deslizante) e detalhe de cada mês (fixas, faturas,
+  planejados, total, renda e sobra). Tutorial de primeira vez em
+  passos curtos, com botão para rever em Ajustes. Lembretes de
+  vencimento por e-mail (3 dias antes e no dia, desligável em
+  Ajustes) e recuperação de senha por e-mail ativados via Brevo;
+  e-mail de boas-vindas na criação da conta.
+
 ## 14/12/2026 — iPhone redondo (v65)
 
 - **v65** — No iPhone (Safari, antes de instalar), aparece um cartão
