@@ -15,7 +15,10 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
-## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66)
+## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66–v67)
+
+- **v67** — Correção: o botão Fechar do detalhe do mês nos Futuros
+  agora fecha o painel.
 
 - **v66** — Futuros com linha do tempo ajustável (botões de 3 meses a
   3 anos e controle deslizante) e detalhe de cada mês (fixas, faturas,
