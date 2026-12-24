@@ -1,7 +1,7 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v55**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v73**; o APK
 Android atual é a **1.0.1** (versionCode 2).
 
 ## 13/12/2026 — pacote de ajustes prioritários (v55)
@@ -15,7 +15,25 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
-## 24/12/2026 — leitura de comprovante mais robusta (v72, aguardando publicação)
+## 24/12/2026 — tela de abertura e bloqueio bonito (v73)
+
+- **v73** — Pedido dele na noite de 24/12 ("abrindo meio pobre" e tela
+  bloqueada "não tá bonita"): (1) Tela de abertura em tela cheia no
+  roxo da identidade, Cofrinho em destaque, nome do app, frase curta e
+  pontinhos de carregamento; some sozinha assim que o app está pronto
+  (teto de 1,2s, toque dispensa), só na abertura — não volta em troca
+  de aba nem briga com a animação de atualização do cofrinho.
+  (2) Tela de bloqueio centralizada, com cadeado desenhado em SVG
+  dentro de um círculo roxo com pulso; tocar no cadeado ou no botão
+  pede a digital; ao desbloquear, o arco do cadeado abre e o círculo
+  fica verde antes de revelar o app; ao falhar, o cadeado treme, a
+  mensagem aparece na própria tela (sem alerta do navegador) e só
+  então surge "Esqueci minha senha" (regra mantida). Trava continua
+  igual: só após 5 min fora, valendo entre janelas. As duas telas
+  funcionam no tema claro e no escuro e respeitam
+  `prefers-reduced-motion`.
+
+## 24/12/2026 — leitura de comprovante mais robusta (v72)
 
 - **v72** — Correções do diagnóstico de 24/12 (lançamento por nota não
   funcionou no aparelho): o carregamento do leitor OCR não cacheia mais
