@@ -1,8 +1,27 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v73**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v74**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 24/12/2026 — Cofrinho 3D e gráficos 3D (v74)
+
+- **v74** — Pedido dele na noite de 24/12 ("Cofrezinho bonito também em
+  3D, nada tão pobrinho não; os gráficos dentro dele também em aspectos
+  3D, um visual bem moderno"), só visual, nenhum comportamento mudou:
+  (1) Cofrinho redesenhado com volume — corpo com gradiente radial,
+  brilho, sombra no chão, focinho/olho/bochecha com profundidade,
+  enchimento dourado com moedas e moeda R$ com brilho e estrelinhas —
+  numa definição só (`piggySVG`), valendo para tela de abertura,
+  animação de atualização e avatar do tutorial/balões (que trocou o
+  emoji 🐷 pelo Cofrinho desenhado). (2) Gráficos com aspecto 3D
+  moderno via funções compartilhadas (`bar3d`/`shade`): barras com
+  face lateral e topo em tons derivados, gradiente, brilho e sombra
+  (Futuros, Dívida, Gráficos), pizza por categoria com profundidade e
+  brilho, projeção de investimento com área em gradiente e sombra, e
+  barras de progresso (Relatório, reserva, metas) com volume. Mesmos
+  dados e leituras de sempre — gráficos só com fatos. Entrada suave
+  das barras, respeitando `prefers-reduced-motion`.
 
 ## 13/12/2026 — pacote de ajustes prioritários (v55)
 
