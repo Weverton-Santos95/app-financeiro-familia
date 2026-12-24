@@ -15,6 +15,22 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 24/12/2026 — Início essencial, navegação 5 + Mais e Futuros limpo (v71)
+
+- **v71** — Três melhorias aprovadas da revisão de 24/12: (1) Início
+  essencial — contraste corrigido no roxo (texto claro no cabeçalho e
+  nos botões), um saldo só com Entradas e Saídas em uma linha, sem o
+  alerta de "% da renda comprometida", sem atalhos que duplicavam o
+  menu, Vencendo em destaque, botão grande "Lançar gasto", sugestão
+  "Guardar R$ X/mês" em uma linha tocável e lembrete de digital que
+  não volta depois de dispensado (fica em Ajustes). (2) Navegação com
+  5 abas fixas — Início, Lançar, Contas, Futuros e Mais; Cartões,
+  Renda, Dívida, Posso comprar?, Imprevistos, Pontos, Investir,
+  Gráficos, Relatório e Ajustes ficam no Mais. (3) Futuros limpo —
+  chips de período (6 meses, 1 ano, 2 anos, 3 anos) no lugar do
+  slider, sem o parágrafo que explicava o gráfico e a queda das
+  contas em uma linha; navegação mês a mês e linha do tempo mantidas.
+
 ## 16/12/2026 — Futuros ajustável, tutorial e e-mails (v66–v70)
 
 - **v70** — Futuros refeito para navegar mês a mês: setas e meses
