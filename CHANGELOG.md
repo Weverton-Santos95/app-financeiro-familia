@@ -15,6 +15,19 @@ Android atual é a **1.0.1** (versionCode 2).
   administrador (`/api/admin-stats`, só a conta de `ADMIN_EMAIL`) com
   `lastSeenAt` por família. Testes automatizados do pacote em `tests/`.
 
+## 24/12/2026 — leitura de comprovante mais robusta (v72, aguardando publicação)
+
+- **v72** — Correções do diagnóstico de 24/12 (lançamento por nota não
+  funcionou no aparelho): o carregamento do leitor OCR não cacheia mais
+  uma falha (antes, uma falha de rede condenava todas as tentativas
+  seguintes até recarregar o app); progresso da leitura na tela
+  ("Lendo a foto... %"); PDF escaneado/sem texto agora é lido como foto
+  (OCR das páginas) em vez de voltar vazio; confiança baixa do OCR não
+  recusa mais a foto — preenche e avisa para conferir; foto HEIC ganha
+  mensagem clara; botão "Tirar outra foto" funciona também vindo do
+  compartilhamento; cada tentativa de leitura registra o resultado em
+  Ajustes → Compartilhamento de comprovantes, para diagnóstico.
+
 ## 24/12/2026 — Início essencial, navegação 5 + Mais e Futuros limpo (v71)
 
 - **v71** — Três melhorias aprovadas da revisão de 24/12: (1) Início
