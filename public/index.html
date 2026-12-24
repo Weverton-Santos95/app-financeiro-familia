@@ -30,8 +30,11 @@ button{background:var(--purple);border:none;font-weight:700;cursor:pointer;color
 button.sec{background:#f0e6fa;color:var(--purple)}button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut);font-weight:600}button.danger{background:#fdecec;color:var(--red)}button.sm{width:auto;padding:7px 12px;font-size:13px;border-radius:99px}
 label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>.sm{flex:none}
-.bar{height:10px;background:#eee;border-radius:99px;overflow:hidden;margin:8px 0}
-.bar>div{height:100%;border-radius:99px;transition:width .5s}
+.bar{height:12px;background:#e8e8ef;border-radius:99px;overflow:hidden;margin:8px 0;box-shadow:inset 0 2px 4px #00000026,inset 0 -1px 0 #ffffff}
+.bar>div{height:100%;border-radius:99px;transition:width .5s;position:relative;overflow:hidden;box-shadow:inset 0 2px 2px #ffffff70,inset 0 -3px 4px #00000038}
+.bar>div:after{content:'';position:absolute;left:2px;right:2px;top:1px;height:45%;border-radius:99px;background:linear-gradient(180deg,#ffffff8c,#ffffff00)}
+.bar3d{transform-box:fill-box;transform-origin:50% 100%;animation:barup .45s ease both}
+@keyframes barup{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .item{display:flex;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);align-items:center}
 .item:last-child{border-bottom:none}
 .dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:-1px}
@@ -57,7 +60,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;t
 .hidevals .hv{filter:blur(7px);user-select:none}
 /* balão de fala do tutorial (estilo manhwa) */
 .tutwrap{display:flex;gap:10px;align-items:flex-end;margin:12px 0;position:sticky;bottom:96px;z-index:6}
-.tutav{flex:none;width:52px;height:52px;border-radius:50%;background:#ffe4ef;border:2px solid #191919;display:flex;align-items:center;justify-content:center;font-size:28px;box-shadow:2px 2px 0 #191919}
+.tutav{flex:none;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5f9,#ffe4ef 70%);border:2px solid #191919;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 #191919;overflow:hidden}
+.tutav svg{width:47px;height:auto;display:block;margin-top:7px}
 .tutbub{position:relative;flex:1;background:#fff;color:#191919;border:2px solid #191919;border-radius:18px;padding:14px 16px;box-shadow:3px 3px 0 #191919}
 .tutbub:before{content:'';position:absolute;left:-11px;bottom:16px;border:6px solid transparent;border-right-color:#191919;border-left:0}
 .tutbub:after{content:'';position:absolute;left:-7px;bottom:17px;border:5px solid transparent;border-right-color:#fff;border-left:0}
@@ -114,7 +118,7 @@ body.dark .lockwrap{background:radial-gradient(120% 90% at 50% 0%,#820ad140,tran
 .lockmsg{min-height:22px;font-weight:700;margin-top:6px}
 .shake{animation:lshake .45s ease}
 @keyframes lshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
-@media (prefers-reduced-motion:reduce){.splash .spig,.splash h1,.splash p,.lockcard,.lockring:before,.sdots i,.shake{animation:none!important}.splash,.lockring,.locksvg .shackle,.locksvg .key{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.splash .spig,.splash h1,.splash p,.lockcard,.lockring:before,.sdots i,.shake,.bar3d{animation:none!important}.splash,.lockring,.locksvg .shackle,.locksvg .key{transition:none!important}}
 .modalbg{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
 .modal{background:#fff;border-radius:22px;max-width:380px;width:100%;overflow:hidden;box-shadow:0 20px 50px #0008}
 .stripes{height:14px;background:repeating-linear-gradient(45deg,#facc15 0 16px,#111 16px 32px)}
@@ -133,7 +137,7 @@ body.dark input,body.dark select{background:#26262f;border-color:var(--line)}
 body.dark button.sec{background:#2c2140;color:#cdb2ff}
 body.dark button.danger{background:#3a1f22;color:#ff8f94}
 body.dark nav{background:#17171df5}
-body.dark .bar{background:#33333f}
+body.dark .bar{background:#2a2a36;box-shadow:inset 0 2px 4px #00000080,inset 0 -1px 0 #ffffff14}
 body.dark .modal{background:var(--card)}
 body.dark .btncancel{background:#2c2c36;color:#ddd}
 body.dark .chk{background:#26262f;border-color:#55555f}
@@ -184,6 +188,23 @@ function translateDOM(){
 }
 const uid=()=>Math.random().toString(36).slice(2,10);
 const COLORS=['#38bdf8','#f472b6','#22c55e','#f59e0b','#a78bfa','#fb923c','#34d399','#f87171'];
+/* visual 3D dos gráficos: mesma leitura e mesmos dados, só profundidade */
+function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  if(f>=0){r+=(255-r)*f;g+=(255-g)*f;b+=(255-b)*f;}else{r*=1+f;g*=1+f;b*=1+f;}
+  return '#'+[r,g,b].map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('');}
+let _gid=0;
+function bar3d(x,y,w,h,color,op,dl){
+  if(h<=0.5||w<=1)return '';
+  const d=Math.min(7,Math.max(2.5,w*0.24)),id='bg'+(++_gid);
+  return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${shade(color,.18)}"/><stop offset="1" stop-color="${shade(color,-.14)}"/></linearGradient></defs>`
+  +`<g class="bar3d"${dl?` style="animation-delay:${dl}s"`:''}${op!=null?` opacity="${op}"`:''}>`
+  +`<ellipse cx="${(x+w/2+d/2).toFixed(1)}" cy="${(y+h+2.5).toFixed(1)}" rx="${(w/2).toFixed(1)}" ry="2.6" fill="#000" opacity="0.14"/>`
+  +`<polygon points="${x+w},${y} ${x+w+d},${y-d} ${x+w+d},${y+h-d} ${x+w},${y+h}" fill="${shade(color,-.3)}"/>`
+  +`<polygon points="${x},${y} ${x+d},${y-d} ${x+w+d},${y-d} ${x+w},${y}" fill="${shade(color,.42)}"/>`
+  +`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="url(#${id})"/>`
+  +`<rect x="${(x+1.5).toFixed(1)}" y="${(y+2).toFixed(1)}" width="${Math.max(1.5,w*0.26).toFixed(1)}" height="${Math.max(0,h-4).toFixed(1)}" rx="2" fill="#fff" opacity="0.22"/>`
+  +`</g>`;
+}
 function applyTheme(){
   const pref=localStorage.getItem('ff_theme')||'auto';
   const dark=pref==='dark'||(pref==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
@@ -204,7 +225,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=73;
+const APP_VERSION=74;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -221,22 +242,68 @@ async function checkVersion(){
   }catch(e){}
 }
 function piggySVG(fillPct,animated){
-  const hh=Math.round(fillPct/100*92),y=134-hh;
+  const hh=Math.round(fillPct/100*92),y=134-hh,u='p'+(++_gid);
   return `<svg viewBox="0 0 200 160" width="180" height="144" role="img" aria-label="Cofrinho enchendo">
-    <defs><clipPath id="pigClip"><ellipse cx="100" cy="96" rx="64" ry="42"/></clipPath></defs>
-    <circle cx="100" cy="22" r="12" fill="#ffd54d" stroke="#d9a400" stroke-width="2">${animated?'<animate attributeName="cy" values="22;15;22" dur="0.9s" repeatCount="indefinite"/>':''}</circle>
-    <text x="100" y="27" text-anchor="middle" font-size="13" font-weight="bold" fill="#8a6400">R$</text>
-    <ellipse cx="100" cy="96" rx="64" ry="42" fill="#ffe3ef"/>
-    <rect id="updBar" x="36" y="${y}" width="128" height="${hh}" fill="#ffb84d" opacity="0.9" clip-path="url(#pigClip)"/>
-    <ellipse cx="100" cy="96" rx="64" ry="42" fill="none" stroke="#e56aa0" stroke-width="3"/>
-    <rect x="86" y="52" width="28" height="5" rx="2.5" fill="#b84a7a"/>
-    <path d="M62 62 q-6 -12 6 -14 q8 6 4 16 z" fill="#ffb7d1" stroke="#e56aa0" stroke-width="2"/>
-    <ellipse cx="158" cy="96" rx="14" ry="10" fill="#ffb7d1" stroke="#e56aa0" stroke-width="2"/>
-    <circle cx="154" cy="96" r="1.8" fill="#b84a7a"/><circle cx="162" cy="96" r="1.8" fill="#b84a7a"/>
-    <circle cx="132" cy="84" r="3.5" fill="#333"/>
-    <path d="M38 88 q-14 -4 -10 -16" fill="none" stroke="#e56aa0" stroke-width="3" stroke-linecap="round"/>
-    <rect x="62" y="132" width="11" height="13" rx="3" fill="#ffb7d1" stroke="#e56aa0" stroke-width="2"/>
-    <rect x="126" y="132" width="11" height="13" rx="3" fill="#ffb7d1" stroke="#e56aa0" stroke-width="2"/>
+    <defs>
+      <clipPath id="pigClip${u}"><ellipse cx="100" cy="96" rx="64" ry="42"/></clipPath>
+      <radialGradient id="pigBody${u}" cx="36%" cy="26%" r="85%">
+        <stop offset="0" stop-color="#fff5f9"/><stop offset=".45" stop-color="#ffd3e4"/>
+        <stop offset=".8" stop-color="#f9a8c9"/><stop offset="1" stop-color="#ef7fae"/>
+      </radialGradient>
+      <linearGradient id="pigGold${u}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe9a3"/><stop offset=".5" stop-color="#ffc44d"/><stop offset="1" stop-color="#f59e0b"/>
+      </linearGradient>
+      <radialGradient id="pigCoin${u}" cx="35%" cy="30%" r="80%">
+        <stop offset="0" stop-color="#fff3c4"/><stop offset=".55" stop-color="#ffd54d"/><stop offset="1" stop-color="#e8a200"/>
+      </radialGradient>
+      <radialGradient id="pigSnout${u}" cx="38%" cy="32%" r="85%">
+        <stop offset="0" stop-color="#ffe9f2"/><stop offset=".6" stop-color="#ffb7d1"/><stop offset="1" stop-color="#f28bb4"/>
+      </radialGradient>
+      <radialGradient id="pigGlow${u}" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="pigShadow${u}" cx="50%" cy="50%" r="50%">
+        <stop offset="0" stop-color="#000000" stop-opacity=".28"/><stop offset="1" stop-color="#000000" stop-opacity="0"/>
+      </radialGradient>
+      <pattern id="pigCoins${u}" width="17" height="15" patternUnits="userSpaceOnUse">
+        <circle cx="5" cy="5" r="4.6" fill="#ffd54d" stroke="#d9a400" stroke-width="1"/>
+        <circle cx="13.5" cy="11.5" r="4.6" fill="#ffca28" stroke="#d9a400" stroke-width="1"/>
+      </pattern>
+    </defs>
+    <ellipse cx="100" cy="148" rx="60" ry="8" fill="url(#pigShadow${u})"/>
+    <path d="M40 90 q-16 -2 -13 -15 q2 -9 10 -7 q7 2 4 9" fill="none" stroke="#ef7fae" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M40 90 q-16 -2 -13 -15" fill="none" stroke="#ffc7dd" stroke-width="1.8" stroke-linecap="round"/>
+    <rect x="60" y="128" width="14" height="17" rx="5" fill="#f9a8c9"/>
+    <rect x="124" y="128" width="14" height="17" rx="5" fill="#f9a8c9"/>
+    <rect x="60" y="139" width="14" height="6" rx="3" fill="#e56aa0"/>
+    <rect x="124" y="139" width="14" height="6" rx="3" fill="#e56aa0"/>
+    <ellipse cx="100" cy="96" rx="64" ry="42" fill="url(#pigBody${u})"/>
+    <rect id="updBar" x="36" y="${y}" width="128" height="${hh}" fill="url(#pigGold${u})" opacity="0.92" clip-path="url(#pigClip${u})"/>
+    <rect id="updCoins" x="36" y="${y}" width="128" height="${hh}" fill="url(#pigCoins${u})" opacity="0.5" clip-path="url(#pigClip${u})"/>
+    <ellipse cx="100" cy="96" rx="64" ry="42" fill="none" stroke="#e56aa0" stroke-width="2" opacity="0.55"/>
+    <ellipse cx="76" cy="74" rx="36" ry="19" fill="url(#pigGlow${u})" transform="rotate(-14 76 74)"/>
+    <path d="M60 64 q-9 -15 4 -19 q11 5 8 20 q-6 3 -12 -1 z" fill="#ffb7d1" stroke="#e56aa0" stroke-width="1.6"/>
+    <path d="M62 61 q-5 -9 2 -12 q6 3 5 12 q-4 2 -7 0 z" fill="#f28bb4"/>
+    <rect x="84" y="50" width="32" height="7" rx="3.5" fill="#8f3a63"/>
+    <rect x="84" y="50" width="32" height="3" rx="1.5" fill="#5f2442"/>
+    <rect x="86" y="57.5" width="28" height="1.8" rx=".9" fill="#ffffff" opacity="0.5"/>
+    <ellipse cx="158" cy="97" rx="15" ry="11" fill="url(#pigSnout${u})" stroke="#e56aa0" stroke-width="1.6"/>
+    <ellipse cx="153.5" cy="97" rx="2.2" ry="3.2" fill="#b84a7a"/>
+    <ellipse cx="162.5" cy="97" rx="2.2" ry="3.2" fill="#b84a7a"/>
+    <ellipse cx="153" cy="95.6" rx=".8" ry="1.2" fill="#ffd3e4"/>
+    <ellipse cx="162" cy="95.6" rx=".8" ry="1.2" fill="#ffd3e4"/>
+    <circle cx="131" cy="83" r="4.2" fill="#33302e"/>
+    <circle cx="132.6" cy="81.4" r="1.5" fill="#fff"/>
+    <path d="M126 76 q5 -3.5 10 -1" fill="none" stroke="#b84a7a" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="142" cy="94" rx="7" ry="4.5" fill="#f78fb8" opacity="0.55"/>
+    <g>${animated?'<animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="0.9s" repeatCount="indefinite"/>':''}
+      <circle cx="100" cy="26" r="13" fill="url(#pigCoin${u})" stroke="#d9a400" stroke-width="2"/>
+      <circle cx="100" cy="26" r="9.5" fill="none" stroke="#d9a400" stroke-width="1.2" opacity="0.7"/>
+      <text x="100" y="31" text-anchor="middle" font-size="12" font-weight="bold" fill="#8a6400">R$</text>
+      <ellipse cx="94" cy="19" rx="4.5" ry="2.6" fill="#fff" opacity="0.65" transform="rotate(-24 94 19)"/>
+    </g>
+    <path d="M66 18 l2.2 5.4 5.4 2.2 -5.4 2.2 -2.2 5.4 -2.2 -5.4 -5.4 -2.2 5.4 -2.2 z" fill="#ffd54d">${animated?'<animate attributeName="opacity" values="1;.25;1" dur="1.1s" repeatCount="indefinite"/>':''}</path>
+    <path d="M136 10 l1.7 4.2 4.2 1.7 -4.2 1.7 -1.7 4.2 -1.7 -4.2 -4.2 -1.7 4.2 -1.7 z" fill="#ffd54d">${animated?'<animate attributeName="opacity" values=".25;1;.25" dur="1.1s" repeatCount="indefinite"/>':''}</path>
   </svg>`;
 }
 /* ---- tela de abertura: some assim que o app está pronto (teto de 1,2s, toque dispensa) ---- */
@@ -266,7 +333,7 @@ function showPiggyFilling(){
   let pct=4;const bar=document.getElementById('updBar'),pctEl=document.getElementById('updPct');
   const tick=setInterval(()=>{
     pct=Math.min(100,pct+Math.max(2,Math.round((104-pct)/5)));
-    const hh=Math.round(pct/100*92);if(bar){bar.setAttribute('y',String(134-hh));bar.setAttribute('height',String(hh));}
+    const hh=Math.round(pct/100*92);if(bar){bar.setAttribute('y',String(134-hh));bar.setAttribute('height',String(hh));const cn=document.getElementById('updCoins');if(cn){cn.setAttribute('y',String(134-hh));cn.setAttribute('height',String(hh));}}
     if(pctEl)pctEl.textContent=pct+'%';
     if(pct>=100){clearInterval(tick);
       const t=document.getElementById('pigTitle');if(t)t.textContent='App atualizado! 🎉';
@@ -296,7 +363,7 @@ function showUpdateBlock(v){
     <div style="height:10px"></div><button id="updBtn" class="sec">Atualizar agora</button></div></div>`;
   document.body.appendChild(m);
   let pct=4;const bar=document.getElementById('updBar'),pctEl=document.getElementById('updPct');
-  const fillPig=()=>{const hh=Math.round(pct/100*92);bar.setAttribute('y',String(134-hh));bar.setAttribute('height',String(hh));pctEl.textContent=pct+'%';};fillPig();const tick=setInterval(()=>{if(pct<90){pct+=Math.max(1,Math.round((92-pct)/6));fillPig();}},350);
+  const fillPig=()=>{const hh=Math.round(pct/100*92);bar.setAttribute('y',String(134-hh));bar.setAttribute('height',String(hh));const cn=document.getElementById('updCoins');if(cn){cn.setAttribute('y',String(134-hh));cn.setAttribute('height',String(hh));}pctEl.textContent=pct+'%';};fillPig();const tick=setInterval(()=>{if(pct<90){pct+=Math.max(1,Math.round((92-pct)/6));fillPig();}},350);
   const finish=()=>{clearInterval(tick);pct=100;fillPig();setTimeout(()=>location.reload(true),600);};
   const run=async()=>{
     try{
@@ -375,7 +442,7 @@ function nudgeCard(){const d=daysSinceLaunch();if(d<2)return'';
   if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('ff_nudge_notif')!==today()){
     localStorage.setItem('ff_nudge_notif',today());
     try{new Notification('🐷 Cofrinho chamando',{body:'Faz '+d+' dias que nada é lançado no Finanças da Família. Lança rapidinho?'});}catch(e){}}
-  return `<div class="tutwrap" style="position:static"><div class="tutav">🐷</div><div class="tutbub"><h3>Faz ${d} dias que nada é lançado por aqui 👀</h3><p class="mut">Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle.</p><div class="row"><button onclick="tab='lancar';render()">➕ Lançar agora</button><button class="ghost" onclick="localStorage.setItem('ff_nudge_dismiss',today());render()">Hoje não</button></div></div></div>`;}
+  return `<div class="tutwrap" style="position:static"><div class="tutav">${piggySVG(65,false)}</div><div class="tutbub"><h3>Faz ${d} dias que nada é lançado por aqui 👀</h3><p class="mut">Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle.</p><div class="row"><button onclick="tab='lancar';render()">➕ Lançar agora</button><button class="ghost" onclick="localStorage.setItem('ff_nudge_dismiss',today());render()">Hoje não</button></div></div></div>`;}
 function save(){cacheLocal();localStorage.setItem('ff_dirty','1');
   if(!navigator.onLine)syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet');
   clearTimeout(saveT);saveT=setTimeout(()=>syncNow(false),400);}
@@ -825,7 +892,7 @@ function tutNext(){if(tutStep===null)return;if(tutStep>=TUT.length-1)return tutE
 function tutEnd(){tutStep=null;localStorage.setItem('ff_tutorial_done','1');render();}
 function tutCard(){if(tutStep===null)return'';const[t,title,txt]=TUT[tutStep];
  const dots=TUT.map((_,i)=>i===tutStep?'●':'○').join(' ');
- return `<div class="tutwrap"><div class="tutav">🐷</div><div class="tutbub"><h3>${title}</h3><p class="mut">${txt}</p>
+ return `<div class="tutwrap"><div class="tutav">${piggySVG(65,false)}</div><div class="tutbub"><h3>${title}</h3><p class="mut">${txt}</p>
  <p class="mut" style="letter-spacing:2px">${dots}</p>
  <div class="row"><button onclick="tutNext()">${tutStep>=TUT.length-1?'Concluir':'Próximo'}</button><button class="ghost" onclick="tutEnd()">Pular</button></div></div></div>`;}
 async function setupActivate(kind){
@@ -871,7 +938,7 @@ function inicio(){
   ${nudgeCard()}
   ${aportesCard()}
   ${sug.saldo>0?`<button class="sec" style="margin:12px 0" onclick="tab='invest';render()">💡 Guardar ${BRL(sug.sug)}/mês</button>`:''}
-  ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="tutwrap" style="position:static"><div class="tutav">🐷</div><div class="tutbub"><h3>Oi! Eu sou o Cofrinho 💰</h3><p class="mut">Primeira vez por aqui? Deixa eu te mostrar rapidinho como o app funciona.</p><div class="row"><button onclick="tutStart()">Me mostra!</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div></div>`:''}
+  ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="tutwrap" style="position:static"><div class="tutav">${piggySVG(65,false)}</div><div class="tutbub"><h3>Oi! Eu sou o Cofrinho 💰</h3><p class="mut">Primeira vez por aqui? Deixa eu te mostrar rapidinho como o app funciona.</p><div class="row"><button onclick="tutStart()">Me mostra!</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div></div>`:''}
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
     <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
     <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
@@ -1399,13 +1466,13 @@ function futuros(){
   </div>
   <div class="card"><h3>Linha do tempo</h3>
     ${(()=>{const max=Math.max(1,rows[0].inc,...rows.map(r=>r.proj));
-      const W=720,H=230,bw=W/rows.length;let bars='',labels='';
+      const W=720,H=230,bw=(W-8)/rows.length;let bars='',labels='';
       rows.forEach((r,i)=>{const x=i*bw,h=r.proj/max*(H-44);
-        bars+=`<rect x="${x+3}" y="${H-26-h}" width="${Math.max(3,bw-6)}" height="${h}" rx="4" fill="${r.mk===mk?'#820ad1':r.ok?'#22c55e':'#ef4444'}"/>`;
+        bars+=bar3d(x+3,H-26-h,Math.max(3,bw-9),h,r.mk===mk?'#820ad1':r.ok?'#22c55e':'#ef4444',null,Math.min(i*0.03,0.5));
         if(rows.length<=12||i%Math.ceil(rows.length/12)===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
       const yInc=H-26-rows[0].inc/max*(H-44);
       const drops=[];rows.forEach((r,i)=>{if(i>0&&r.proj<rows[i-1].proj-0.005)drops.push(`cai em ${monthName(r.mk)}: ${BRL(r.proj)}`);});
-      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}<line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>${labels}</svg>
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}<line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="6" stroke-dasharray="6 4" opacity="0.22"/><line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>${labels}</svg>
       <p class="mut">${drops.length?'📉 '+drops.join(' · '):'As contas ficam no mesmo nível nesse período.'}</p>`;})()}
   </div>`;
 }
@@ -1441,11 +1508,11 @@ function divida(){
   const reserveTarget=avgExpenses()*3+fixedTotal()*3;
   const reserveRow=rows.find(r=>have+r.folgaAcum>=reserveTarget);
   const max=Math.max(1,...rows.map(r=>r.val),base);
-  const W=720,H=240,bw=W/Math.max(1,rows.length);
+  const W=720,H=240,bw=(W-8)/Math.max(1,rows.length);
   let bars='',labels='';
   rows.forEach((r,i)=>{const x=i*bw,h=r.val/max*(H-46);
-    bars+=`<rect x="${x+3}" y="${H-26-h}" width="${Math.max(4,bw-6)}" height="${h}" rx="4" fill="${i===rows.length-1?'#22c55e':'#f59e0b'}"/>`;
-    if(i===0||r.val<rows[i-1].val-0.005)bars+=`<text x="${x+bw/2}" y="${H-30-h}" fill="#e5e7eb" font-size="11" font-weight="bold" text-anchor="middle">${Math.round(r.val)}</text>`;
+    bars+=bar3d(x+3,H-26-h,Math.max(4,bw-9),h,i===rows.length-1?'#22c55e':'#f59e0b',null,Math.min(i*0.03,0.5));
+    if(i===0||r.val<rows[i-1].val-0.005)bars+=`<text x="${x+bw/2}" y="${H-38-h}" fill="#e5e7eb" font-size="11" font-weight="bold" text-anchor="middle">${Math.round(r.val)}</text>`;
     if(rows.length<=18||i%2===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
   $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
   <div class="card"><h3>Parcelas de cartão que ainda vão cair</h3>
@@ -1690,6 +1757,7 @@ function projPanel(inv){
   const final=ser[ser.length-1],juros=final-invested;
   const W=520,H=200,max=Math.max(...ser)*1.05||1;
   const pts=ser.map((v,i)=>`${(i/months*W).toFixed(1)},${(H-v/max*H).toFixed(1)}`).join(' ');
+  const gid='pj'+(++_gid),yEnd=(H-final/max*H).toFixed(1);
   const anos=(months/12).toFixed(months%12?1:0);
   const opts=[[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[60,'5 anos'],[120,'10 anos'],[240,'20 anos'],[360,'30 anos']];
   return `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
@@ -1699,9 +1767,16 @@ function projPanel(inv){
     <div><label>Aportes mensais de ${BRL(inv.monthly)}</label>
       <button class="sm ${projAportes?'':'sec'}" onclick="projAportes=true;render()">Com aportes</button>
       <button class="sm ${projAportes?'sec':''}" onclick="projAportes=false;render()">Sem aportes</button></div></div>
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px;background:#f8fafc;border-radius:14px">
-      <polyline points="${pts}" fill="none" stroke="#0a9d58" stroke-width="3"/>
-      <circle cx="${W}" cy="${(H-final/max*H).toFixed(1)}" r="5" fill="#0a9d58"/></svg>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;margin-top:10px;background:var(--bg);border-radius:14px">
+      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#22c55e" stop-opacity=".45"/><stop offset="1" stop-color="#22c55e" stop-opacity="0"/>
+      </linearGradient></defs>
+      ${[0.25,0.5,0.75].map(f=>`<line x1="0" x2="${W}" y1="${H*f}" y2="${H*f}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4 5" opacity="0.35"/>`).join('')}
+      <polygon points="0,${H} ${pts} ${W},${H}" fill="url(#${gid})"/>
+      <polyline points="${pts}" fill="none" stroke="#065f46" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" opacity="0.18" transform="translate(0 3)"/>
+      <polyline points="${pts}" fill="none" stroke="#0a9d58" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${W-2}" cy="${yEnd}" r="10" fill="#22c55e" opacity="0.25"/>
+      <circle cx="${W-2}" cy="${yEnd}" r="6" fill="#0a9d58" stroke="#fff" stroke-width="2.5"/></svg>
     <div class="row mut"><span>hoje</span><span style="text-align:right">em ${anos} ano(s)</span></div>
     <div class="grid" style="margin-top:8px">
       <div class="kpi" style="border-left-color:#22c55e"><small>Valor final</small><b class="hv">${BRL(final)}</b></div>
@@ -1749,26 +1824,31 @@ function graficos(){
     val:mk<=curMonth()?expensesOf(mk)+fixedTotal():fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses(),
     future:mk>curMonth()}));
   const max=Math.max(1,...data.map(d=>Math.max(d.inc,d.val)));
-  const W=720,H=260,bw=W/months.length;
+  const W=720,H=260,bw=(W-8)/months.length;
   let bars='',labels='';
   data.forEach((d,i)=>{const x=i*bw;
     const h1=d.val/max*(H-40),h2=d.inc/max*(H-40);
-    bars+=`<rect x="${x+6}" y="${H-24-h2}" width="${bw/2-8}" height="${h2}" rx="4" fill="#38bdf8" opacity=".55"/>`;
-    bars+=`<rect x="${x+bw/2}" y="${H-24-h1}" width="${bw/2-8}" height="${h1}" rx="4" fill="${d.future?'#a78bfa':(d.val>d.inc?'#ef4444':'#22c55e')}"/>`;
+    bars+=bar3d(x+5,H-24-h2,bw/2-11,h2,'#38bdf8',0.6,Math.min(i*0.03,0.5));
+    bars+=bar3d(x+bw/2,H-24-h1,bw/2-11,h1,d.future?'#a78bfa':(d.val>d.inc?'#ef4444':'#22c55e'),null,Math.min(i*0.03+0.05,0.55));
     labels+=`<text x="${x+bw/2}" y="${H-6}" fill="#a7abd0" font-size="11" text-anchor="middle">${monthName(d.mk)}</text>`;});
   const pts=data.map((d,i)=>`${i*bw+bw/2},${H-24-d.val/max*(H-40)}`).join(' ');
   // pizza por categoria (mês atual)
   const mk=curMonth();const byCat={};
   D.expenses.filter(e=>monthKey(e.date)===mk).forEach(e=>byCat[e.category]=(byCat[e.category]||0)+ +e.amount);
   const tot=Object.values(byCat).reduce((s,v)=>s+v,0);
-  let ang=-Math.PI/2,slices='',legend='';
+  let ang=-Math.PI/2,slices='',sides='',legend='';
   Object.entries(byCat).sort((a,b)=>b[1]-a[1]).forEach(([cat,v],i)=>{
-    const a2=ang+v/tot*Math.PI*2;const c=COLORS[i%COLORS.length];
-    const x1=110+95*Math.cos(ang),y1=110+95*Math.sin(ang),x2=110+95*Math.cos(a2),y2=110+95*Math.sin(a2);
-    slices+=tot===v?`<circle cx="110" cy="110" r="95" fill="${c}"/>`
-      :`<path d="M110,110 L${x1},${y1} A95,95 0 ${v/tot>.5?1:0} 1 ${x2},${y2} Z" fill="${c}"/>`;
+    const a2=ang+v/tot*Math.PI*2;const c=COLORS[i%COLORS.length],gid='pz'+(++_gid);
+    const x1=110+92*Math.cos(ang),y1=104+92*Math.sin(ang),x2=110+92*Math.cos(a2),y2=104+92*Math.sin(a2);
+    const d=tot===v?'':`M110,104 L${x1.toFixed(1)},${y1.toFixed(1)} A92,92 0 ${v/tot>.5?1:0} 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z`;
+    sides+=tot===v?`<circle cx="110" cy="115" r="92" fill="${shade(c,-.38)}"/>`
+      :`<path d="${d}" fill="${shade(c,-.38)}" transform="translate(0 11)"/>`;
+    slices+=`<defs><radialGradient id="${gid}" cx="38%" cy="30%" r="85%"><stop offset="0" stop-color="${shade(c,.34)}"/><stop offset=".65" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.16)}"/></radialGradient></defs>`
+      +(tot===v?`<circle cx="110" cy="104" r="92" fill="url(#${gid})"/>`
+      :`<path d="${d}" fill="url(#${gid})" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>`);
     legend+=`<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span><span class="dot" style="background:${c}"></span>${esc(cat)}</span><b>${BRL(v)}</b><span class="mut">${(v/tot*100).toFixed(0)}%</span></div>`;
     ang=a2;});
+  slices=`<ellipse cx="110" cy="212" rx="88" ry="7" fill="#000" opacity="0.16"/>${sides}${slices}<ellipse cx="76" cy="52" rx="46" ry="22" fill="#fff" opacity="0.20" transform="rotate(-18 76 52)"/>`;
   $('#app').innerHTML=head('📊 Gráficos')+`
   <div class="card"><h3>Renda x gastos, mês a mês</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
