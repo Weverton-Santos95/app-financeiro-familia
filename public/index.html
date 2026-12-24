@@ -79,7 +79,42 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;t
 .ccard .chip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#f6d365,#d9a441);margin:10px 0}
 .ccard .num{font-size:17px;letter-spacing:2px;font-weight:700}
 .ccard .cfoot{display:flex;justify-content:space-between;font-size:12px;opacity:.95}
-.lockwrap{max-width:380px;margin:60px auto;text-align:center}
+/* tela de abertura */
+.splash{position:fixed;inset:0;z-index:150;background:linear-gradient(160deg,#a259e6,var(--purple) 45%,#3d1a96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .35s ease;overflow:hidden}
+body.dark .splash{background:linear-gradient(160deg,#4c1d95,#2a0a4a 55%,#160733)}
+.splash:before,.splash:after{content:'';position:absolute;border-radius:50%;background:#ffffff14}
+.splash:before{width:340px;height:340px;top:-140px;right:-120px}
+.splash:after{width:260px;height:260px;bottom:-110px;left:-100px}
+.splash .spig{position:relative;z-index:1;animation:spop .6s ease both;filter:drop-shadow(0 16px 28px #00000040)}
+.splash .spig svg{width:214px;height:auto;display:block}
+.splash h1{position:relative;z-index:1;font-size:31px;font-weight:800;letter-spacing:-.5px;margin-top:10px;animation:spop .6s .08s ease both}
+.splash p{position:relative;z-index:1;color:#e9dcff;margin-top:6px;font-size:15px;animation:spop .6s .16s ease both}
+.sdots{position:relative;z-index:1;display:flex;gap:7px;margin-top:28px}
+.sdots i{width:8px;height:8px;border-radius:50%;background:#fff;opacity:.35;animation:sblink 1s infinite}
+.sdots i:nth-child(2){animation-delay:.18s}.sdots i:nth-child(3){animation-delay:.36s}
+.splash .sver{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom));left:0;right:0;font-size:12px;color:#ffffff99}
+.splash.out{opacity:0;pointer-events:none}
+@keyframes spop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes sblink{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-4px)}}
+/* tela de bloqueio (centralizada, cadeado interativo) */
+.lockwrap{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 90% at 50% 0%,#820ad126,transparent 60%),var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom));overflow-y:auto}
+body.dark .lockwrap{background:radial-gradient(120% 90% at 50% 0%,#820ad140,transparent 60%),var(--bg)}
+.lockcard{width:100%;max-width:360px;text-align:center;margin:auto;animation:spop .45s ease both}
+.lockbtn{background:none;width:auto;min-height:0;padding:0;margin:0 auto;display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lockring{width:148px;height:148px;margin:0 auto;border-radius:50%;background:linear-gradient(150deg,#a259e6,var(--purple) 60%,#5b2ee5);display:flex;align-items:center;justify-content:center;box-shadow:0 18px 40px #820ad155,inset 0 2px 0 #ffffff55;position:relative;transition:background .4s,box-shadow .4s}
+.lockring:before{content:'';position:absolute;inset:-10px;border-radius:50%;border:2px solid #820ad133;animation:lpulse 2.4s ease-out infinite}
+@keyframes lpulse{0%{transform:scale(.96);opacity:.8}70%{transform:scale(1.08);opacity:0}100%{opacity:0}}
+.locksvg{width:78px;height:78px;display:block}
+.locksvg .shackle{transform-box:view-box;transform-origin:32px 52px;transition:transform .55s cubic-bezier(.34,1.56,.64,1)}
+.locksvg .key{transition:fill .4s}
+.lockwrap.open .lockring{background:linear-gradient(150deg,#34d399,var(--grn) 60%,#067a44);box-shadow:0 18px 40px #0a9d5855,inset 0 2px 0 #ffffff55}
+.lockwrap.open .lockring:before{animation:none;opacity:0}
+.lockwrap.open .locksvg .shackle{transform:rotate(-34deg)}
+.lockwrap.open .locksvg .key{fill:var(--grn)}
+.lockmsg{min-height:22px;font-weight:700;margin-top:6px}
+.shake{animation:lshake .45s ease}
+@keyframes lshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.splash .spig,.splash h1,.splash p,.lockcard,.lockring:before,.sdots i,.shake{animation:none!important}.splash,.lockring,.locksvg .shackle,.locksvg .key{transition:none!important}}
 .modalbg{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
 .modal{background:#fff;border-radius:22px;max-width:380px;width:100%;overflow:hidden;box-shadow:0 20px 50px #0008}
 .stripes{height:14px;background:repeating-linear-gradient(45deg,#facc15 0 16px,#111 16px 32px)}
@@ -109,6 +144,14 @@ body.dark .a-red{background:#3a1f22;color:#ff9aa0}
 </style>
 </head>
 <body>
+<div class="splash" id="splash" role="status" aria-label="Abrindo o Finanças da Família">
+<div class="spig" id="splashPig"></div>
+<h1>Finanças da Família</h1>
+<p>O dinheiro da família, organizado.</p>
+<div class="sdots"><i></i><i></i><i></i></div>
+<div class="sver" id="splashVer"></div>
+</div>
+<noscript><style>#splash{display:none}</style></noscript>
 <div class="wrap" id="app"></div>
 <div id="syncBar" class="hidden" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid #ececf0;color:#191919;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;z-index:20;box-shadow:0 8px 24px #0009;white-space:nowrap"></div>
 <button id="installBtn" class="hidden" style="position:fixed;right:14px;bottom:84px;width:auto;padding:12px 18px;border-radius:99px;z-index:10;box-shadow:0 8px 24px #0009">📲 Instalar app</button>
@@ -128,8 +171,8 @@ const BRL=v=>{const cur=(typeof D!=='undefined'&&D&&D.settings&&D.settings.curre
   const loc=LOCALES[(typeof D!=='undefined'&&D&&D.settings&&D.settings.lang)||'pt-BR']||'pt-BR';
   try{return (+v||0).toLocaleString(loc,{style:'currency',currency:cur});}catch(e){return (+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}};
 const I18N={
-'en':{'Início':'Home','Lançar':'Add','Fixas e cartões':'Fixed & cards','Futuros':'Future','Dívida':'Debt','Posso comprar?':'Can I buy it?','Relatório':'Report','Imprevistos':'Unexpected','Pontos':'Points','Investir':'Invest','Gráficos':'Charts','Ajustes':'Settings','Renda do mês':'Monthly income','Gastos do mês':'Monthly expenses','Contas fixas':'Fixed bills','Imprevistos':'Unexpected','Pontos acumulados':'Points earned','Guardado + investido':'Saved + invested','Sugestão de investimento':'Investment suggestion','Salvar gasto':'Save expense','Novo gasto':'New expense','Descrição':'Description','Valor (R$)':'Amount','Valor total (R$)':'Total amount','Data':'Date','Categoria':'Category','Subcategoria':'Subcategory','Cartão (opcional)':'Card (optional)','Parcelas (total)':'Installments (total)','Parcelas já pagas':'Installments paid','Editar':'Edit','Excluir':'Delete','Cancelar':'Cancel','Salvar alterações':'Save changes','Contas fixas mensais':'Monthly fixed bills','Renda familiar (editável)':'Family income (editable)','Adicionar renda':'Add income','Adicionar conta fixa':'Add fixed bill','Cartões de crédito':'Credit cards','Cadastrar cartão':'Add card','Nome do cartão':'Card name','Dono':'Owner','Limite (R$)':'Limit','Fecha dia':'Closes on day','Vence dia':'Due on day','Gastos futuros':'Future expenses','Planejar um gasto futuro':'Plan a future expense','Adicionar ao planejamento':'Add to plan','Reserva de emergência':'Emergency reserve','Valor guardado (editável, R$)':'Saved amount (editable)','Pontos e metas':'Points & goals','Criar meta':'Create goal','Investimentos':'Investments','Quanto guardar?':'How much to save?','Ver projeção':'View projection','Fechar projeção':'Close projection','Cadastrar investimento':'Add investment','Relatório do mês':'Monthly report','Pra onde foi o dinheiro':'Where the money went','Faturas dos cartões':'Card bills','Gastos do mês, um a um':'Expenses, one by one','Perfis da família':'Family profiles','Categorias':'Categories','Adicionar':'Add','Salvar alertas':'Save alerts','Sair da conta':'Log out','Trocar':'Switch','Ocultar':'Hide','Mostrar':'Show','Simular':'Simulate','Contas do mês':'Monthly bills','Ver relatório':'View report','Foto da nota ou PDF (nota/fatura)':'Receipt photo or PDF (receipt/bill)','Arquivo (imagem ou PDF)':'File (image or PDF)','Gastos recentes':'Recent expenses','Detalhar':'Details','Fechar':'Close','Paguei':'Paid','Desmarcar':'Unmark','Excluir item?':'Delete item?','Travar com a digital':'Lock with fingerprint','Ativar digital neste celular':'Enable fingerprint on this phone','Idioma e moeda':'Language & currency','Idioma':'Language','Moeda':'Currency','Salvar':'Save','Nenhum gasto ainda.':'No expenses yet.','Nenhuma conta fixa.':'No fixed bills.','Com aportes':'With deposits','Sem aportes':'No deposits','Valor final':'Final value','Total investido':'Total invested','Juros ganhos':'Interest earned','Taxa usada':'Rate used','Instalar no iPhone':'Install on iPhone','Ver o tutorial':'See the tutorial','Próximo':'Next','Pular':'Skip','Concluir':'Done','Ver quantos meses':'How many months to show','Detalhes':'Details','Lembretes por e-mail':'Email reminders','Compartilhar':'Share','Adicionar à Tela de Início':'Add to Home Screen','Entendi':'Got it'},
-'es':{'Início':'Inicio','Lançar':'Agregar','Fixas e cartões':'Fijos y tarjetas','Futuros':'Futuros','Dívida':'Deuda','Posso comprar?':'¿Puedo comprarlo?','Relatório':'Informe','Imprevistos':'Imprevistos','Pontos':'Puntos','Investir':'Invertir','Gráficos':'Gráficos','Ajustes':'Ajustes','Renda do mês':'Ingreso del mes','Gastos do mês':'Gastos del mes','Contas fixas':'Gastos fijos','Pontos acumulados':'Puntos acumulados','Guardado + investido':'Ahorrado + invertido','Sugestão de investimento':'Sugerencia de inversión','Salvar gasto':'Guardar gasto','Novo gasto':'Nuevo gasto','Descrição':'Descripción','Valor (R$)':'Monto','Valor total (R$)':'Monto total','Data':'Fecha','Categoria':'Categoría','Subcategoria':'Subcategoría','Cartão (opcional)':'Tarjeta (opcional)','Parcelas (total)':'Cuotas (total)','Parcelas já pagas':'Cuotas pagadas','Editar':'Editar','Excluir':'Eliminar','Cancelar':'Cancelar','Salvar alterações':'Guardar cambios','Adicionar renda':'Agregar ingreso','Adicionar conta fixa':'Agregar gasto fijo','Cartões de crédito':'Tarjetas de crédito','Cadastrar cartão':'Agregar tarjeta','Nome do cartão':'Nombre de la tarjeta','Dono':'Titular','Limite (R$)':'Límite','Fecha dia':'Cierra el día','Vence dia':'Vence el día','Gastos futuros':'Gastos futuros','Planejar um gasto futuro':'Planificar un gasto futuro','Adicionar ao planejamento':'Agregar al plan','Reserva de emergência':'Reserva de emergencia','Pontos e metas':'Puntos y metas','Criar meta':'Crear meta','Investimentos':'Inversiones','Quanto guardar?':'¿Cuánto ahorrar?','Ver projeção':'Ver proyección','Fechar projeção':'Cerrar proyección','Cadastrar investimento':'Agregar inversión','Relatório do mês':'Informe del mes','Pra onde foi o dinheiro':'A dónde fue el dinero','Faturas dos cartões':'Facturas de tarjetas','Perfis da família':'Perfiles de la familia','Categorias':'Categorías','Adicionar':'Agregar','Salvar alertas':'Guardar alertas','Sair da conta':'Cerrar sesión','Trocar':'Cambiar','Ocultar':'Ocultar','Mostrar':'Mostrar','Simular':'Simular','Contas do mês':'Cuentas del mes','Ver relatório':'Ver informe','Foto da nota ou PDF (nota/fatura)':'Foto del recibo o PDF','Arquivo (imagem ou PDF)':'Archivo (imagen o PDF)','Gastos recentes':'Gastos recientes','Detalhar':'Detalles','Fechar':'Cerrar','Paguei':'Pagado','Excluir item?':'¿Eliminar elemento?','Travar com a digital':'Bloquear con huella','Idioma e moeda':'Idioma y moneda','Idioma':'Idioma','Moeda':'Moneda','Salvar':'Guardar','Com aportes':'Con aportes','Sem aportes':'Sin aportes','Valor final':'Valor final','Total investido':'Total invertido','Juros ganhos':'Intereses ganados','Taxa usada':'Tasa usada','Instalar no iPhone':'Instalar en iPhone','Ver o tutorial':'Ver el tutorial','Próximo':'Siguiente','Pular':'Saltar','Concluir':'Terminar','Ver quantos meses':'Cuántos meses mostrar','Detalhes':'Detalles','Lembretes por e-mail':'Recordatorios por correo','Compartilhar':'Compartir','Adicionar à Tela de Início':'Añadir a pantalla de inicio','Entendi':'Entendido'}};
+'en':{'Início':'Home','Lançar':'Add','Fixas e cartões':'Fixed & cards','Futuros':'Future','Dívida':'Debt','Posso comprar?':'Can I buy it?','Relatório':'Report','Imprevistos':'Unexpected','Pontos':'Points','Investir':'Invest','Gráficos':'Charts','Ajustes':'Settings','Renda do mês':'Monthly income','Gastos do mês':'Monthly expenses','Contas fixas':'Fixed bills','Imprevistos':'Unexpected','Pontos acumulados':'Points earned','Guardado + investido':'Saved + invested','Sugestão de investimento':'Investment suggestion','Salvar gasto':'Save expense','Novo gasto':'New expense','Descrição':'Description','Valor (R$)':'Amount','Valor total (R$)':'Total amount','Data':'Date','Categoria':'Category','Subcategoria':'Subcategory','Cartão (opcional)':'Card (optional)','Parcelas (total)':'Installments (total)','Parcelas já pagas':'Installments paid','Editar':'Edit','Excluir':'Delete','Cancelar':'Cancel','Salvar alterações':'Save changes','Contas fixas mensais':'Monthly fixed bills','Renda familiar (editável)':'Family income (editable)','Adicionar renda':'Add income','Adicionar conta fixa':'Add fixed bill','Cartões de crédito':'Credit cards','Cadastrar cartão':'Add card','Nome do cartão':'Card name','Dono':'Owner','Limite (R$)':'Limit','Fecha dia':'Closes on day','Vence dia':'Due on day','Gastos futuros':'Future expenses','Planejar um gasto futuro':'Plan a future expense','Adicionar ao planejamento':'Add to plan','Reserva de emergência':'Emergency reserve','Valor guardado (editável, R$)':'Saved amount (editable)','Pontos e metas':'Points & goals','Criar meta':'Create goal','Investimentos':'Investments','Quanto guardar?':'How much to save?','Ver projeção':'View projection','Fechar projeção':'Close projection','Cadastrar investimento':'Add investment','Relatório do mês':'Monthly report','Pra onde foi o dinheiro':'Where the money went','Faturas dos cartões':'Card bills','Gastos do mês, um a um':'Expenses, one by one','Perfis da família':'Family profiles','Categorias':'Categories','Adicionar':'Add','Salvar alertas':'Save alerts','Sair da conta':'Log out','Trocar':'Switch','Ocultar':'Hide','Mostrar':'Show','Simular':'Simulate','Contas do mês':'Monthly bills','Ver relatório':'View report','Foto da nota ou PDF (nota/fatura)':'Receipt photo or PDF (receipt/bill)','Arquivo (imagem ou PDF)':'File (image or PDF)','Gastos recentes':'Recent expenses','Detalhar':'Details','Fechar':'Close','Paguei':'Paid','Desmarcar':'Unmark','Excluir item?':'Delete item?','Travar com a digital':'Lock with fingerprint','Ativar digital neste celular':'Enable fingerprint on this phone','Idioma e moeda':'Language & currency','Idioma':'Language','Moeda':'Currency','Salvar':'Save','Nenhum gasto ainda.':'No expenses yet.','Nenhuma conta fixa.':'No fixed bills.','Com aportes':'With deposits','Sem aportes':'No deposits','Valor final':'Final value','Total investido':'Total invested','Juros ganhos':'Interest earned','Taxa usada':'Rate used','Instalar no iPhone':'Install on iPhone','Ver o tutorial':'See the tutorial','Próximo':'Next','Pular':'Skip','Concluir':'Done','Ver quantos meses':'How many months to show','Detalhes':'Details','Lembretes por e-mail':'Email reminders','Compartilhar':'Share','Adicionar à Tela de Início':'Add to Home Screen','Entendi':'Got it','O dinheiro da família, organizado.':'Your family money, organized.','Desbloquear com a digital':'Unlock with fingerprint','Confirme que é você pra ver as finanças.':'Confirm it is you to see the finances.','Digital não reconhecida. Tente de novo ou entre com a senha.':'Fingerprint not recognized. Try again or sign in with the password.','Desbloqueado!':'Unlocked!','Confirmando...':'Confirming...','Entrar com a senha da família':'Sign in with the family password','Esqueci minha senha':'I forgot my password'},
+'es':{'Início':'Inicio','Lançar':'Agregar','Fixas e cartões':'Fijos y tarjetas','Futuros':'Futuros','Dívida':'Deuda','Posso comprar?':'¿Puedo comprarlo?','Relatório':'Informe','Imprevistos':'Imprevistos','Pontos':'Puntos','Investir':'Invertir','Gráficos':'Gráficos','Ajustes':'Ajustes','Renda do mês':'Ingreso del mes','Gastos do mês':'Gastos del mes','Contas fixas':'Gastos fijos','Pontos acumulados':'Puntos acumulados','Guardado + investido':'Ahorrado + invertido','Sugestão de investimento':'Sugerencia de inversión','Salvar gasto':'Guardar gasto','Novo gasto':'Nuevo gasto','Descrição':'Descripción','Valor (R$)':'Monto','Valor total (R$)':'Monto total','Data':'Fecha','Categoria':'Categoría','Subcategoria':'Subcategoría','Cartão (opcional)':'Tarjeta (opcional)','Parcelas (total)':'Cuotas (total)','Parcelas já pagas':'Cuotas pagadas','Editar':'Editar','Excluir':'Eliminar','Cancelar':'Cancelar','Salvar alterações':'Guardar cambios','Adicionar renda':'Agregar ingreso','Adicionar conta fixa':'Agregar gasto fijo','Cartões de crédito':'Tarjetas de crédito','Cadastrar cartão':'Agregar tarjeta','Nome do cartão':'Nombre de la tarjeta','Dono':'Titular','Limite (R$)':'Límite','Fecha dia':'Cierra el día','Vence dia':'Vence el día','Gastos futuros':'Gastos futuros','Planejar um gasto futuro':'Planificar un gasto futuro','Adicionar ao planejamento':'Agregar al plan','Reserva de emergência':'Reserva de emergencia','Pontos e metas':'Puntos y metas','Criar meta':'Crear meta','Investimentos':'Inversiones','Quanto guardar?':'¿Cuánto ahorrar?','Ver projeção':'Ver proyección','Fechar projeção':'Cerrar proyección','Cadastrar investimento':'Agregar inversión','Relatório do mês':'Informe del mes','Pra onde foi o dinheiro':'A dónde fue el dinero','Faturas dos cartões':'Facturas de tarjetas','Perfis da família':'Perfiles de la familia','Categorias':'Categorías','Adicionar':'Agregar','Salvar alertas':'Guardar alertas','Sair da conta':'Cerrar sesión','Trocar':'Cambiar','Ocultar':'Ocultar','Mostrar':'Mostrar','Simular':'Simular','Contas do mês':'Cuentas del mes','Ver relatório':'Ver informe','Foto da nota ou PDF (nota/fatura)':'Foto del recibo o PDF','Arquivo (imagem ou PDF)':'Archivo (imagen o PDF)','Gastos recentes':'Gastos recientes','Detalhar':'Detalles','Fechar':'Cerrar','Paguei':'Pagado','Excluir item?':'¿Eliminar elemento?','Travar com a digital':'Bloquear con huella','Idioma e moeda':'Idioma y moneda','Idioma':'Idioma','Moeda':'Moneda','Salvar':'Guardar','Com aportes':'Con aportes','Sem aportes':'Sin aportes','Valor final':'Valor final','Total investido':'Total invertido','Juros ganhos':'Intereses ganados','Taxa usada':'Tasa usada','Instalar no iPhone':'Instalar en iPhone','Ver o tutorial':'Ver el tutorial','Próximo':'Siguiente','Pular':'Saltar','Concluir':'Terminar','Ver quantos meses':'Cuántos meses mostrar','Detalhes':'Detalles','Lembretes por e-mail':'Recordatorios por correo','Compartilhar':'Compartir','Adicionar à Tela de Início':'Añadir a pantalla de inicio','Entendi':'Entendido','O dinheiro da família, organizado.':'El dinero de la familia, organizado.','Desbloquear com a digital':'Desbloquear con la huella','Confirme que é você pra ver as finanças.':'Confirma que eres tú para ver las finanzas.','Digital não reconhecida. Tente de novo ou entre com a senha.':'Huella no reconocida. Inténtalo de nuevo o entra con la contraseña.','Desbloqueado!':'¡Desbloqueado!','Confirmando...':'Confirmando...','Entrar com a senha da família':'Entrar con la contraseña de la familia','Esqueci minha senha':'Olvidé mi contraseña'}};
 function translateDOM(){
   const lang=D&&D.settings&&D.settings.lang;if(!lang||lang==='pt-BR')return;
   const dict=I18N[lang];if(!dict)return;
@@ -161,7 +204,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=72;
+const APP_VERSION=73;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -196,6 +239,20 @@ function piggySVG(fillPct,animated){
     <rect x="126" y="132" width="11" height="13" rx="3" fill="#ffb7d1" stroke="#e56aa0" stroke-width="2"/>
   </svg>`;
 }
+/* ---- tela de abertura: some assim que o app está pronto (teto de 1,2s, toque dispensa) ---- */
+const splashT0=Date.now();let splashDone=false;
+function hideSplash(force){
+  const s=document.getElementById('splash');if(!s||splashDone)return;
+  splashDone=true;
+  const wait=force?0:Math.max(0,700-(Date.now()-splashT0));
+  setTimeout(()=>{s.classList.add('out');setTimeout(()=>s.remove(),380);},wait);
+}
+(function(){const s=document.getElementById('splash');if(!s)return;
+  const pig=document.getElementById('splashPig');if(pig)pig.innerHTML=piggySVG(65,true);
+  const v=document.getElementById('splashVer');if(v)v.textContent='v'+APP_VERSION;
+  s.addEventListener('click',()=>hideSplash(true));
+  setTimeout(()=>hideSplash(true),1200);
+})();
 function showPiggyFilling(){
   if(document.getElementById('updBlock'))return;
   const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
@@ -479,6 +536,7 @@ function suggestion(){
    NAVEGAÇÃO E RENDERIZAÇÃO
    ============================================================ */
 function render(){
+  hideSplash();
   _invCache.clear();
   if(D&&D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
   if(D&&D.deletedIds&&D.deletedIds.length){let mudou=false;for(const c of COLLS){const antes=(D[c]||[]).length;D[c]=(D[c]||[]).filter(x=>!D.deletedIds.includes(x.id));if(D[c].length!==antes)mudou=true;}if(mudou)save();}
@@ -1979,26 +2037,53 @@ async function enableBio(){
     render();
   }catch(e){alert('Não consegui ativar: '+e.message);}
 }
-let bioFailed=false;
+let bioFailed=false,lockMsg='',lockMsgOk=false,lockShake=false,unlocking=false;
+function lockSVG(){
+  return `<svg class="locksvg" viewBox="0 0 100 100" role="img" aria-label="Cadeado">
+    <path class="shackle" d="M32 52 V38 a18 18 0 0 1 36 0 V52" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>
+    <rect x="22" y="50" width="56" height="42" rx="12" fill="#fff"/>
+    <circle class="key" cx="50" cy="66" r="6.5" fill="#820ad1"/>
+    <rect class="key" x="47" y="66" width="6" height="13" rx="3" fill="#820ad1"/>
+  </svg>`;
+}
 function lockScreen(){
+  hideSplash();
   $('#nav').classList.add('hidden');
-  $('#app').innerHTML=`<div class="lockwrap"><div style="font-size:64px">🔐</div>
-    <h1>Finanças da Família</h1><p class="mut" style="margin:8px 0 20px">Confirme que é você pra ver as finanças.</p>
-    <p id="lock_shared" class="mut" style="margin:0 0 14px"></p><button onclick="unlockBio()">👆 Desbloquear com a digital</button>
+  const p=(D&&profileId)?profile(profileId):null;
+  const who=p?p.name:(family?family.name:'');
+  $('#app').innerHTML=`<div class="lockwrap" id="lockWrap"><div class="lockcard">
+    <button class="lockbtn" onclick="unlockBio()" aria-label="Desbloquear com a digital"><span class="lockring" id="lockRing">${lockSVG()}</span></button>
+    <h1 style="margin-top:22px">Finanças da Família</h1>
+    ${who?`<p class="mut" style="margin-top:4px">${esc(who)}</p>`:''}
+    <p class="mut" style="margin:10px 0 2px">Confirme que é você pra ver as finanças.</p>
+    <p id="lock_msg" class="lockmsg" style="color:${lockMsgOk?'var(--grn)':'var(--red)'}">${esc(lockMsg)}</p>
+    <p id="lock_shared" class="mut" style="margin:0 0 12px"></p>
+    <button id="unlockBtn" onclick="unlockBio()">👆 Desbloquear com a digital</button>
     <div style="height:10px"></div>
     <button class="sec" onclick="logout()">Entrar com a senha da família</button>
-    ${bioFailed?`<div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button>`:''}</div>`;
+    ${bioFailed?`<div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button>`:''}
+  </div></div>`;
+  if(lockShake){lockShake=false;const r=$('#lockRing');if(r)r.classList.add('shake');}
   try{caches.open('ff-shared').then(async c=>{const f=await c.match('/shared-file');const el=document.querySelector('#lock_shared');if(f&&el)el.innerHTML='📎 <b>Comprovante recebido!</b> Desbloqueie pra lançar.';});}catch(e){}
 }
 async function unlockBio(){
+  if(unlocking)return;unlocking=true;
+  const btn=$('#unlockBtn');if(btn){btn.disabled=true;btn.textContent='Confirmando...';}
   try{
     const id=localStorage.getItem('ff_bio');
     await navigator.credentials.get({publicKey:{
       challenge:crypto.getRandomValues(new Uint8Array(32)),
       allowCredentials:id?[{type:'public-key',id:unb64(id)}]:[],
       userVerification:'required',timeout:60000}});
-    locked=false;try{sessionStorage.setItem('ff_unlocked','1');localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}render();handleShared();
-  }catch(e){bioFailed=true;lockScreen();alert('Digital não reconhecida. Tente de novo ou entre com a senha.');}
+    bioFailed=false;lockMsg='Desbloqueado!';lockMsgOk=true;
+    const w=$('#lockWrap');if(w)w.classList.add('open');
+    const m=$('#lock_msg');if(m){m.textContent=lockMsg;m.style.color='var(--grn)';}
+    const wait=(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)?60:700;
+    setTimeout(()=>{unlocking=false;locked=false;lockMsg='';
+      try{sessionStorage.setItem('ff_unlocked','1');localStorage.setItem('ff_unlocked_at',Date.now());}catch(e){}
+      render();handleShared();},wait);
+  }catch(e){unlocking=false;bioFailed=true;lockMsgOk=false;lockShake=true;
+    lockMsg='Digital não reconhecida. Tente de novo ou entre com a senha.';lockScreen();}
 }
 
 /* religa a trava ao voltar pro app (saiu pra outro app e retornou) */
@@ -2014,7 +2099,7 @@ document.addEventListener('visibilitychange',async()=>{
 
 if('serviceWorker' in navigator){navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type==='ff-shared-file')handleShared();});}
 /* início: retoma sessão */
-(async()=>{checkVersion();const _rt=new URLSearchParams(location.search).get('reset');if(_rt){resetTokenScreen(_rt);return;}if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
+(async()=>{checkVersion();const _rt=new URLSearchParams(location.search).get('reset');if(_rt){hideSplash();resetTokenScreen(_rt);return;}if(token){loadCache();let jaDesbloqueado=false;try{jaDesbloqueado=sessionStorage.getItem('ff_unlocked')==='1'||(Date.now()-(+localStorage.getItem('ff_unlocked_at')||0)<300000);}catch(e){}
   if(localStorage.getItem('ff_bio')&&!jaDesbloqueado){locked=true;lockScreen();}else render();
   if(!locked)handleShared();await syncNow(true);if(locked)lockScreen();else handleShared();}else render();})();
 /* ============================================================
