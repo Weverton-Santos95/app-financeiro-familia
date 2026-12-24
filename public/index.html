@@ -161,7 +161,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=71;
+const APP_VERSION=72;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -1077,7 +1077,7 @@ function loadOCR(){
   _ocrLibs=Promise.all([
     load('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'),
     load('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js')
-  ]);
+  ]).catch(e=>{_ocrLibs=null;throw e;});
   return _ocrLibs;
 }
 /* ============================================================
@@ -1087,37 +1087,53 @@ async function readFile(input,fileOverride){
   const f=fileOverride||input.files[0];if(!f)return;
   const caption=((document.querySelector('#ocr_caption')||{}).value||sharedCaption||'').trim();
   pendingFileHash=await fileHashOf(f);
-  const st=$('#ocr_status');st.textContent='⏳ Lendo arquivo...';
-  try{await loadOCR();}catch(e){st.textContent='Não consegui carregar o leitor de foto/PDF. Verifique a internet e tente de novo.';return;}
+  const st=$('#ocr_status');if(!st)return;
+  st.textContent='⏳ Carregando o leitor de foto/PDF (na primeira vez pode demorar um pouco)...';
+  try{await loadOCR();}catch(e){shareLog('leitura falhou: leitor não carregou');st.textContent='Não consegui carregar o leitor de foto/PDF. Verifique a internet e tente de novo.';return;}
+  st.textContent='⏳ Lendo arquivo...';
   try{
-    let text='';
+    let text='';let lowConf=false;
+    const ocrImg=async src=>{
+      const r=await Tesseract.recognize(src,'por',{logger:m=>{
+        if(m.status==='recognizing text')st.textContent='⏳ Lendo a foto... '+Math.round((m.progress||0)*100)+'%';
+        else if(m.status&&m.status.includes('loading'))st.textContent='⏳ Preparando o leitor (primeira vez baixa o dicionário)...';}});
+      if(r.data.confidence!==undefined&&r.data.confidence<55)lowConf=true;
+      return r.data.text;};
     if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
       pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
       const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
       for(let i=1;i<=pdf.numPages;i++){const pg=await pdf.getPage(i);const tc=await pg.getTextContent();
         text+=tc.items.map(it=>it.str).join('\n')+'\n';}
+      if(!/\d+[.,]\d{2}/.test(text)){
+        /* PDF escaneado/foto: sem texto embutido, lê as páginas como imagem */
+        st.textContent='⏳ PDF sem texto — lendo as páginas como foto...';
+        text='';
+        for(let i=1;i<=Math.min(pdf.numPages,5);i++){
+          const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:2});
+          const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+          await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+          text+=await ocrImg(cv)+'\n';}
+      }
+    }else if(/heic|heif/i.test(f.type)||/\.(heic|heif)$/i.test(f.name)){
+      shareLog('leitura falhou: foto HEIC');
+      st.innerHTML='📷 Essa foto está em formato HEIC, que o leitor não abre. Tire um print da nota ou mude a câmera para JPG e tente de novo.';
+      pendingItems=[];$('#ocr_items').innerHTML='';return;
     }else{
       const sharp=await imageSharpness(f);
       if(sharp!==null&&sharp<90){
         st.innerHTML='📷 <b>Foto tremida ou desfocada.</b> Não dá pra ler com segurança — tire outra foto, com boa luz e a nota bem reta, e tente de novo.';
         const b=document.createElement('button');b.textContent='🔄 Tirar outra foto';b.style.marginTop='8px';
-        b.onclick=()=>input.click();st.appendChild(b);
+        b.onclick=()=>{const inp=input||document.getElementById('ocr_file');if(inp)inp.click();};st.appendChild(b);
         pendingItems=[];$('#ocr_items').innerHTML='';return;
       }
-      const r=await Tesseract.recognize(f,'por');
-      if(r.data.confidence!==undefined&&r.data.confidence<55){
-        st.innerHTML='📷 <b>Não consegui ler essa foto com confiança.</b> Tire outra foto, mais perto, com boa luz e sem tremida, e tente de novo.';
-        const b=document.createElement('button');b.textContent='🔄 Tirar outra foto';b.style.marginTop='8px';
-        b.onclick=()=>input.click();st.appendChild(b);
-        pendingItems=[];$('#ocr_items').innerHTML='';return;
-      }
-      text=r.data.text;
+      text=await ocrImg(f);
     }
     pendingItems=extractItems(text);
     pendingMeta=extractMeta(text);
     const capEl=document.querySelector('#ocr_caption');if(capEl)capEl.oninput=()=>{const d0=document.querySelector('#pi_desc_0');if(d0&&pendingItems.length===1)d0.value=capEl.value;};
     if(caption&&pendingItems.length===1){pendingItems[0].desc=caption;const a=autoCat(caption);if(a){pendingItems[0].category=a[0];pendingItems[0].subcategory=a[1];}}else if(caption){const a=autoCat(caption);if(a)pendingItems.forEach(it=>{if(!it.category){it.category=a[0];it.subcategory=a[1];}});}
-    if(!pendingItems.length){st.textContent='Não consegui identificar valores. Preencha manualmente abaixo.';return;}
+    if(!pendingItems.length){shareLog('leitura sem valores identificados');st.textContent='Li o arquivo, mas não identifiquei valores. Tente uma foto mais perto da nota, ou preencha manualmente abaixo.';return;}
+    shareLog('leitura ok: '+pendingItems.length+' item(ns)'+(lowConf?' (baixa confiança)':''));
     /* detecta forma de pagamento e banco, e completa os itens */
     const lowText=text.toLowerCase();
     const isPix=/\bpix\b/.test(lowText)&&!/fatura/.test(lowText);
@@ -1131,7 +1147,7 @@ async function readFile(input,fileOverride){
       if(!it.category)it.category='Outros';
     });
     const payLabel=isPix?'Pix':isDebit?'débito':payCard?('cartão '+payCard.name):'sem cartão';
-    st.textContent=`Encontrei ${pendingItems.length} item(ns) — já preenchi tudo. Confira e confirme pra salvar:`;
+    st.textContent=(lowConf?'⚠️ A foto estava difícil de ler — confira os valores com atenção. ':'')+`Encontrei ${pendingItems.length} item(ns) — já preenchi tudo. Confira e confirme pra salvar:`;
     $('#ocr_items').innerHTML=pendingItems.map((it,i)=>`
       <div style="border-bottom:1px solid var(--line);padding:10px 0">
       <div class="row"><div style="flex:2"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
@@ -1153,7 +1169,7 @@ async function readFile(input,fileOverride){
         <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão / débito / pix</option>${cardOptions(payCard?payCard.id:null)}</select></div></div>
         <div style="height:10px"></div><button onclick="confirmItems()">✅ Confirmar e salvar ${pendingItems.length} item(ns)</button>
         <div style="height:8px"></div><button class="ghost" onclick="cancelOcr()">Cancelar</button>`;
-  }catch(e){st.textContent='Erro ao ler: '+e.message+'. Preencha manualmente.';}
+  }catch(e){shareLog('leitura falhou: '+(e.message||e));st.textContent='Erro ao ler: '+e.message+'. Tente de novo ou preencha manualmente.';}
 }
 function cancelOcr(){pendingItems=[];pendingMeta=null;pendingFileHash=null;const b=$('#ocr_items');if(b)b.innerHTML='';const st=$('#ocr_status');if(st)st.textContent='Leitura cancelada. Nada foi lançado.';}
 function matchFixed(desc,amount){
