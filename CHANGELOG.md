@@ -1,8 +1,27 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v78**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v79**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 24/12/2026 — Ícones 3D premium gerados (v79)
+
+- **v79** — Ele gostou das referências e pediu os ícones gerados
+  para usar no app. Geradas 2 folhas de ícones 3D (32 ícones) no
+  estilo fintech premium das referências — lâmpada, casa, wifi,
+  gota, cápsula, carro, celular, hospital, formatura, escudo,
+  carrinho, hambúrguer, pipoca, play, alerta, caixa, gráficos
+  subindo/descendo, cartão, dinheiro, sacola, avião, barras,
+  prancheta, engrenagem, boia, alvo, câmera, bola de cristal,
+  alfinete, mais e coração — fatiados, com fundo branco removido
+  (transparência limpa, sem halo) e otimizados em WebP 192px
+  (~377 KB o conjunto) em `public/icones/`, no cache offline.
+  Substituem os emojis nos círculos de contas fixas e categorias,
+  nos chips de categoria do Lançar, no Mais, nos ícones hero
+  (Dívida, Posso comprar, Imprevistos, Pontos), na câmera do
+  comprovante e na navegação inferior, com proporção preservada
+  e emoji como reserva se a imagem falhar. Só visual, nenhum
+  dado ou regra mudou.
 
 ## 24/12/2026 — Porquinho sem achatar + premium nas telas restantes (v78)
 
