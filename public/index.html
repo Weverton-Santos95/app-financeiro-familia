@@ -166,6 +166,87 @@ body.dark .a-grn{background:#123326;color:#7be2ae}
 body.dark .a-yel{background:#3a2d10;color:#ffd27b}
 body.dark .a-red{background:#3a1f22;color:#ff9aa0}
 .valcol .btns{display:flex;gap:6px}
+
+/* ===== v77: visual premium (referências do Weverton) ===== */
+:root{--bg:#f2eefc;--card:#ffffff;--line:#e6def7;--mut:#6f6a85}
+body{background:linear-gradient(180deg,#e9e2ff 0,#f4f1fc 220px,var(--bg) 420px)}
+body.dark{--bg:#0c0c16;--card:#191927;--txt:#f4f2ff;--mut:#a9a4c4;--line:#2b2b42;background:radial-gradient(120% 480px at 50% -80px,#3b1470 0,transparent 60%),linear-gradient(180deg,#14101f,#0c0c16 340px)}
+.wrap{padding-bottom:128px}
+h1{letter-spacing:-.4px}h2{letter-spacing:-.3px}h3{letter-spacing:-.2px}
+.card{border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 10px 30px #3d1a9614}
+body.dark .card{background:linear-gradient(160deg,#202033,#151522);border-color:#ffffff14;box-shadow:0 14px 34px #0009}
+.kpi{border-radius:20px;border:1px solid var(--line)}
+body.dark .kpi{background:linear-gradient(160deg,#202033,#151522)}
+button{background:linear-gradient(135deg,#9b30e8,var(--purple) 55%,#5b2ee5);border-radius:16px;box-shadow:0 8px 20px #820ad13d;transition:transform .12s ease,filter .12s ease}
+button:active{transform:scale(.98)}
+button.sec{background:#efe7fd;color:var(--purple);box-shadow:none}
+body.dark button.sec{background:#262640;color:#d6c2ff}
+button.ghost{background:transparent;border:1.5px solid var(--line);color:var(--mut);box-shadow:none}
+body.dark button.ghost{border-color:#3a3a55;color:#b9b3d6}
+button.danger{box-shadow:none}
+input,select{border-radius:16px;border:1.5px solid var(--line);background:#fbfaff}
+body.dark input,body.dark select{background:#1d1d2e;border-color:#343450}
+.item{background:#f8f6ff;border:1px solid var(--line);border-radius:18px;padding:12px;margin:8px 0}
+body.dark .item{background:#ffffff08;border-color:#ffffff10}
+.item:last-child{border-bottom:1px solid var(--line)}
+body.dark .item:last-child{border-bottom-color:#ffffff10}
+.alert{border-radius:18px;border:1px solid var(--line)}
+nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:26px;padding:6px;background:#ffffffee;box-shadow:0 16px 40px #2a0a4a33}
+body.dark nav{background:#171724f2;border-color:#ffffff16;box-shadow:0 18px 44px #000b}
+nav button{border-radius:19px;padding:7px 2px 5px;box-shadow:none;background:none}
+nav button .nic{font-size:21px}
+nav button.on{background:linear-gradient(135deg,#9b30e8,#5b2ee5);color:#fff;box-shadow:0 8px 18px #820ad155}
+.bankhead{background:linear-gradient(120deg,#7c3aed,var(--purple) 45%,#2563eb);border-radius:0 0 34px 34px;padding:calc(20px + env(safe-area-inset-top)) 20px 26px;box-shadow:0 18px 40px #3d1a9640;position:relative;overflow:hidden}
+.bankhead:after{content:'';position:absolute;right:-70px;top:-90px;width:220px;height:220px;border-radius:50%;background:#ffffff1c;pointer-events:none}
+.bankhead .row{position:relative;z-index:1}
+.havatar{width:52px;height:52px;border:2.5px solid #ffffffaa;box-shadow:0 8px 20px #0005;font-size:22px}
+.bankhead .eye{background:#ffffff26;border:1.5px solid #ffffff55;backdrop-filter:blur(6px);padding:9px 14px;font-weight:700;box-shadow:none;white-space:nowrap}
+.balcard{padding:20px;margin-top:16px}
+body.dark .balcard{background:linear-gradient(160deg,#23233a,#141422);border-color:#ffffff1c}
+.balabel{font-size:14px;font-weight:600}
+.balwrap{position:relative;text-align:center;padding:6px 0 2px}
+.balance{font-size:42px;letter-spacing:-1.2px;margin:2px 0}
+body.dark .balance{text-shadow:0 0 26px #22c55e55}
+.conf{position:absolute;width:7px;height:3px;border-radius:2px;opacity:.85}
+.conf.c1{left:12%;top:16px;background:#f472b6;transform:rotate(35deg)}
+.conf.c2{left:20%;top:44px;background:#f5b301;transform:rotate(-25deg)}
+.conf.c3{right:12%;top:14px;background:#38bdf8;transform:rotate(-35deg)}
+.conf.c4{right:20%;top:46px;background:#a78bfa;transform:rotate(25deg)}
+.iochip{flex:1;text-align:center;padding:11px 6px;border-radius:15px;font-size:13.5px;font-weight:600}
+.iochip.in{background:#e2f7ec;color:#067a44;border:1px solid #b9e8cd}
+.iochip.out{background:#fdecec;color:#b4232b;border:1px solid #f6c9cb}
+body.dark .iochip.in{background:#0f2e20;color:#5eeaa0;border-color:#1d5c3d}
+body.dark .iochip.out{background:#33191d;color:#ff9aa0;border-color:#5c272d}
+.bigbtn{padding:18px 10px;font-size:16.5px;border-radius:19px}
+.saveband{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px 16px;margin:12px 0;border-radius:19px;background:linear-gradient(120deg,#fff3d1,#ffe3a1);color:#7a5200;border:1.5px solid #f0c75e;box-shadow:0 10px 24px #f5b30133;font-size:16px}
+body.dark .saveband{background:linear-gradient(120deg,#3d2f08,#5c430c);color:#ffd97a;border-color:#a97e1e}
+.saveband img{height:48px;width:auto;margin:-8px 0;filter:drop-shadow(0 6px 10px #0005)}
+.catic{width:46px;height:46px;font-size:22px;box-shadow:inset 0 2px 3px #ffffff88,inset 0 -4px 7px #0003,0 6px 14px #0003}
+.chk{border-radius:10px;box-shadow:0 3px 8px #0002}
+.chk.on{color:#fff;box-shadow:0 5px 12px #0a9d5855}
+.selo{font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.selo.ok{background:#e2f7ec;color:#067a44}
+.selo.warn{background:#fff1d6;color:#92600a}
+body.dark .selo.ok{background:#0f2e20;color:#5eeaa0}
+body.dark .selo.warn{background:#3a2d10;color:#ffd27b}
+.totalcard{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
+.pigmini{height:60px;width:auto;filter:drop-shadow(0 8px 14px #0005)}
+.fpill,.mpill{padding:9px 15px;font-size:13px}
+.dropzone{display:flex;flex-direction:column;align-items:center;gap:3px;padding:24px 14px;border-radius:20px;background:#f4edff;border:2px dashed #b98ae8;color:var(--txt);box-shadow:none;font-size:16px}
+body.dark .dropzone{background:#221a3d;border-color:#6d4bb0}
+.dropzone .dzic{font-size:42px;line-height:1.1}
+.chiprow{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.catchip{width:auto;min-height:0;padding:8px 13px;border-radius:99px;font-size:13px;font-weight:600;background:#f4f1fc;color:var(--txt);border:1.5px solid var(--line);box-shadow:none}
+body.dark .catchip{background:#22223a;border-color:#383856}
+.catchip.on{background:linear-gradient(135deg,#9b30e8,#5b2ee5);color:#fff;border-color:transparent;box-shadow:0 6px 14px #820ad14d}
+.maisgrid button{border-radius:22px;padding:18px 8px}
+.maisgrid .mic{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(145deg,#efe7fd,#ddd0fb);box-shadow:inset 0 2px 3px #ffffffaa,0 6px 14px #820ad122}
+body.dark .maisgrid .mic{background:linear-gradient(145deg,#33255c,#241a45)}
+.ccard{border-radius:24px;border:1px solid #ffffff38;box-shadow:0 18px 38px #0006}
+.cardic{border-radius:11px;box-shadow:0 6px 14px #0005}
+.modal{border-radius:26px}
+.avatar{box-shadow:0 12px 28px #0004,inset 0 2px 4px #ffffff77}
+@media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
 </style>
 </head>
 <body>
@@ -196,8 +277,8 @@ const BRL=v=>{const cur=(typeof D!=='undefined'&&D&&D.settings&&D.settings.curre
   const loc=LOCALES[(typeof D!=='undefined'&&D&&D.settings&&D.settings.lang)||'pt-BR']||'pt-BR';
   try{return (+v||0).toLocaleString(loc,{style:'currency',currency:cur});}catch(e){return (+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}};
 const I18N={
-'en':{'Início':'Home','Lançar':'Add','Fixas e cartões':'Fixed & cards','Futuros':'Future','Dívida':'Debt','Posso comprar?':'Can I buy it?','Relatório':'Report','Imprevistos':'Unexpected','Pontos':'Points','Investir':'Invest','Gráficos':'Charts','Ajustes':'Settings','Renda do mês':'Monthly income','Gastos do mês':'Monthly expenses','Contas fixas':'Fixed bills','Imprevistos':'Unexpected','Pontos acumulados':'Points earned','Guardado + investido':'Saved + invested','Sugestão de investimento':'Investment suggestion','Salvar gasto':'Save expense','Novo gasto':'New expense','Descrição':'Description','Valor (R$)':'Amount','Valor total (R$)':'Total amount','Data':'Date','Categoria':'Category','Subcategoria':'Subcategory','Cartão (opcional)':'Card (optional)','Parcelas (total)':'Installments (total)','Parcelas já pagas':'Installments paid','Editar':'Edit','Excluir':'Delete','Cancelar':'Cancel','Salvar alterações':'Save changes','Contas fixas mensais':'Monthly fixed bills','Renda familiar (editável)':'Family income (editable)','Adicionar renda':'Add income','Adicionar conta fixa':'Add fixed bill','Cartões de crédito':'Credit cards','Cadastrar cartão':'Add card','Nome do cartão':'Card name','Dono':'Owner','Limite (R$)':'Limit','Fecha dia':'Closes on day','Vence dia':'Due on day','Gastos futuros':'Future expenses','Planejar um gasto futuro':'Plan a future expense','Adicionar ao planejamento':'Add to plan','Reserva de emergência':'Emergency reserve','Valor guardado (editável, R$)':'Saved amount (editable)','Pontos e metas':'Points & goals','Criar meta':'Create goal','Investimentos':'Investments','Quanto guardar?':'How much to save?','Ver projeção':'View projection','Fechar projeção':'Close projection','Cadastrar investimento':'Add investment','Relatório do mês':'Monthly report','Pra onde foi o dinheiro':'Where the money went','Faturas dos cartões':'Card bills','Gastos do mês, um a um':'Expenses, one by one','Perfis da família':'Family profiles','Categorias':'Categories','Adicionar':'Add','Salvar alertas':'Save alerts','Sair da conta':'Log out','Trocar':'Switch','Ocultar':'Hide','Mostrar':'Show','Simular':'Simulate','Contas do mês':'Monthly bills','Ver relatório':'View report','Foto da nota ou PDF (nota/fatura)':'Receipt photo or PDF (receipt/bill)','Arquivo (imagem ou PDF)':'File (image or PDF)','Gastos recentes':'Recent expenses','Detalhar':'Details','Fechar':'Close','Paguei':'Paid','Desmarcar':'Unmark','Excluir item?':'Delete item?','Travar com a digital':'Lock with fingerprint','Ativar digital neste celular':'Enable fingerprint on this phone','Idioma e moeda':'Language & currency','Idioma':'Language','Moeda':'Currency','Salvar':'Save','Nenhum gasto ainda.':'No expenses yet.','Nenhuma conta fixa.':'No fixed bills.','Com aportes':'With deposits','Sem aportes':'No deposits','Valor final':'Final value','Total investido':'Total invested','Juros ganhos':'Interest earned','Taxa usada':'Rate used','Instalar no iPhone':'Install on iPhone','Ver o tutorial':'See the tutorial','Próximo':'Next','Pular':'Skip','Concluir':'Done','Ver quantos meses':'How many months to show','Detalhes':'Details','Lembretes por e-mail':'Email reminders','Compartilhar':'Share','Adicionar à Tela de Início':'Add to Home Screen','Entendi':'Got it','O dinheiro da família, organizado.':'Your family money, organized.','Desbloquear com a digital':'Unlock with fingerprint','Confirme que é você pra ver as finanças.':'Confirm it is you to see the finances.','Digital não reconhecida. Tente de novo ou entre com a senha.':'Fingerprint not recognized. Try again or sign in with the password.','Desbloqueado!':'Unlocked!','Confirmando...':'Confirming...','Entrar com a senha da família':'Sign in with the family password','Esqueci minha senha':'I forgot my password'},
-'es':{'Início':'Inicio','Lançar':'Agregar','Fixas e cartões':'Fijos y tarjetas','Futuros':'Futuros','Dívida':'Deuda','Posso comprar?':'¿Puedo comprarlo?','Relatório':'Informe','Imprevistos':'Imprevistos','Pontos':'Puntos','Investir':'Invertir','Gráficos':'Gráficos','Ajustes':'Ajustes','Renda do mês':'Ingreso del mes','Gastos do mês':'Gastos del mes','Contas fixas':'Gastos fijos','Pontos acumulados':'Puntos acumulados','Guardado + investido':'Ahorrado + invertido','Sugestão de investimento':'Sugerencia de inversión','Salvar gasto':'Guardar gasto','Novo gasto':'Nuevo gasto','Descrição':'Descripción','Valor (R$)':'Monto','Valor total (R$)':'Monto total','Data':'Fecha','Categoria':'Categoría','Subcategoria':'Subcategoría','Cartão (opcional)':'Tarjeta (opcional)','Parcelas (total)':'Cuotas (total)','Parcelas já pagas':'Cuotas pagadas','Editar':'Editar','Excluir':'Eliminar','Cancelar':'Cancelar','Salvar alterações':'Guardar cambios','Adicionar renda':'Agregar ingreso','Adicionar conta fixa':'Agregar gasto fijo','Cartões de crédito':'Tarjetas de crédito','Cadastrar cartão':'Agregar tarjeta','Nome do cartão':'Nombre de la tarjeta','Dono':'Titular','Limite (R$)':'Límite','Fecha dia':'Cierra el día','Vence dia':'Vence el día','Gastos futuros':'Gastos futuros','Planejar um gasto futuro':'Planificar un gasto futuro','Adicionar ao planejamento':'Agregar al plan','Reserva de emergência':'Reserva de emergencia','Pontos e metas':'Puntos y metas','Criar meta':'Crear meta','Investimentos':'Inversiones','Quanto guardar?':'¿Cuánto ahorrar?','Ver projeção':'Ver proyección','Fechar projeção':'Cerrar proyección','Cadastrar investimento':'Agregar inversión','Relatório do mês':'Informe del mes','Pra onde foi o dinheiro':'A dónde fue el dinero','Faturas dos cartões':'Facturas de tarjetas','Perfis da família':'Perfiles de la familia','Categorias':'Categorías','Adicionar':'Agregar','Salvar alertas':'Guardar alertas','Sair da conta':'Cerrar sesión','Trocar':'Cambiar','Ocultar':'Ocultar','Mostrar':'Mostrar','Simular':'Simular','Contas do mês':'Cuentas del mes','Ver relatório':'Ver informe','Foto da nota ou PDF (nota/fatura)':'Foto del recibo o PDF','Arquivo (imagem ou PDF)':'Archivo (imagen o PDF)','Gastos recentes':'Gastos recientes','Detalhar':'Detalles','Fechar':'Cerrar','Paguei':'Pagado','Excluir item?':'¿Eliminar elemento?','Travar com a digital':'Bloquear con huella','Idioma e moeda':'Idioma y moneda','Idioma':'Idioma','Moeda':'Moneda','Salvar':'Guardar','Com aportes':'Con aportes','Sem aportes':'Sin aportes','Valor final':'Valor final','Total investido':'Total invertido','Juros ganhos':'Intereses ganados','Taxa usada':'Tasa usada','Instalar no iPhone':'Instalar en iPhone','Ver o tutorial':'Ver el tutorial','Próximo':'Siguiente','Pular':'Saltar','Concluir':'Terminar','Ver quantos meses':'Cuántos meses mostrar','Detalhes':'Detalles','Lembretes por e-mail':'Recordatorios por correo','Compartilhar':'Compartir','Adicionar à Tela de Início':'Añadir a pantalla de inicio','Entendi':'Entendido','O dinheiro da família, organizado.':'El dinero de la familia, organizado.','Desbloquear com a digital':'Desbloquear con la huella','Confirme que é você pra ver as finanças.':'Confirma que eres tú para ver las finanzas.','Digital não reconhecida. Tente de novo ou entre com a senha.':'Huella no reconocida. Inténtalo de nuevo o entra con la contraseña.','Desbloqueado!':'¡Desbloqueado!','Confirmando...':'Confirmando...','Entrar com a senha da família':'Entrar con la contraseña de la familia','Esqueci minha senha':'Olvidé mi contraseña'}};
+'en':{'Início':'Home','Lançar':'Add','Fixas e cartões':'Fixed & cards','Futuros':'Future','Dívida':'Debt','Posso comprar?':'Can I buy it?','Relatório':'Report','Imprevistos':'Unexpected','Pontos':'Points','Investir':'Invest','Gráficos':'Charts','Ajustes':'Settings','Renda do mês':'Monthly income','Gastos do mês':'Monthly expenses','Contas fixas':'Fixed bills','Imprevistos':'Unexpected','Pontos acumulados':'Points earned','Guardado + investido':'Saved + invested','Sugestão de investimento':'Investment suggestion','Salvar gasto':'Save expense','Novo gasto':'New expense','Descrição':'Description','Valor (R$)':'Amount','Valor total (R$)':'Total amount','Data':'Date','Categoria':'Category','Subcategoria':'Subcategory','Cartão (opcional)':'Card (optional)','Parcelas (total)':'Installments (total)','Parcelas já pagas':'Installments paid','Editar':'Edit','Excluir':'Delete','Cancelar':'Cancel','Salvar alterações':'Save changes','Contas fixas mensais':'Monthly fixed bills','Renda familiar (editável)':'Family income (editable)','Adicionar renda':'Add income','Adicionar conta fixa':'Add fixed bill','Cartões de crédito':'Credit cards','Cadastrar cartão':'Add card','Nome do cartão':'Card name','Dono':'Owner','Limite (R$)':'Limit','Fecha dia':'Closes on day','Vence dia':'Due on day','Gastos futuros':'Future expenses','Planejar um gasto futuro':'Plan a future expense','Adicionar ao planejamento':'Add to plan','Reserva de emergência':'Emergency reserve','Valor guardado (editável, R$)':'Saved amount (editable)','Pontos e metas':'Points & goals','Criar meta':'Create goal','Investimentos':'Investments','Quanto guardar?':'How much to save?','Ver projeção':'View projection','Fechar projeção':'Close projection','Cadastrar investimento':'Add investment','Relatório do mês':'Monthly report','Pra onde foi o dinheiro':'Where the money went','Faturas dos cartões':'Card bills','Gastos do mês, um a um':'Expenses, one by one','Perfis da família':'Family profiles','Categorias':'Categories','Adicionar':'Add','Salvar alertas':'Save alerts','Sair da conta':'Log out','Trocar Conta':'Switch account','Trocar':'Switch','Ocultar':'Hide','Mostrar':'Show','Simular':'Simulate','Contas do mês':'Monthly bills','Ver relatório':'View report','Foto da nota ou PDF (nota/fatura)':'Receipt photo or PDF (receipt/bill)','Arquivo (imagem ou PDF)':'File (image or PDF)','Gastos recentes':'Recent expenses','Detalhar':'Details','Fechar':'Close','Paguei':'Paid','Desmarcar':'Unmark','Excluir item?':'Delete item?','Travar com a digital':'Lock with fingerprint','Ativar digital neste celular':'Enable fingerprint on this phone','Idioma e moeda':'Language & currency','Idioma':'Language','Moeda':'Currency','Salvar':'Save','Nenhum gasto ainda.':'No expenses yet.','Nenhuma conta fixa.':'No fixed bills.','Com aportes':'With deposits','Sem aportes':'No deposits','Valor final':'Final value','Total investido':'Total invested','Juros ganhos':'Interest earned','Taxa usada':'Rate used','Instalar no iPhone':'Install on iPhone','Ver o tutorial':'See the tutorial','Próximo':'Next','Pular':'Skip','Concluir':'Done','Ver quantos meses':'How many months to show','Detalhes':'Details','Lembretes por e-mail':'Email reminders','Compartilhar':'Share','Adicionar à Tela de Início':'Add to Home Screen','Entendi':'Got it','O dinheiro da família, organizado.':'Your family money, organized.','Desbloquear com a digital':'Unlock with fingerprint','Confirme que é você pra ver as finanças.':'Confirm it is you to see the finances.','Digital não reconhecida. Tente de novo ou entre com a senha.':'Fingerprint not recognized. Try again or sign in with the password.','Desbloqueado!':'Unlocked!','Confirmando...':'Confirming...','Entrar com a senha da família':'Sign in with the family password','Esqueci minha senha':'I forgot my password'},
+'es':{'Início':'Inicio','Lançar':'Agregar','Fixas e cartões':'Fijos y tarjetas','Futuros':'Futuros','Dívida':'Deuda','Posso comprar?':'¿Puedo comprarlo?','Relatório':'Informe','Imprevistos':'Imprevistos','Pontos':'Puntos','Investir':'Invertir','Gráficos':'Gráficos','Ajustes':'Ajustes','Renda do mês':'Ingreso del mes','Gastos do mês':'Gastos del mes','Contas fixas':'Gastos fijos','Pontos acumulados':'Puntos acumulados','Guardado + investido':'Ahorrado + invertido','Sugestão de investimento':'Sugerencia de inversión','Salvar gasto':'Guardar gasto','Novo gasto':'Nuevo gasto','Descrição':'Descripción','Valor (R$)':'Monto','Valor total (R$)':'Monto total','Data':'Fecha','Categoria':'Categoría','Subcategoria':'Subcategoría','Cartão (opcional)':'Tarjeta (opcional)','Parcelas (total)':'Cuotas (total)','Parcelas já pagas':'Cuotas pagadas','Editar':'Editar','Excluir':'Eliminar','Cancelar':'Cancelar','Salvar alterações':'Guardar cambios','Adicionar renda':'Agregar ingreso','Adicionar conta fixa':'Agregar gasto fijo','Cartões de crédito':'Tarjetas de crédito','Cadastrar cartão':'Agregar tarjeta','Nome do cartão':'Nombre de la tarjeta','Dono':'Titular','Limite (R$)':'Límite','Fecha dia':'Cierra el día','Vence dia':'Vence el día','Gastos futuros':'Gastos futuros','Planejar um gasto futuro':'Planificar un gasto futuro','Adicionar ao planejamento':'Agregar al plan','Reserva de emergência':'Reserva de emergencia','Pontos e metas':'Puntos y metas','Criar meta':'Crear meta','Investimentos':'Inversiones','Quanto guardar?':'¿Cuánto ahorrar?','Ver projeção':'Ver proyección','Fechar projeção':'Cerrar proyección','Cadastrar investimento':'Agregar inversión','Relatório do mês':'Informe del mes','Pra onde foi o dinheiro':'A dónde fue el dinero','Faturas dos cartões':'Facturas de tarjetas','Perfis da família':'Perfiles de la familia','Categorias':'Categorías','Adicionar':'Agregar','Salvar alertas':'Guardar alertas','Sair da conta':'Cerrar sesión','Trocar Conta':'Cambiar cuenta','Trocar':'Cambiar','Ocultar':'Ocultar','Mostrar':'Mostrar','Simular':'Simular','Contas do mês':'Cuentas del mes','Ver relatório':'Ver informe','Foto da nota ou PDF (nota/fatura)':'Foto del recibo o PDF','Arquivo (imagem ou PDF)':'Archivo (imagen o PDF)','Gastos recentes':'Gastos recientes','Detalhar':'Detalles','Fechar':'Cerrar','Paguei':'Pagado','Excluir item?':'¿Eliminar elemento?','Travar com a digital':'Bloquear con huella','Idioma e moeda':'Idioma y moneda','Idioma':'Idioma','Moeda':'Moneda','Salvar':'Guardar','Com aportes':'Con aportes','Sem aportes':'Sin aportes','Valor final':'Valor final','Total investido':'Total invertido','Juros ganhos':'Intereses ganados','Taxa usada':'Tasa usada','Instalar no iPhone':'Instalar en iPhone','Ver o tutorial':'Ver el tutorial','Próximo':'Siguiente','Pular':'Saltar','Concluir':'Terminar','Ver quantos meses':'Cuántos meses mostrar','Detalhes':'Detalles','Lembretes por e-mail':'Recordatorios por correo','Compartilhar':'Compartir','Adicionar à Tela de Início':'Añadir a pantalla de inicio','Entendi':'Entendido','O dinheiro da família, organizado.':'El dinero de la familia, organizado.','Desbloquear com a digital':'Desbloquear con la huella','Confirme que é você pra ver as finanças.':'Confirma que eres tú para ver las finanzas.','Digital não reconhecida. Tente de novo ou entre com a senha.':'Huella no reconocida. Inténtalo de nuevo o entra con la contraseña.','Desbloqueado!':'¡Desbloqueado!','Confirmando...':'Confirmando...','Entrar com a senha da família':'Entrar con la contraseña de la familia','Esqueci minha senha':'Olvidé mi contraseña'}};
 function translateDOM(){
   const lang=D&&D.settings&&D.settings.lang;if(!lang||lang==='pt-BR')return;
   const dict=I18N[lang];if(!dict)return;
@@ -246,7 +327,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=76;
+const APP_VERSION=77;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -424,7 +505,11 @@ const KEYWORDS=[['pizza','Alimentação','Pizza'],['pastel','Alimentação','Pas
 function autoCat(desc){const d=(desc||'').toLowerCase();for(const[k,c,sub]of KEYWORDS)if(d.includes(k))return[c,sub];return null;}
 function subOptions(cat,sel){return (SUBCATS[cat]||['Outros']).map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');}
 const CAT_STYLE={'Mercado':['🛒','#22c55e'],'Moradia':['🏠','#38bdf8'],'Transporte':['🚗','#f59e0b'],'Saúde':['💊','#f472b6'],'Lazer':['🎉','#a855f7'],'Alimentação':['🍔','#f97316'],'Assinaturas':['🔁','#6366f1'],'Contas da casa':['💡','#eab308'],'Imprevistos':['⚠️','#ef4444'],'Outros':['📦','#94a3b8']};
-const catIcon=c=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];return `<span class="catic" style="background:${st[1]}26">${st[0]}</span>`;};
+const catIcon=c=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];return `<span class="catic" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${st[0]}</span>`;};
+const fixedIcon=f=>{const d=(f.desc||'').toLowerCase();
+  const m=[[/energia|luz|cpfl/,'💡','#eab308'],[/internet|wifi|wi-fi/,'📶','#38bdf8'],[/água|agua|esgoto/,'💧','#0ea5e9'],[/reméd|remed|farm/,'💊','#f472b6'],[/carro|financiamento/,'🚗','#f59e0b'],[/celular|telefone/,'📱','#a78bfa'],[/casa|aluguel|condom|direcional|imóvel|imovel/,'🏠','#38bdf8'],[/plano|saúde|saude|convênio|convenio/,'🏥','#34d399'],[/escola|faculdade|curso/,'🎓','#fb923c'],[/seguro/,'🛡️','#94a3b8']];
+  for(const[re,ic,cor]of m)if(re.test(d))return `<span class="catic" style="background:linear-gradient(145deg,${cor}dd,${cor}77)">${ic}</span>`;
+  return catIcon(f.category);};
 function brandStyle(name){const n=(name||'').toLowerCase();
   if(n.includes('nubank')||n.includes('nu '))return['linear-gradient(135deg,#820ad1,#5b2ee5)','nubank'];
   if(n.includes('mercado pago')||n.includes('mercadopago'))return['linear-gradient(135deg,#009ee3,#0077b6)','mercado pago'];
@@ -581,12 +666,11 @@ function render(){
   if(tutStep!==null)$('#app').insertAdjacentHTML('beforeend',tutCard());
   translateDOM();
 }
-function head(title){const p=profile(profileId);
+function head(title){const p=profile(profileId);const ini=title.includes('Início');
   return `<div class="bankhead"><div class="row" style="align-items:center">
     <div class="havatar" style="background:${p.color}">${esc((p.name||'?')[0].toUpperCase())}</div>
-    <div><div class="mut">Olá, ${esc(p.name)} 👋</div><h1>${title}</h1>
-    <div class="mut">${esc(family.name)}</div></div>
-    <button class="eye" onclick="profileId='';localStorage.removeItem('ff_profile');render()">Trocar</button></div></div>`;}
+    <div style="flex:1;min-width:0">${ini?`<h1>Olá, ${esc(p.name)}! 👋</h1><div class="mut">${esc(family.name)}</div>`:`<div class="mut">Olá, ${esc(p.name)}! 👋</div><h1>${title}</h1>`}</div>
+    <button class="eye" onclick="profileId='';localStorage.removeItem('ff_profile');render()">⇄ Trocar Conta</button></div></div>`;}
 let pendingDel=null;
 function del(coll,id){const it=(D[coll]||[]).find(x=>x.id===id);pendingDel={coll,id};
   const name=it?(it.desc||it.name||'este item'):'este item';
@@ -884,21 +968,20 @@ function inicio(){
   const sug=suggestion();
   $('#app').innerHTML=head('🏠 Início')+`
   ${iosInstallHint()}
-  <div class="card" style="margin-top:14px"><div class="row" style="align-items:center"><div>
-    <div class="mut" style="color:${saldo<0?'var(--red)':'var(--grn)'};font-weight:700">${saldoLabel(saldo)} de ${monthName(mk)} depois de tudo</div>
-    <div class="balance hv" style="color:${saldo<0?'var(--red)':'var(--grn)'}">${BRL(saldo)}</div>
-</div>
+  <div class="card balcard"><div class="row" style="align-items:center"><div class="mut balabel" style="flex:1">Saldo disponível · ${monthName(mk)}</div>
     <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
-    <div class="row" style="margin-top:10px">
-      <div style="flex:1"><span class="mut">⬆️ Entradas</span> <b class="hv" style="color:var(--grn)">${BRL(inc)}</b></div>
-      <div style="flex:1;text-align:right"><span class="mut">⬇️ Saídas</span> <b class="hv" style="color:var(--red)">${BRL(committed)}</b></div>
+    <div class="balwrap"><span class="conf c1"></span><span class="conf c2"></span><span class="conf c3"></span><span class="conf c4"></span><div class="balance hv" style="color:${saldo<0?'var(--red)':'#22c55e'}">${BRL(saldo)}</div></div>
+    <div class="mut" style="color:${saldo<0?'var(--red)':'var(--grn)'};font-weight:700;text-align:center">${saldoLabel(saldo)} depois de tudo</div>
+    <div class="row" style="margin-top:12px">
+      <div class="iochip in">⬆️ Entradas: <b class="hv">${BRL(inc)}</b></div>
+      <div class="iochip out">⬇️ Saídas: <b class="hv">${BRL(committed)}</b></div>
     </div></div>
   ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>⏰ Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
-  <div class="row" style="margin:12px 0"><button style="flex:2;padding:18px;font-size:17px" onclick="tab='lancar';render()">➕ Lançar gasto</button>
-  <button class="sec" onclick="tab='relatorio';render()">📊 Ver relatório</button></div>
+  <div class="row" style="margin:12px 0"><button class="bigbtn" style="flex:1.4" onclick="tab='lancar';render()">＋ Lançar gasto</button>
+  <button class="sec bigbtn" onclick="tab='relatorio';render()">📊 Ver relatório</button></div>
   ${nudgeCard()}
   ${aportesCard()}
-  ${sug.saldo>0?`<button class="sec" style="margin:12px 0" onclick="tab='invest';render()">💡 Guardar ${BRL(sug.sug)}/mês</button>`:''}
+  ${sug.saldo>0?`<button class="saveband" onclick="tab='invest';render()"><span>💡 Guardar ${BRL(sug.sug)}/mês</span><img src="/cofrinho.webp" alt=""></button>`:''}
   ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="tutwrap" style="position:static"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>Oi! Eu sou o Cofrinho 💰</h3><p class="mut">Primeira vez por aqui? Deixa eu te mostrar rapidinho como o app funciona.</p><div class="row"><button onclick="tutStart()">Me mostra!</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div></div>`:''}
   ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
     <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
@@ -917,7 +1000,7 @@ function mais(){
   const itens=[['cartoes','💳','Cartões'],['renda','💵','Renda'],['divida','📉','Dívida'],['simular','🤔','Posso comprar?'],['imprevistos','⚠️','Imprevistos'],['pontos','✈️','Pontos'],['invest','📈','Investir'],['graficos','📊','Gráficos'],['relatorio','📋','Relatório'],['ajustes','⚙️','Ajustes']];
   $('#app').innerHTML=head('☰ Mais')+`
   <div class="card"><div class="maisgrid">
-    ${itens.map(([k,ic,l])=>`<button class="sec" onclick="tab='${k}';render()"><span style="font-size:24px">${ic}</span>${l}</button>`).join('')}
+    ${itens.map(([k,ic,l])=>`<button class="sec" onclick="tab='${k}';render()"><span class="mic">${ic}</span>${l}</button>`).join('')}
   </div></div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
@@ -959,7 +1042,7 @@ function lancar(prefill={}){
   $('#app').innerHTML=head('➕ Lançar gasto')+`
   <div class="card"><h3>📷 Comprovante</h3>
     <input type="file" id="ocr_file" accept="image/*,.pdf" style="display:none" onchange="readFile(this)">
-    <button type="button" onclick="document.getElementById('ocr_file').click()">📸 Enviar foto ou PDF</button>
+    <button type="button" class="dropzone" onclick="document.getElementById('ocr_file').click()"><span class="dzic">📸</span><b>Enviar foto ou PDF</b><span class="mut">Comprovante / recibo · leitura automática</span></button>
     <label>Legenda (opcional)</label><input id="ocr_caption">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><button onclick="document.getElementById('gastoForm').classList.toggle('hidden')">➕ Novo gasto</button>
@@ -967,7 +1050,8 @@ function lancar(prefill={}){
     <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
     <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
-    <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value)">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
+    <div class="chiprow">${D.categories.map(c=>`<button type="button" class="catchip ${c===(prefill.category||D.categories[0])?'on':''}" onclick="chipCat(this,'${esc(c)}')">${(CAT_STYLE[c]||['📦'])[0]} ${esc(c)}</button>`).join('')}</div>
+    <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value);document.querySelectorAll('.catchip').forEach(x=>x.classList.toggle('on',x.textContent.trim().endsWith(this.value)))">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     <div><label>Subcategoria</label><select id="e_sub">${subOptions(prefill.category||D.categories[0],prefill.subcategory)}</select></div></div>
     <div class="row">
     <div><label>Cartão (opcional)</label><select id="e_card"><option value="">Sem cartão / débito / pix</option>
@@ -1013,6 +1097,7 @@ function lancar(prefill={}){
     <div id="ultimosGastos" class="hidden" style="margin-top:10px">
     ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum lançamento ainda.</p>'}</div></div>`;
 }
+function chipCat(el,c){const sel=$('#e_cat');if(!sel)return;sel.value=c;$('#e_sub').innerHTML=subOptions(c);document.querySelectorAll('.catchip').forEach(x=>x.classList.toggle('on',x===el));}
 function autoFillCat(){const a=autoCat($('#e_desc').value);if(!a)return;
   if(D.categories.includes(a[0])){$('#e_cat').value=a[0];$('#e_sub').innerHTML=subOptions(a[0],a[1]);}}
 function toggleNewCard(){$('#newcard').classList.toggle('hidden');}
@@ -1325,12 +1410,18 @@ function renda(){
     <label><input type="checkbox" id="i_rec" checked style="width:auto"> Repete todo mês</label>
     <div style="height:8px"></div><button id="i_btn" onclick="addIncome()">Salvar renda</button>`:''}</div>`;
 }
+let fixFilter='todas';
 function fixas(){
   const mk=curMonth();
+  const pagas=D.fixed.filter(f=>f.paidMonth===mk).length;
+  const vencendo=D.fixed.filter(f=>f.paidMonth!==mk).length;
+  const lista=D.fixed.filter(f=>fixFilter==='todas'||(fixFilter==='pagas'?f.paidMonth===mk:f.paidMonth!==mk));
   $('#app').innerHTML=head('📌 Contas fixas')+`
-  <div class="card"><h3>📌 Contas fixas — total ${BRL(fixedTotal())}/mês</h3>
-    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${f.paidMonth===mk?' · ✅ pago em '+monthName(mk):''}</div></div>
-      <div class="valcol"><b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}
+  <div class="card totalcard"><div><div class="mut">📌 Contas fixas</div><div class="big hv">${BRL(fixedTotal())}<span class="mut" style="font-size:14px"> /mês</span></div></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
+  <div class="row" style="margin:2px 0 10px">${[['todas','Todas ('+D.fixed.length+')'],['pagas','Pagas ('+pagas+')'],['vencendo','Vencendo ('+vencendo+')']].map(([k,l])=>`<button class="${fixFilter===k?'':'ghost'} sm fpill" onclick="fixFilter='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="card">
+    ${lista.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${fixedIcon(f)}<div style="flex:1;min-width:0"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div>
+      <div class="valcol">${f.paidMonth===mk?`<span class="selo ok">✓ Pago ${monthName(mk)}</span>`:(+f.day?`<span class="selo warn">⚠ Vence dia ${f.day}</span>`:'')}<b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||(D.fixed.length?'<p class="mut">Nenhuma conta neste filtro.</p>':'<p class="mut">Nenhuma conta fixa.</p>')}
     ${formBtn('fixed','Adicionar conta fixa')}
     ${showForm.fixed?`<label>Descrição</label><input id="f_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
@@ -1407,16 +1498,17 @@ function futuros(){
       <button class="ghost sm" onclick="futSel=addMonths(futSel,1);render()">›</button>
     </div>
     <div class="row" style="margin-top:10px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px">
-      ${rows.map(r=>`<button class="${r.mk===mk?'':'ghost'} sm" style="flex:none" onclick="futSel='${r.mk}';render()">${monthName(r.mk)}</button>`).join('')}
+      ${rows.map(r=>`<button class="${r.mk===mk?'':'ghost'} sm mpill" style="flex:none" onclick="futSel='${r.mk}';render()">${monthName(r.mk)}</button>`).join('')}
     </div>
     <div class="row" style="margin-top:10px">
-      ${[[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[36,'3 anos']].map(([n,l])=>`<button class="${futMonths===n?'':'ghost'} sm" onclick="setFutMonths(${n})">${l}</button>`).join('')}
+      ${[[6,'6 meses'],[12,'1 ano'],[24,'2 anos'],[36,'3 anos']].map(([n,l])=>`<button class="${futMonths===n?'':'ghost'} sm fpill" onclick="setFutMonths(${n})">${l}</button>`).join('')}
     </div>
   </div>
   <div class="card">
+    <div class="row" style="align-items:center"><div style="flex:1"><h3 style="margin:0">🔮 Previsão do mês · ${monthName(mk)}</h3></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
     <div class="item"><div style="flex:1">💵 Renda do mês</div><b class="hv">${BRL(inc)}</b></div>
     <h3 style="margin-top:14px">📌 Contas fixas</h3>
-    ${D.fixed.length?D.fixed.map(f=>`<div class="item"><div style="flex:1">${esc(f.desc)}<div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${isCur&&f.paidMonth===mk?' · ✅ paga':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa cadastrada.</p>'}
+    ${D.fixed.length?D.fixed.map(f=>`<div class="item">${fixedIcon(f)}<div style="flex:1;min-width:0"><b>${esc(f.desc)}</b><div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${isCur&&f.paidMonth===mk?' · ✅ paga':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa cadastrada.</p>'}
     ${invs.length?`<h3 style="margin-top:14px">💳 Faturas de cartão</h3>${invs.map(x=>`
       <div class="item"><div style="flex:1"><b>Fatura ${esc(x.c.name)}</b><div class="mut">${+x.c.due?'vence dia '+x.c.due:''}${x.c.paidInvoices&&x.c.paidInvoices[addMonths(mk,-payOffset(x.c))]?' · ✅ paga':''}</div></div><b class="hv">${BRL(x.v)}</b></div>
       ${x.lines.map(l=>`<div class="item" style="padding-left:14px"><div style="flex:1">${esc(l.desc)}<div class="mut">${l.info}</div></div><b class="hv">${BRL(l.v)}</b></div>`).join('')}`).join('')}`:''}
