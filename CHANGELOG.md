@@ -1,8 +1,24 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v75**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v76**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 24/12/2026 — Moedas caindo animadas no cofrinho (v76)
+
+- **v76** — Logo após a v75 ele pediu: "Mas as moedas tem que cair no
+  cofrinho de forma animada". Técnica: uma moeda foi recortada da
+  própria imagem dele (`public/moeda.webp`, ~3 KB, com o brilho
+  recomposto) e cai em loop sobre uma versão do porquinho sem as
+  moedas de cima (`public/cofrinho-base.webp`, ~32 KB; moeda da fenda
+  mantida, sem remendo visível sobre o roxo). Três moedas descem com
+  balanço, giro e brilho de estrelinha ao entrar na fenda, atrás do
+  porquinho (somem na fenda), só com transform/opacity em CSS.
+  Animado na tela de abertura (teto de 1,2s e toque dispensa
+  intactos) e no modal de atualização; avatar do tutorial/balões
+  segue estático no tamanho pequeno. `prefers-reduced-motion`: sem
+  queda, moedas paradas nas posições originais. Só visual, nenhum
+  comportamento mudou.
 
 ## 24/12/2026 — Porquinho 3D de verdade, sem fundo branco (v75)
 
