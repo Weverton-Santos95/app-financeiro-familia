@@ -1,8 +1,28 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v80**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v81**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 25/12/2026 — Mais rápido, mais leve, menos redundante (v81)
+
+- **v81** — Otimizações da auditoria pedida por ele (sistemas e
+  códigos mais rápidos, leves e sem redundância), sem remover
+  funcionalidade e sem mudar o visual premium. Ícones 3D de
+  192px para 96px (exibidos a 24–60px, nítidos em retina):
+  732 → 290 KB. Porquinho de 480px para 320px: −45 KB.
+  Código morto removido (`showPiggyDone`, `addFuture`,
+  `futureEditForm` — definidas e nunca chamadas; varredura
+  confirmou que eram as únicas). `render()` sem trabalho
+  repetido: limpezas e cache de cálculos só quando os dados
+  mudam, barra inferior só reconstruída quando a aba muda.
+  Service worker cache-first com atualização em segundo plano
+  (abre instantâneo; `/api/` e o check de versão seguem sempre
+  da rede, atualização obrigatória intacta) e precache enxuto
+  (casca + barra inferior + essenciais do Início; os demais
+  ícones entram no cache ao usar). Duplicatas legadas da raiz
+  do repositório (`index.html`, `sw.js` e `version.json` da
+  v55; a produção serve `public/`) removidas da fonte local.
 
 ## 25/12/2026 — Ícones 3D premium em tudo, zero emoji (v80)
 
