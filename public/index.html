@@ -373,7 +373,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=80;
+const APP_VERSION=81;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -428,17 +428,6 @@ function showPiggyFilling(){
       const msg=document.getElementById('pigMsg');if(msg)msg.textContent='O cofrinho encheu: você já está na versão mais nova, com todas as funções.';
       const b=document.getElementById('pigBtn');if(b)b.classList.remove('hidden');}
   },220);
-}
-function showPiggyDone(){
-  if(document.getElementById('updBlock'))return;
-  const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
-  m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:center">
-    <h3><img class="ic" src="/icones/festa.webp" alt="" onerror="this.remove()">App atualizado!</h3>
-    ${pigImg()}
-    <p class="mut">O cofrinho encheu: você já está na versão mais nova, com todas as funções.</p>
-    <div style="height:8px"></div><button onclick="document.getElementById('updBlock').remove()">Continuar</button></div></div>`;
-  document.body.appendChild(m);
-
 }
 function showUpdateBlock(v){
   if(document.getElementById('updBlock'))return;
@@ -531,7 +520,8 @@ function nudgeCard(){const d=daysSinceLaunch();if(d<2)return'';
     localStorage.setItem('ff_nudge_notif',today());
     try{new Notification('Cofrinho chamando',{icon:'/cofrinho.webp',body:'Faz '+d+' dias que nada é lançado no Finanças da Família. Lança rapidinho?'});}catch(e){}}
   return `<div class="tutwrap" style="position:static"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>Faz ${d} dias que nada é lançado por aqui ${ic('olho','sm solo')}</h3><p class="mut">Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle.</p><div class="row"><button onclick="tab='lancar';render()">${ic('mais','sm')}Lançar agora</button><button class="ghost" onclick="localStorage.setItem('ff_nudge_dismiss',today());render()">Hoje não</button></div></div></div>`;}
-function save(){cacheLocal();localStorage.setItem('ff_dirty','1');
+let _dataVer=0,_cleanVer=-1,_cleanRef=null,_navKey='';
+function save(){_dataVer++;cacheLocal();localStorage.setItem('ff_dirty','1');
   if(!navigator.onLine)syncBar('Offline — guardado no celular, sincroniza ao voltar a internet',true,'offline');
   clearTimeout(saveT);saveT=setTimeout(()=>syncNow(false),400);}
 window.addEventListener('online',()=>syncNow(true));
@@ -698,18 +688,25 @@ function suggestion(){
    ============================================================ */
 function render(){
   hideSplash();
-  _invCache.clear();
-  if(D&&D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
-  if(D&&D.deletedIds&&D.deletedIds.length){let mudou=false;for(const c of COLLS){const antes=(D[c]||[]).length;D[c]=(D[c]||[]).filter(x=>!D.deletedIds.includes(x.id));if(D[c].length!==antes)mudou=true;}if(mudou)save();}
-  try{const nl=localStorage.getItem('ff_newlang'),nc=localStorage.getItem('ff_newcur');
-    if(D&&nl){D.settings.lang=nl;D.settings.currency=nc||'BRL';localStorage.removeItem('ff_newlang');localStorage.removeItem('ff_newcur');save();}}catch(e){}
+  /* Limpezas e cache de cálculos só quando os dados mudam (save() ou troca
+     do objeto D no login/sync), não a cada render. */
+  if(D&&(_cleanRef!==D||_cleanVer!==_dataVer)){
+    _invCache.clear();
+    if(D.categories&&!D.categories.includes('Alimentação')){D.categories.splice(1,0,'Alimentação');save();}
+    if(D.deletedIds&&D.deletedIds.length){let mudou=false;const dead=new Set(D.deletedIds);for(const c of COLLS){const antes=(D[c]||[]).length;D[c]=(D[c]||[]).filter(x=>!dead.has(x.id));if(D[c].length!==antes)mudou=true;}if(mudou)save();}
+    try{const nl=localStorage.getItem('ff_newlang'),nc=localStorage.getItem('ff_newcur');
+      if(nl){D.settings.lang=nl;D.settings.currency=nc||'BRL';localStorage.removeItem('ff_newlang');localStorage.removeItem('ff_newcur');save();}}catch(e){}
+    _cleanRef=D;_cleanVer=_dataVer;
+  }
   if(locked&&token&&D)return lockScreen();
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
   $('#nav').classList.remove('hidden');
   const tabs=[['inicio','casa','Início'],['lancar','mais','Lançar'],['fixas','alfinete','Contas'],['futuros','bola-cristal','Futuros'],['mais','menu','Mais']];
   const noMais=['cartoes','renda','divida','simular','imprevistos','pontos','invest','graficos','relatorio','ajustes','mais','xray'];
-  $('#nav').innerHTML=tabs.map(([k,nome,l])=>{const on=tab===k||(k==='mais'&&noMais.includes(tab));return `<button class="${on?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic3d(nome)}</span>${l}</button>`;}).join('');
+  const navKey=noMais.includes(tab)?'mais':tab;
+  if(_navKey!==navKey||!$('#nav').innerHTML){_navKey=navKey;
+    $('#nav').innerHTML=tabs.map(([k,nome,l])=>`<button class="${navKey===k?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic3d(nome)}</span>${l}</button>`).join('');}
   ({inicio,lancar,fixas,cartoes,renda,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray,mais}[tab]||inicio)();
   if(tutStep!==null)$('#app').insertAdjacentHTML('beforeend',tutCard());
   translateDOM();
@@ -1583,10 +1580,6 @@ function futuros(){
       <p class="mut">${drops.length?ic('grafico-descendo','sm')+drops.join(' · '):'As contas ficam no mesmo nível nesse período.'}</p>`;})()}
   </div>`;
 }
-function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
-  const data={desc:$('#fu_desc').value.trim(),amount:a,month:$('#fu_month').value||curMonth()};
-  if(editId.future){Object.assign(D.future.find(x=>x.id===editId.future)||{},data);editId.future=null;}else D.future.push({id:uid(),...data});
-  save();render();}
 
 
 /* Quando a dívida acaba */
@@ -2127,12 +2120,6 @@ function saveFixedEdit(id){
   if(!val('#ef_desc').trim()||!(a>0))return alert('Preencha descrição e valor.');
   Object.assign(f,{desc:val('#ef_desc').trim(),amount:a,day:val('#ef_day'),category:val('#ef_cat')});
   finishEdit('fixed');
-}
-function futureEditForm(f){
-  return editBox(`<b>Editar gasto futuro</b>
-  <label>O que vocês querem fazer/comprar</label><input id="fu2_desc" value="${esc(f.desc)}">
-  <div class="row">${numFld('Valor (R$)','fu2_amount',f.amount)}${fld('Mês',`<input id="fu2_month" type="month" value="${f.month}">`)}</div>
-  ${editActions('future','saveFutureEdit',f.id)}`);
 }
 function saveFutureEdit(id){
   const f=findItem('future',id);if(!f)return;

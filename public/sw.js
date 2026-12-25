@@ -1,9 +1,19 @@
 // Service worker do app Finanças da Família (PWA instalável).
-// Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v80';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/cofrinho.webp', '/cofrinho-base.webp', '/moeda.webp', '/icones/alerta.webp', '/icones/alfinete.webp', '/icones/alvo.webp', '/icones/aviao.webp', '/icones/barras.webp', '/icones/boia.webp', '/icones/bola-cristal.webp', '/icones/caixa.webp', '/icones/camera.webp', '/icones/capsula.webp', '/icones/carrinho.webp', '/icones/carro.webp', '/icones/cartao.webp', '/icones/casa.webp', '/icones/celular.webp', '/icones/coracao.webp', '/icones/dinheiro.webp', '/icones/engrenagem.webp', '/icones/escudo.webp', '/icones/formatura.webp', '/icones/gota.webp', '/icones/grafico-descendo.webp', '/icones/grafico-subindo.webp', '/icones/hamburguer.webp', '/icones/hospital.webp', '/icones/lampada.webp', '/icones/mais.webp', '/icones/pipoca.webp', '/icones/play.webp', '/icones/prancheta.webp', '/icones/sacola.webp', '/icones/wifi.webp', '/icones/menu.webp', '/icones/lapis.webp', '/icones/lixeira.webp', '/icones/cadeado.webp', '/icones/digital.webp', '/icones/sino.webp', '/icones/olho.webp', '/icones/calendario.webp', '/icones/relogio.webp', '/icones/chave.webp', '/icones/email.webp', '/icones/compartilhar.webp', '/icones/baixar.webp', '/icones/sair.webp', '/icones/globo.webp', '/icones/lua.webp', '/icones/sol.webp', '/icones/ajuda.webp', '/icones/foguete.webp', '/icones/trofeu.webp', '/icones/estrela.webp', '/icones/check.webp', '/icones/xis.webp', '/icones/seta-cima.webp', '/icones/seta-baixo.webp', '/icones/repetir.webp', '/icones/festa.webp', '/icones/mao.webp', '/icones/familia.webp', '/icones/etiqueta.webp', '/icones/lupa.webp', '/icones/offline.webp'];
+// Cache-first na casca (abre instantâneo e offline), com atualização em
+// segundo plano; dados (/api/) e /version.json sempre vêm da rede — é o
+// check de versão que dispara a atualização obrigatória do app.
+// Precache enxuto: casca + barra inferior + essenciais do Início. Os demais
+// ícones entram no cache ao usar (runtime), então offline fica completo
+// depois de navegar pelas telas.
+const CACHE = 'financas-v81';
+const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/apple-touch-icon.png", "/cofrinho.webp", "/cofrinho-base.webp", "/moeda.webp", "/icones/casa.webp", "/icones/mais.webp", "/icones/alfinete.webp", "/icones/bola-cristal.webp", "/icones/menu.webp", "/icones/mao.webp", "/icones/repetir.webp", "/icones/sino.webp", "/icones/alerta.webp", "/icones/check.webp", "/icones/olho.webp", "/icones/festa.webp"];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache:'reload' — o precache da versão nova busca sempre da rede, nunca
+  // do cache HTTP, para não guardar a casca antiga dentro do cache novo.
+  e.waitUntil(caches.open(CACHE)
+    .then(c => Promise.all(SHELL.map(u => fetch(u, {cache: 'reload'})
+      .then(r => { if (r.ok) return c.put(u, r); }).catch(() => {}))))
+    .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
@@ -13,17 +23,22 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method === 'POST' && url.pathname === '/share') { e.respondWith(handleShare(e.request)); return; }
-  if (e.request.method !== 'GET' || url.pathname.startsWith('/api/')) return; // rede direta
+  // Rede direta: dados, check de versão e qualquer coisa fora da nossa origem.
+  if (e.request.method !== 'GET' || url.origin !== location.origin ||
+      url.pathname.startsWith('/api/') || url.pathname === '/version.json') return;
+  // Cache-first com atualização em segundo plano (stale-while-revalidate):
+  // responde do cache na hora e busca a versão nova por trás. Na troca de
+  // versão do app, o SW novo instala o precache e assume (skipWaiting +
+  // clients.claim), e o check de versão força o reload — fluxo de sempre.
   e.respondWith(
-    fetch(e.request)
-      .then(r => {
-        if (r.ok && url.origin === location.origin) {
-          const copy = r.clone();
-          caches.open(CACHE).then(c => c.put(e.request, copy));
-        }
+    caches.match(e.request).then(cached => {
+      const network = fetch(e.request).then(async r => {
+        if (r.ok) { const copy = r.clone(); const c = await caches.open(CACHE); await c.put(e.request, copy); }
         return r;
-      })
-      .catch(() => caches.match(e.request).then(m => m || caches.match('/index.html')))
+      }).catch(() => null);
+      if (cached) { e.waitUntil(network); return cached; }
+      return network.then(r => r || caches.match('/index.html'));
+    })
   );
 });
 
