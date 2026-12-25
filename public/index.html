@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 4px;t
 /* balão de fala do tutorial (estilo manhwa) */
 .tutwrap{display:flex;gap:10px;align-items:flex-end;margin:12px 0;position:sticky;bottom:96px;z-index:6}
 .tutav{flex:none;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff5f9,#ffe4ef 70%);border:2px solid #191919;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 #191919;overflow:hidden}
-.tutav img{height:50px;width:auto;display:block}
+.tutav img{flex:none;height:50px;width:auto;object-fit:contain;display:block}
 .tutbub{position:relative;flex:1;background:#fff;color:#191919;border:2px solid #191919;border-radius:18px;padding:14px 16px;box-shadow:3px 3px 0 #191919}
 .tutbub:before{content:'';position:absolute;left:-11px;bottom:16px;border:6px solid transparent;border-right-color:#191919;border-left:0}
 .tutbub:after{content:'';position:absolute;left:-7px;bottom:17px;border:5px solid transparent;border-right-color:#fff;border-left:0}
@@ -93,7 +93,7 @@ body.dark .splash{background:linear-gradient(160deg,#4c1d95,#2a0a4a 55%,#160733)
 /* cofrinho com moedas caindo na fenda (moeda recortada da imagem dele) */
 .pigfall{--pw:170px;position:relative;width:var(--pw);margin:6px auto}
 .splash .pigfall{--pw:225px;margin:0 auto}
-.pigfall .pigbase{position:relative;z-index:1;width:100%;height:auto;display:block;filter:drop-shadow(0 14px 24px #00000038)}
+.pigfall .pigbase{position:relative;z-index:1;width:100%;height:auto;object-fit:contain;display:block;filter:drop-shadow(0 14px 24px #00000038)}
 .pigfall .fcoin,.pigfall .scoin{position:absolute;left:48.3%;top:0;width:19%;height:auto;pointer-events:none}
 .pigfall .fcoin{opacity:0;animation:coinfall 1.7s cubic-bezier(.45,.05,.65,1) infinite;will-change:transform,opacity}
 .pigfall .scoin{display:none}
@@ -220,7 +220,7 @@ body.dark .iochip.out{background:#33191d;color:#ff9aa0;border-color:#5c272d}
 .bigbtn{padding:18px 10px;font-size:16.5px;border-radius:19px}
 .saveband{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px 16px;margin:12px 0;border-radius:19px;background:linear-gradient(120deg,#fff3d1,#ffe3a1);color:#7a5200;border:1.5px solid #f0c75e;box-shadow:0 10px 24px #f5b30133;font-size:16px}
 body.dark .saveband{background:linear-gradient(120deg,#3d2f08,#5c430c);color:#ffd97a;border-color:#a97e1e}
-.saveband img{height:48px;width:auto;margin:-8px 0;filter:drop-shadow(0 6px 10px #0005)}
+.saveband img{flex:none;height:48px;width:auto;object-fit:contain;margin:-8px 0;filter:drop-shadow(0 6px 10px #0005)}
 .catic{width:46px;height:46px;font-size:22px;box-shadow:inset 0 2px 3px #ffffff88,inset 0 -4px 7px #0003,0 6px 14px #0003}
 .chk{border-radius:10px;box-shadow:0 3px 8px #0002}
 .chk.on{color:#fff;box-shadow:0 5px 12px #0a9d5855}
@@ -230,7 +230,7 @@ body.dark .saveband{background:linear-gradient(120deg,#3d2f08,#5c430c);color:#ff
 body.dark .selo.ok{background:#0f2e20;color:#5eeaa0}
 body.dark .selo.warn{background:#3a2d10;color:#ffd27b}
 .totalcard{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
-.pigmini{height:60px;width:auto;filter:drop-shadow(0 8px 14px #0005)}
+.pigmini{flex:none;height:64px;width:auto;object-fit:contain;filter:drop-shadow(0 8px 14px #0005)}
 .fpill,.mpill{padding:9px 15px;font-size:13px}
 .dropzone{display:flex;flex-direction:column;align-items:center;gap:3px;padding:24px 14px;border-radius:20px;background:#f4edff;border:2px dashed #b98ae8;color:var(--txt);box-shadow:none;font-size:16px}
 body.dark .dropzone{background:#221a3d;border-color:#6d4bb0}
@@ -246,6 +246,25 @@ body.dark .maisgrid .mic{background:linear-gradient(145deg,#33255c,#241a45)}
 .cardic{border-radius:11px;box-shadow:0 6px 14px #0005}
 .modal{border-radius:26px}
 .avatar{box-shadow:0 12px 28px #0004,inset 0 2px 4px #ffffff77}
+
+/* ===== v78: premium nas telas restantes + porquinho sem achatar ===== */
+.heroic{flex:none;width:62px;height:62px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:31px;background:radial-gradient(circle at 35% 28%,#ffffff55,transparent 55%),linear-gradient(145deg,#efe7fd,#ddd0fb);box-shadow:inset 0 2px 3px #ffffff99,inset 0 -5px 9px #820ad126,0 8px 18px #820ad12e}
+body.dark .heroic{background:radial-gradient(circle at 35% 28%,#ffffff33,transparent 55%),linear-gradient(145deg,#33255c,#241a45);box-shadow:inset 0 2px 3px #ffffff44,inset 0 -5px 9px #00000055,0 8px 18px #00000066}
+.dashbtn{background:transparent;border:1.8px dashed #b98ae8;color:var(--purple);box-shadow:none;padding:16px;border-radius:19px;font-size:15.5px}
+body.dark .dashbtn{border-color:#6d4bb0;color:#d6c2ff}
+.miniav{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;color:#fff;box-shadow:inset 0 2px 3px #ffffff77,inset 0 -4px 7px #0003,0 6px 14px #0003}
+.bigpts{font-size:42px;font-weight:900;letter-spacing:-1px;background:linear-gradient(120deg,#f6d365,#f5b301 55%,#d97706);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 12px #f5b30140)}
+.simres{padding:16px}
+.simres b{font-size:17px}
+.insight{display:flex;gap:9px;align-items:center;background:#e2f7ec;border:1px solid #b9e8cd;color:#067a44;border-radius:16px;padding:12px 14px;font-size:13.5px;font-weight:600;margin-top:12px}
+body.dark .insight{background:#0f2e20;border-color:#1d5c3d;color:#5eeaa0}
+.catic.sm{width:34px;height:34px;font-size:16px}
+.catline{margin:12px 0}
+.catline .bar{height:8px;margin:6px 0 0 44px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px}
+.donutwrap{display:flex;justify-content:center;padding:4px 0 2px}
+.spark{flex:none;filter:drop-shadow(0 4px 10px #22c55e44)}
+th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
 @media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
 </style>
 </head>
@@ -327,7 +346,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=77;
+const APP_VERSION=78;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -528,7 +547,7 @@ const chkBox=(on,fn)=>`<button class="chk ${on?'on':''}" title="${on?'Pago — t
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monthKey=d=>{const x=new Date(d+'T12:00:00');return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
 const curMonth=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
-function addMonths(mk,n){let[y,m]=mk.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12)+1;return y+'-'+String(m).padStart(2,'0');}
+function addMonths(mk,n){let[y,m]=mk.split('-').map(Number);const t=y*12+(m-1)+n;return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');}
 const monthName=mk=>{const[y,m]=mk.split('-');return['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m-1]+'/'+y.slice(2);};
 const profile=id=>D.profiles.find(p=>p.id===id);
 const card=id=>D.cards.find(c=>c.id===id);
@@ -1394,15 +1413,21 @@ function confirmItems(force){
 /* Fixas e cartões */
 let showForm={};
 function formBtn(key,label){return `<button class="ghost" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':'➕ '+label}</button>`;}
+function dashBtn(key,label){return `<button class="dashbtn" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':'➕ '+label}</button>`;}
 function renda(){
   const mk=curMonth();
+  const serie=[-5,-4,-3,-2,-1,0].map(k=>incomeOf(addMonths(mk,k)));
+  const smax=Math.max(1,...serie);
+  const pts=serie.map((v,i)=>`${(i*24).toFixed(0)},${(42-v/smax*36).toFixed(1)}`).join(' ');
+  const spark=`<svg class="spark" viewBox="0 0 120 46" width="120" height="46" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="120" cy="${(42-serie[5]/smax*36).toFixed(1)}" r="4.5" fill="#22c55e" stroke="#fff" stroke-width="2"/></svg>`;
   $('#app').innerHTML=head('💵 Renda familiar')+`
-  <div class="card"><h3>Entradas de ${monthName(mk)} — ${BRL(incomeOf(mk))}</h3>
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="mut">Entradas de ${monthName(mk)}</div><div class="big hv" style="color:var(--grn)">${BRL(incomeOf(mk))}</div></div>${spark}</div>
     <p class="mut">Renda fixa repete todo mês. Renda variável (bico, comissão, extra): cadastre sem marcar "Repete todo mês", no mês em que entra.</p>
-    ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><div><b>${esc(i.desc)}</b>
-      <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div></div>
-      <div class="row" style="flex:none"><b>${BRL(i.amount)}</b>${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div>${editId.incomes===i.id?incomeEditForm(i):''}`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
-    ${formBtn('income','Adicionar renda')}
+    ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><span class="miniav" style="background:${p?p.color:'#94a3b8'}">${esc(((p?p.name:i.desc)||'?')[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(i.desc)}</b>
+      <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div>
+      <div style="margin-top:5px">${i.recurring?'<span class="selo ok">✓ Recorrente</span>':'<span class="selo warn">Só em '+monthName(i.month)+'</span>'}</div></div>
+      <div class="valcol"><b class="hv" style="font-size:17px">${BRL(i.amount)}</b><div class="btns">${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div></div>${editId.incomes===i.id?incomeEditForm(i):''}`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
+    <div style="height:6px"></div>${dashBtn('income','Adicionar nova renda')}
     ${showForm.income?`<label>Descrição</label><input id="i_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="i_amount" type="number" step="0.01"></div>
     <div><label>De quem</label><select id="i_profile">${D.profiles.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
@@ -1547,7 +1572,7 @@ function divida(){
   if(!items.length){
     $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
     <div class="card"><h3>🎉 Nenhuma parcela de cartão em aberto</h3>
-    <p class="mut">Cadastre uma compra parcelada em "Fixas e cartões" → "+ Item" para ver o mês a mês aqui.</p></div>`;
+    <p class="mut">Cadastre uma compra parcelada em "Cartões" → "+ Item" para ver o mês a mês aqui.</p></div>`;
     return;
   }
   const totalRest=items.reduce((s,x)=>s+x.restante,0);
@@ -1568,12 +1593,12 @@ function divida(){
     if(i===0||r.val<rows[i-1].val-0.005)bars+=`<text x="${x+bw/2}" y="${H-38-h}" fill="#e5e7eb" font-size="11" font-weight="bold" text-anchor="middle">${Math.round(r.val)}</text>`;
     if(rows.length<=18||i%2===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
   $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
-  <div class="card"><h3>Parcelas de cartão que ainda vão cair</h3>
-    <div class="big" style="color:#f59e0b">${BRL(totalRest)}</div>
-    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div>
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="mut">Parcelas de cartão que ainda vão cair</div>
+    <div class="big hv" style="color:#f59e0b">${BRL(totalRest)}</div>
+    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div><span class="heroic">📉</span></div></div>
   <div class="card"><h3>Parcelas por mês (R$)</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}${labels}</svg>
-    <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[0,'Até acabar']].map(([n,l])=>`<button class="${debtMonths===n?'':'ghost'} sm" onclick="debtMonths=${n};render()">${l}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[0,'Até acabar']].map(([n,l])=>`<button class="${debtMonths===n?'':'ghost'} sm fpill" onclick="debtMonths=${n};render()">${l}</button>`).join('')}</div>
     <div style="height:8px"></div><button class="ghost" onclick="showDebtTable=!showDebtTable;render()">${showDebtTable?'Fechar detalhes':'Ver mês a mês'}</button>
     ${showDebtTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Parcelas</th></tr>
     ${rows.map(r=>`<tr><td>${monthName(r.mk)}</td><td>${BRL(r.val)}</td></tr>`).join('')}</table>`:''}</div>
@@ -1591,15 +1616,15 @@ function divida(){
 let simResult=null;
 function simular(){
   $('#app').innerHTML=head('🤔 Posso comprar?')+`
-  <div class="card"><h3>Simular uma compra antes de passar o cartão</h3>
-    <label>O que vocês querem comprar</label><input id="s_desc">
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Simular antes de passar o cartão</h3><div class="mut">Veja se a parcela cabe no orçamento</div></div><span class="heroic">🛒</span></div>
+    <label>O que vocês querem comprar?</label><input id="s_desc" placeholder="Ex.: Viagem, TV nova, Geladeira...">
     <div class="row"><div><label>Valor total (R$)</label><input id="s_amount" type="number" step="0.01" min="0"></div>
     <div><label>Entrada (R$, opcional)</label><input id="s_down" type="number" step="0.01" min="0" value="0"></div>
     <div><label>Parcelas</label><input id="s_inst" type="number" min="1" max="48" value="1"></div></div>
     <div class="row"><div><label>Cartão</label><select id="s_card"><option value="">Sem cartão / à vista</option>
       ${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}${+c.closing?' (fecha dia '+c.closing+')':''}</option>`).join('')}</select></div>
     <div><label>Data da compra</label><input id="s_date" type="date" value="${today()}"></div></div>
-    <div style="height:10px"></div><button onclick="runSim()">Simular</button>
+    <div style="height:12px"></div><button class="bigbtn" onclick="runSim()">🚀 Simular compra</button>
     <p class="mut" style="margin-top:6px">A parcela entra mês a mês, já com tudo que vocês têm cadastrado. Depois do fechamento, começa no mês seguinte.</p></div>
   <div id="sim_out">${simResult||''}</div>`;
 }
@@ -1628,7 +1653,7 @@ function runSim(){
   const maxParcel=Math.max(0,worst.inc*a2/100-(worst.base+(rows[0]===worst?down:0)));
   const needDown=Math.max(0,amount-maxParcel*inst);
   simResult=`<div class="card"><h3>${esc(desc)} — ${BRL(amount)}${down?' (entrada '+BRL(down)+')':''} em ${inst}x de ${BRL(parcel)}</h3>
-    <div class="alert ${verdict[1]}"><b>${verdict[0]}.</b> ${verdict[2]}</div>
+    <div class="alert simres ${verdict[1]}"><b>${verdict[0]}</b><div style="margin-top:3px">${verdict[2]}</div></div>
     ${worst.pct>=a2?`<p class="mut">Parcela máxima no mês mais pesado: <b style="color:var(--txt)">${BRL(maxParcel)}</b>${needDown>down?` — ou entrada de <b style="color:var(--txt)">${BRL(needDown)}</b> mantendo ${inst}x`:''}.</p>`:''}
     <table><tr><th>Mês da fatura</th><th>Já comprometido</th><th>+ parcela</th><th>Total</th><th>% da renda</th><th>Saldo</th></tr>
     ${rows.map((r,k)=>`<tr${r===worst?' style="font-weight:bold"':''}><td>${monthName(r.mk)}</td><td>${BRL(r.base)}</td>
@@ -1672,7 +1697,7 @@ function relatorio(){
   <div class="card"><h3>📊 Pra onde foi o dinheiro</h3>
     ${cats.map(([c,v])=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];
       const subs=Object.entries(bySub).filter(([k])=>k.startsWith(c+' › ')).sort((a,b)=>b[1]-a[1]);
-      return `<div style="margin:12px 0"><div class="row"><span>${st[0]} <b>${esc(c)}</b></span><b class="hv" style="text-align:right">${BRL(v)}</b></div>
+      return `<div style="margin:12px 0"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${st[0]}</span><span style="flex:1;min-width:0"><b>${esc(c)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none">${exp?(v/exp*100).toFixed(0):0}%</span></div>
       <div class="bar"><div style="width:${v/maxCat*100}%;background:${st[1]}"></div></div>
       ${(subs.length>1||(subs.length===1&&subs[0][0].split(' › ')[1]!=='Outros'))?subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>↳ ${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join(''):''}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
   <div class="card"><button class="sec" onclick="document.getElementById('relFixas').classList.toggle('hidden')">🧾 Contas fixas do mês</button>
@@ -1698,22 +1723,22 @@ function imprevistos(){
   const mk=curMonth();const reserveTarget=avgExpenses()*3+(fixedTotal()*3);
   const have=(+D.settings.saved||0)+D.investments.reduce((s,i)=>s+ +i.amount,0);
   const pct=reserveTarget?Math.min(100,have/reserveTarget*100):0;
-  $('#app').innerHTML=head('⚠️ Imprevistos')+`
-  <div class="card"><h3>Reserva de emergência</h3>
-    <p class="mut">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p>
+  $('#app').innerHTML=head('🚨 Imprevistos & reserva')+`
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Reserva de emergência</h3>
+    <p class="mut" style="margin-top:3px">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p></div><span class="heroic">🛟</span></div>
     <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#22c55e)"></div></div>
     <div class="mut">${pct.toFixed(0)}% da reserva · faltam ${BRL(Math.max(0,reserveTarget-have))}</div>
-    <label>Valor guardado (editável, R$)</label>
+    <label>Guardar mais (valor guardado, editável, R$)</label>
     <div class="row"><input id="saved_val" type="number" step="0.01" value="${D.settings.saved||0}">
     <button class="sm" onclick="D.settings.saved=parseFloat(document.querySelector('#saved_val').value)||0;save();render()">Salvar</button></div>
-    <div style="height:10px"></div>${formBtn('res','Programar aporte da reserva')}
+    <div style="height:10px"></div>${dashBtn('res','Programar aporte mensal')}
     ${showForm.res?`<div class="row"><div><label>Aporte mensal (R$)</label><input id="res_amount" type="number" step="0.01" value="${D.settings.reserveAporte||''}"></div>
     <div><label>Dia do aporte (1–31)</label><input id="res_day" type="number" min="1" max="31" value="${D.settings.reserveDay||''}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.reserveAporte=parseFloat(document.querySelector('#res_amount').value)||0;D.settings.reserveDay=parseInt(document.querySelector('#res_day').value)||0;showForm.res=false;save();render()">Salvar compromisso</button>
     <p class="mut" style="margin-top:6px">No dia, o app lembra por notificação e pede o check "Já fiz" — confirmando, o valor entra na reserva.</p>`:''}
     ${+D.settings.reserveAporte>0?`<p class="mut" style="margin-top:8px">🎯 Compromisso: ${BRL(D.settings.reserveAporte)} todo dia ${D.settings.reserveDay}${D.settings.reserveLast===mk?' · ✅ feito este mês':''}</p>`:''}</div>
-  <div class="card"><h3>Imprevistos de ${monthName(mk)} — ${BRL(expensesOf(mk,true))}</h3>
-    <button onclick="showUnexpForm=!showUnexpForm;render()">${showUnexpForm?'Fechar':'➕ Lançar imprevisto'}</button>
+  <div class="card"><div class="row" style="align-items:center"><h3 style="flex:1;margin:0">Imprevistos de ${monthName(mk)} · <span class="hv">${BRL(expensesOf(mk,true))}</span></h3>${expensesOf(mk,true)===0?'<span class="selo ok">😌 Tudo tranquilo este mês</span>':''}</div>
+    <div style="height:10px"></div><button class="bigbtn" onclick="showUnexpForm=!showUnexpForm;render()">${showUnexpForm?'Fechar':'⚠️ Lançar imprevisto'}</button>
     ${showUnexpForm?`<div style="margin-top:10px">
       <label>O que aconteceu</label><input id="ux_desc" placeholder="Ex.: conserto do carro">
       <div class="row"><div><label>Valor (R$)</label><input id="ux_amount" type="number" step="0.01"></div>
@@ -1726,11 +1751,11 @@ function imprevistos(){
 /* Pontos */
 function pontos(){
   $('#app').innerHTML=head('✈️ Pontos e metas')+`
-  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><h3>💳 ${esc(c.name)}</h3>
-    <div class="big" style="color:#a78bfa">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
+  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><div class="row" style="align-items:center">${cardIcon(c)}<div style="flex:1;min-width:0"><b style="font-size:16px">${esc(c.name)}</b><div class="mut">Acúmulo de pontos${c.pointsProgram?' · '+esc(c.pointsProgram):''}</div></div><span class="heroic">🎯</span></div>
+    <div class="bigpts hv">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
     <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
-    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Fixas e cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'cartoes\';render()">Ir para os cartões</button></div>'}
-  <div class="card"><h3>🎯 Metas (viagem, brinde...)</h3>
+    (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'cartoes\';render()">Ir para os cartões</button></div>'}
+  <div class="card"><h3>🎯 Metas de sonho</h3>
     ${D.goals.map(g=>{const c=card(g.cardId);const have=c?cardPoints(c).total:0;
       const pct=Math.min(100,have/g.points*100);
       const monthlyGen=c?cardPoints(c).gen/Math.max(1,new Set(D.expenses.filter(e=>e.cardId===c.id).map(e=>monthKey(e.date))).size):0;
@@ -1740,7 +1765,7 @@ function pontos(){
         <div class="mut">${Math.floor(have).toLocaleString('pt-BR')} de ${(+g.points).toLocaleString('pt-BR')} pts (${pct.toFixed(0)}%)
         ${have>=g.points?'· 🎉 meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
         ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${editBtn('goals',g.id)}${delBtn('goals',g.id)}</div>${editId.goals===g.id?goalEditForm(g):''}`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
-    ${formBtn('goal','Criar meta')}
+    <div style="height:6px"></div>${dashBtn('goal','Criar nova meta')}
     ${showForm.goal?`<label>Nome da meta</label><input id="g_name">
     <div class="row"><div><label>Pontos necessários</label><input id="g_points" type="number" min="1"></div>
     <div><label>Cartão</label><select id="g_card">${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></div>
@@ -1758,8 +1783,8 @@ function invest(){
   const sug=suggestion();
   const years=[1,2,5,10];
   $('#app').innerHTML=head('📈 Investimentos')+`
-  <div class="card"><h3>💡 Quanto guardar?</h3>
-    <p class="mut">${sug.saldo>0?`Investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra investir este mês.'}</p></div>
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="margin:0">💡 Quanto guardar?</h3>
+    <p class="mut" style="margin-top:3px">${sug.saldo>0?`Investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra investir este mês.'}</p></div><img class="pigmini" src="/cofrinho.webp" alt=""></div></div>
   ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
@@ -1777,7 +1802,7 @@ function invest(){
     <div class="big" style="color:var(--grn)">${BRL(D.investments.reduce((s,i)=>s+ +i.amount,0))}</div>
     <p class="mut">Toque em “Ver projeção” em cada investimento pra ver o gráfico dele.</p></div>`:''}
   ${aportesCard()}
-  <div class="card">${formBtn('inv','Cadastrar investimento')}
+  <div class="card">${dashBtn('inv','Cadastrar investimento')}
     ${showForm.inv?`<div class="row"><div><label>Nome</label><input id="inv_name"></div>
     <div><label>Onde investiu</label><input id="inv_where"></div></div>
     <div class="row"><div><label>Valor atual (R$)</label><input id="inv_amount" type="number" step="0.01"></div>
@@ -1899,19 +1924,23 @@ function graficos(){
     slices+=`<defs><radialGradient id="${gid}" cx="38%" cy="30%" r="85%"><stop offset="0" stop-color="${shade(c,.34)}"/><stop offset=".65" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.16)}"/></radialGradient></defs>`
       +(tot===v?`<circle cx="110" cy="104" r="92" fill="url(#${gid})"/>`
       :`<path d="${d}" fill="url(#${gid})" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>`);
-    legend+=`<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0"><span><span class="dot" style="background:${c}"></span>${esc(cat)}</span><b>${BRL(v)}</b><span class="mut">${(v/tot*100).toFixed(0)}%</span></div>`;
+    const st=CAT_STYLE[cat]||['📦',c];
+    legend+=`<div class="catline"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${st[0]}</span><span style="flex:1;min-width:0"><b>${esc(cat)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none;width:38px;text-align:right">${(v/tot*100).toFixed(0)}%</span></div><div class="bar"><div style="width:${(v/tot*100).toFixed(1)}%;background:${c}"></div></div></div>`;
     ang=a2;});
-  slices=`<ellipse cx="110" cy="212" rx="88" ry="7" fill="#000" opacity="0.16"/>${sides}${slices}<ellipse cx="76" cy="52" rx="46" ry="22" fill="#fff" opacity="0.20" transform="rotate(-18 76 52)"/>`;
-  $('#app').innerHTML=head('📊 Gráficos')+`
-  <div class="card"><h3>Renda x gastos, mês a mês</h3>
+  slices=`<defs><mask id="donutHole"><rect x="0" y="0" width="220" height="220" fill="#fff"/><circle cx="110" cy="104" r="54" fill="#000"/></mask></defs><ellipse cx="110" cy="212" rx="88" ry="7" fill="#000" opacity="0.16"/><g mask="url(#donutHole)">${sides}${slices}</g><ellipse cx="76" cy="52" rx="46" ry="22" fill="#fff" opacity="0.20" transform="rotate(-18 76 52)"/><text x="110" y="102" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor">${BRL(tot)}</text><text x="110" y="122" text-anchor="middle" font-size="11" fill="#a7abd0">Total gasto</text>`;
+  const cur=data[5],prev=data[4];
+  const insight=(prev&&prev.val>0&&cur.val>0&&Math.abs(cur.val-prev.val)/prev.val>=0.01)
+    ?`<div class="insight">💡<span>Você gastou <b>${Math.abs((cur.val-prev.val)/prev.val*100).toFixed(0)}% ${cur.val<prev.val?'a menos':'a mais'}</b> em ${monthName(cur.mk)} que em ${monthName(prev.mk)} (${BRL(cur.val)} contra ${BRL(prev.val)}).</span></div>`:'';
+  $('#app').innerHTML=head('📊 Gráficos & insights')+`
+  <div class="card"><h3>Renda x gastos · comparativo</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
     <div class="legend"><span><span class="dot" style="background:#38bdf8"></span>Renda</span>
-    <span><span class="dot" style="background:#22c55e"></span>Gastos (verde = dentro da renda)</span>
+    <span><span class="dot" style="background:#22c55e"></span>Gastos (dentro da renda)</span>
     <span><span class="dot" style="background:#ef4444"></span>Gastou mais que a renda</span>
-    <span><span class="dot" style="background:#a78bfa"></span>Projeção dos próximos meses</span></div></div>
-  <div class="card"><h3>Gastos por categoria em ${monthName(mk)}</h3>
-    ${tot?`<div class="row"><svg viewBox="0 0 220 220" style="width:220px;flex:none">${slices}</svg>
-    <div class="legend" style="line-height:2">${legend}</div></div>`:'<p class="mut">Sem gastos neste mês ainda.</p>'}</div>
+    <span><span class="dot" style="background:#a78bfa"></span>Projeções</span></div>${insight}</div>
+  <div class="card"><h3>Gastos por categoria · ${monthName(mk)}</h3>
+    ${tot?`<div class="donutwrap"><svg viewBox="0 0 220 220" style="width:240px;max-width:100%;flex:none">${slices}</svg></div>
+    <div>${legend}</div>`:'<p class="mut">Sem gastos neste mês ainda.</p>'}</div>
   <div class="card"><button class="ghost" onclick="showChartTable=!showChartTable;render()">${showChartTable?'Fechar números':'Ver os números mês a mês'}</button>
     ${showChartTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Gastos</th><th>Sobra</th></tr>
     ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' 🔮':''}</td>
