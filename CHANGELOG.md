@@ -1,8 +1,32 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v76**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v77**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 24/12/2026 — Visual premium das referências (v77)
+
+- **v77** — Ele enviou mockups de referência e pediu o app nesse
+  espírito. Passe visual consistente: cabeçalho em gradiente
+  roxo→azul com avatar circular (inicial do perfil), "Olá, nome! 👋"
+  e botão "⇄ Trocar Conta" em pílula de vidro; cartão de saldo
+  translúcido com "Saldo disponível · mês", Ocultar, valor grande
+  verde com brilho e confetes discretos, chips Entradas/Saídas;
+  botões grandes em gradiente; faixa dourada "Guardar R$ X/mês" com
+  o porquinho 3D; contas com ícone circular colorido por tipo
+  (energia, casa, internet, água, remédios, carro, celular) e selo
+  "✓ Pago mês" / "⚠ Vence dia"; Contas fixas com total e porquinho
+  no topo e filtros Todas/Pagas/Vencendo em pílulas; Lançar com
+  área tracejada de comprovante e chips de categoria sincronizados;
+  Futuros com meses/período em pílulas e "Previsão do mês" com
+  porquinho; barra inferior flutuante arredondada com aba ativa em
+  pílula roxa; cartões, itens de lista, Mais e formulários no mesmo
+  padrão. Tema escuro no visual das referências; claro adaptado sem
+  quebrar contraste. Regras dele mantidas: Início essencial sem
+  listas de contas/cartões nem atalhos duplicados, navegação 5 +
+  Mais, Futuros mês a mês, gráficos 3D e moedas caindo intactos.
+  Só visual (filtro de Contas é só de exibição), nenhum dado ou
+  regra mudou.
 
 ## 24/12/2026 — Moedas caindo animadas no cofrinho (v76)
 
