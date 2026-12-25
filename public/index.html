@@ -259,6 +259,12 @@ body.dark .dashbtn{border-color:#6d4bb0;color:#d6c2ff}
 .insight{display:flex;gap:9px;align-items:center;background:#e2f7ec;border:1px solid #b9e8cd;color:#067a44;border-radius:16px;padding:12px 14px;font-size:13.5px;font-weight:600;margin-top:12px}
 body.dark .insight{background:#0f2e20;border-color:#1d5c3d;color:#5eeaa0}
 .catic.sm{width:34px;height:34px;font-size:16px}
+.ic3d{width:88%;height:88%;object-fit:contain;flex:none;filter:drop-shadow(0 3px 5px #0006)}
+.maisgrid .mic .ic3d{width:92%;height:92%}
+.heroic .ic3d{width:96%;height:96%}
+.catchip .ic3d{width:22px;height:22px;vertical-align:-6px;margin-right:2px}
+.nic .ic3d{width:30px;height:30px;display:block;margin:0 auto}
+.dzic .ic3d{width:64px;height:64px}
 .catline{margin:12px 0}
 .catline .bar{height:8px;margin:6px 0 0 44px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px}
@@ -346,7 +352,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=78;
+const APP_VERSION=79;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -523,11 +529,12 @@ const SUBCATS={'Mercado':['Mercado','Feira','Açougue','Padaria','Bebidas','Limp
 const KEYWORDS=[['pizza','Alimentação','Pizza'],['pastel','Alimentação','Pastel'],['cachorro','Alimentação','Cachorro-quente'],['lanche','Alimentação','Lanche'],['hambúrguer','Alimentação','Hambúrguer'],['hamburguer','Alimentação','Hambúrguer'],['ifood','Alimentação','Delivery'],['delivery','Alimentação','Delivery'],['restaurante','Alimentação','Restaurante'],['bebida','Mercado','Bebidas'],['mercado','Mercado','Mercado'],['feira','Mercado','Feira'],['açougue','Mercado','Açougue'],['padaria','Mercado','Padaria'],['combustível','Transporte','Combustível'],['combustivel','Transporte','Combustível'],['gasolina','Transporte','Combustível'],['óleo','Transporte','Troca de óleo'],['oleo','Transporte','Troca de óleo'],['pneu','Transporte','Pneu'],['estacionamento','Transporte','Estacionamento'],['pedágio','Transporte','Pedágio'],['pedagio','Transporte','Pedágio'],['remédio','Saúde','Remédios'],['remedio','Saúde','Remédios'],['farmácia','Saúde','Remédios'],['farmacia','Saúde','Remédios'],['médico','Saúde','Médico'],['medico','Saúde','Médico'],['exame','Saúde','Exames'],['dentista','Saúde','Dentista'],['energia','Contas da casa','Energia'],['água','Contas da casa','Água e esgoto'],['agua','Contas da casa','Água e esgoto'],['internet','Contas da casa','Internet'],['celular','Contas da casa','Celular'],['cabeleireiro','Lazer','Cabeleireiro'],['barbeiro','Lazer','Cabeleireiro'],['netflix','Assinaturas','Streaming'],['spotify','Assinaturas','Música'],['academia','Assinaturas','Academia'],['seguro','Transporte','Seguro do carro'],['carro','Transporte','Financiamento'],['casa','Moradia','Parcela da casa']];
 function autoCat(desc){const d=(desc||'').toLowerCase();for(const[k,c,sub]of KEYWORDS)if(d.includes(k))return[c,sub];return null;}
 function subOptions(cat,sel){return (SUBCATS[cat]||['Outros']).map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');}
-const CAT_STYLE={'Mercado':['🛒','#22c55e'],'Moradia':['🏠','#38bdf8'],'Transporte':['🚗','#f59e0b'],'Saúde':['💊','#f472b6'],'Lazer':['🎉','#a855f7'],'Alimentação':['🍔','#f97316'],'Assinaturas':['🔁','#6366f1'],'Contas da casa':['💡','#eab308'],'Imprevistos':['⚠️','#ef4444'],'Outros':['📦','#94a3b8']};
-const catIcon=c=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];return `<span class="catic" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${st[0]}</span>`;};
+const ic3d=(nome,emoji)=>`<img class="ic3d" src="/icones/${nome}.webp" alt="" loading="lazy" onerror="this.outerHTML='${emoji}'">`;
+const CAT_STYLE={'Mercado':['🛒','#22c55e','carrinho'],'Moradia':['🏠','#38bdf8','casa'],'Transporte':['🚗','#f59e0b','carro'],'Saúde':['💊','#f472b6','coracao'],'Lazer':['🎉','#a855f7','pipoca'],'Alimentação':['🍔','#f97316','hamburguer'],'Assinaturas':['🔁','#6366f1','play'],'Contas da casa':['💡','#eab308','lampada'],'Imprevistos':['⚠️','#ef4444','alerta'],'Investimentos':['📈','#22c55e','grafico-subindo'],'Outros':['📦','#94a3b8','caixa']};
+const catIcon=c=>{const st=CAT_STYLE[c]||['📦','#94a3b8','caixa'];return `<span class="catic" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${ic3d(st[2],st[0])}</span>`;};
 const fixedIcon=f=>{const d=(f.desc||'').toLowerCase();
-  const m=[[/energia|luz|cpfl/,'💡','#eab308'],[/internet|wifi|wi-fi/,'📶','#38bdf8'],[/água|agua|esgoto/,'💧','#0ea5e9'],[/reméd|remed|farm/,'💊','#f472b6'],[/carro|financiamento/,'🚗','#f59e0b'],[/celular|telefone/,'📱','#a78bfa'],[/casa|aluguel|condom|direcional|imóvel|imovel/,'🏠','#38bdf8'],[/plano|saúde|saude|convênio|convenio/,'🏥','#34d399'],[/escola|faculdade|curso/,'🎓','#fb923c'],[/seguro/,'🛡️','#94a3b8']];
-  for(const[re,ic,cor]of m)if(re.test(d))return `<span class="catic" style="background:linear-gradient(145deg,${cor}dd,${cor}77)">${ic}</span>`;
+  const m=[[/energia|luz|cpfl/,'💡','#eab308','lampada'],[/internet|wifi|wi-fi/,'📶','#38bdf8','wifi'],[/água|agua|esgoto/,'💧','#0ea5e9','gota'],[/reméd|remed|farm/,'💊','#f472b6','capsula'],[/carro|financiamento/,'🚗','#f59e0b','carro'],[/celular|telefone/,'📱','#a78bfa','celular'],[/casa|aluguel|condom|direcional|imóvel|imovel/,'🏠','#38bdf8','casa'],[/plano|saúde|saude|convênio|convenio/,'🏥','#34d399','hospital'],[/escola|faculdade|curso/,'🎓','#fb923c','formatura'],[/seguro/,'🛡️','#94a3b8','escudo']];
+  for(const[re,ic,cor,nome]of m)if(re.test(d))return `<span class="catic" style="background:linear-gradient(145deg,${cor}dd,${cor}77)">${ic3d(nome,ic)}</span>`;
   return catIcon(f.category);};
 function brandStyle(name){const n=(name||'').toLowerCase();
   if(n.includes('nubank')||n.includes('nu '))return['linear-gradient(135deg,#820ad1,#5b2ee5)','nubank'];
@@ -678,9 +685,9 @@ function render(){
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
   $('#nav').classList.remove('hidden');
-  const tabs=[['inicio','🏠 Início'],['lancar','➕ Lançar'],['fixas','📌 Contas'],['futuros','🔮 Futuros'],['mais','☰ Mais']];
+  const tabs=[['inicio','🏠','casa','Início'],['lancar','➕','mais','Lançar'],['fixas','📌','alfinete','Contas'],['futuros','🔮','bola-cristal','Futuros'],['mais','☰','','Mais']];
   const noMais=['cartoes','renda','divida','simular','imprevistos','pontos','invest','graficos','relatorio','ajustes','mais','xray'];
-  $('#nav').innerHTML=tabs.map(([k,l])=>{const[ic,...rest]=l.split(' ');const on=tab===k||(k==='mais'&&noMais.includes(tab));return `<button class="${on?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic}</span>${rest.join(' ')}</button>`;}).join('');
+  $('#nav').innerHTML=tabs.map(([k,ic,nome,l])=>{const on=tab===k||(k==='mais'&&noMais.includes(tab));return `<button class="${on?'on':''}" onclick="tab='${k}';render()"><span class="nic">${nome?ic3d(nome,ic):ic}</span>${l}</button>`;}).join('');
   ({inicio,lancar,fixas,cartoes,renda,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray,mais}[tab]||inicio)();
   if(tutStep!==null)$('#app').insertAdjacentHTML('beforeend',tutCard());
   translateDOM();
@@ -1016,10 +1023,10 @@ function inicio(){
 }
 
 function mais(){
-  const itens=[['cartoes','💳','Cartões'],['renda','💵','Renda'],['divida','📉','Dívida'],['simular','🤔','Posso comprar?'],['imprevistos','⚠️','Imprevistos'],['pontos','✈️','Pontos'],['invest','📈','Investir'],['graficos','📊','Gráficos'],['relatorio','📋','Relatório'],['ajustes','⚙️','Ajustes']];
+  const itens=[['cartoes','💳','Cartões','cartao'],['renda','💵','Renda','dinheiro'],['divida','📉','Dívida','grafico-descendo'],['simular','🤔','Posso comprar?','sacola'],['imprevistos','⚠️','Imprevistos','boia'],['pontos','✈️','Pontos','aviao'],['invest','📈','Investir','grafico-subindo'],['graficos','📊','Gráficos','barras'],['relatorio','📋','Relatório','prancheta'],['ajustes','⚙️','Ajustes','engrenagem']];
   $('#app').innerHTML=head('☰ Mais')+`
   <div class="card"><div class="maisgrid">
-    ${itens.map(([k,ic,l])=>`<button class="sec" onclick="tab='${k}';render()"><span class="mic">${ic}</span>${l}</button>`).join('')}
+    ${itens.map(([k,ic,l,nome])=>`<button class="sec" onclick="tab='${k}';render()"><span class="mic">${ic3d(nome,ic)}</span>${l}</button>`).join('')}
   </div></div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
@@ -1061,7 +1068,7 @@ function lancar(prefill={}){
   $('#app').innerHTML=head('➕ Lançar gasto')+`
   <div class="card"><h3>📷 Comprovante</h3>
     <input type="file" id="ocr_file" accept="image/*,.pdf" style="display:none" onchange="readFile(this)">
-    <button type="button" class="dropzone" onclick="document.getElementById('ocr_file').click()"><span class="dzic">📸</span><b>Enviar foto ou PDF</b><span class="mut">Comprovante / recibo · leitura automática</span></button>
+    <button type="button" class="dropzone" onclick="document.getElementById('ocr_file').click()"><span class="dzic">${ic3d('camera','📸')}</span><b>Enviar foto ou PDF</b><span class="mut">Comprovante / recibo · leitura automática</span></button>
     <label>Legenda (opcional)</label><input id="ocr_caption">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
   <div class="card"><button onclick="document.getElementById('gastoForm').classList.toggle('hidden')">➕ Novo gasto</button>
@@ -1069,7 +1076,7 @@ function lancar(prefill={}){
     <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
     <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
-    <div class="chiprow">${D.categories.map(c=>`<button type="button" class="catchip ${c===(prefill.category||D.categories[0])?'on':''}" onclick="chipCat(this,'${esc(c)}')">${(CAT_STYLE[c]||['📦'])[0]} ${esc(c)}</button>`).join('')}</div>
+    <div class="chiprow">${D.categories.map(c=>`<button type="button" class="catchip ${c===(prefill.category||D.categories[0])?'on':''}" onclick="chipCat(this,'${esc(c)}')">${ic3d((CAT_STYLE[c]||['📦','#94a3b8','caixa'])[2],(CAT_STYLE[c]||['📦'])[0])} ${esc(c)}</button>`).join('')}</div>
     <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value);document.querySelectorAll('.catchip').forEach(x=>x.classList.toggle('on',x.textContent.trim().endsWith(this.value)))">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     <div><label>Subcategoria</label><select id="e_sub">${subOptions(prefill.category||D.categories[0],prefill.subcategory)}</select></div></div>
     <div class="row">
@@ -1595,7 +1602,7 @@ function divida(){
   $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
   <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="mut">Parcelas de cartão que ainda vão cair</div>
     <div class="big hv" style="color:#f59e0b">${BRL(totalRest)}</div>
-    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div><span class="heroic">📉</span></div></div>
+    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div><span class="heroic">${ic3d('grafico-descendo','📉')}</span></div></div>
   <div class="card"><h3>Parcelas por mês (R$)</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}${labels}</svg>
     <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[0,'Até acabar']].map(([n,l])=>`<button class="${debtMonths===n?'':'ghost'} sm fpill" onclick="debtMonths=${n};render()">${l}</button>`).join('')}</div>
@@ -1616,7 +1623,7 @@ function divida(){
 let simResult=null;
 function simular(){
   $('#app').innerHTML=head('🤔 Posso comprar?')+`
-  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Simular antes de passar o cartão</h3><div class="mut">Veja se a parcela cabe no orçamento</div></div><span class="heroic">🛒</span></div>
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Simular antes de passar o cartão</h3><div class="mut">Veja se a parcela cabe no orçamento</div></div><span class="heroic">${ic3d('carrinho','🛒')}</span></div>
     <label>O que vocês querem comprar?</label><input id="s_desc" placeholder="Ex.: Viagem, TV nova, Geladeira...">
     <div class="row"><div><label>Valor total (R$)</label><input id="s_amount" type="number" step="0.01" min="0"></div>
     <div><label>Entrada (R$, opcional)</label><input id="s_down" type="number" step="0.01" min="0" value="0"></div>
@@ -1697,7 +1704,7 @@ function relatorio(){
   <div class="card"><h3>📊 Pra onde foi o dinheiro</h3>
     ${cats.map(([c,v])=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];
       const subs=Object.entries(bySub).filter(([k])=>k.startsWith(c+' › ')).sort((a,b)=>b[1]-a[1]);
-      return `<div style="margin:12px 0"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${st[0]}</span><span style="flex:1;min-width:0"><b>${esc(c)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none">${exp?(v/exp*100).toFixed(0):0}%</span></div>
+      return `<div style="margin:12px 0"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${ic3d(st[2]||'caixa',st[0])}</span><span style="flex:1;min-width:0"><b>${esc(c)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none">${exp?(v/exp*100).toFixed(0):0}%</span></div>
       <div class="bar"><div style="width:${v/maxCat*100}%;background:${st[1]}"></div></div>
       ${(subs.length>1||(subs.length===1&&subs[0][0].split(' › ')[1]!=='Outros'))?subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>↳ ${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join(''):''}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
   <div class="card"><button class="sec" onclick="document.getElementById('relFixas').classList.toggle('hidden')">🧾 Contas fixas do mês</button>
@@ -1725,7 +1732,7 @@ function imprevistos(){
   const pct=reserveTarget?Math.min(100,have/reserveTarget*100):0;
   $('#app').innerHTML=head('🚨 Imprevistos & reserva')+`
   <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Reserva de emergência</h3>
-    <p class="mut" style="margin-top:3px">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p></div><span class="heroic">🛟</span></div>
+    <p class="mut" style="margin-top:3px">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p></div><span class="heroic">${ic3d('boia','🛟')}</span></div>
     <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#22c55e)"></div></div>
     <div class="mut">${pct.toFixed(0)}% da reserva · faltam ${BRL(Math.max(0,reserveTarget-have))}</div>
     <label>Guardar mais (valor guardado, editável, R$)</label>
@@ -1751,7 +1758,7 @@ function imprevistos(){
 /* Pontos */
 function pontos(){
   $('#app').innerHTML=head('✈️ Pontos e metas')+`
-  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><div class="row" style="align-items:center">${cardIcon(c)}<div style="flex:1;min-width:0"><b style="font-size:16px">${esc(c.name)}</b><div class="mut">Acúmulo de pontos${c.pointsProgram?' · '+esc(c.pointsProgram):''}</div></div><span class="heroic">🎯</span></div>
+  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><div class="row" style="align-items:center">${cardIcon(c)}<div style="flex:1;min-width:0"><b style="font-size:16px">${esc(c.name)}</b><div class="mut">Acúmulo de pontos${c.pointsProgram?' · '+esc(c.pointsProgram):''}</div></div><span class="heroic">${ic3d('alvo','🎯')}</span></div>
     <div class="bigpts hv">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
     <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
     (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'cartoes\';render()">Ir para os cartões</button></div>'}
@@ -1925,7 +1932,7 @@ function graficos(){
       +(tot===v?`<circle cx="110" cy="104" r="92" fill="url(#${gid})"/>`
       :`<path d="${d}" fill="url(#${gid})" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>`);
     const st=CAT_STYLE[cat]||['📦',c];
-    legend+=`<div class="catline"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${st[0]}</span><span style="flex:1;min-width:0"><b>${esc(cat)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none;width:38px;text-align:right">${(v/tot*100).toFixed(0)}%</span></div><div class="bar"><div style="width:${(v/tot*100).toFixed(1)}%;background:${c}"></div></div></div>`;
+    legend+=`<div class="catline"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${ic3d(st[2]||'caixa',st[0])}</span><span style="flex:1;min-width:0"><b>${esc(cat)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none;width:38px;text-align:right">${(v/tot*100).toFixed(0)}%</span></div><div class="bar"><div style="width:${(v/tot*100).toFixed(1)}%;background:${c}"></div></div></div>`;
     ang=a2;});
   slices=`<defs><mask id="donutHole"><rect x="0" y="0" width="220" height="220" fill="#fff"/><circle cx="110" cy="104" r="54" fill="#000"/></mask></defs><ellipse cx="110" cy="212" rx="88" ry="7" fill="#000" opacity="0.16"/><g mask="url(#donutHole)">${sides}${slices}</g><ellipse cx="76" cy="52" rx="46" ry="22" fill="#fff" opacity="0.20" transform="rotate(-18 76 52)"/><text x="110" y="102" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor">${BRL(tot)}</text><text x="110" y="122" text-anchor="middle" font-size="11" fill="#a7abd0">Total gasto</text>`;
   const cur=data[5],prev=data[4];

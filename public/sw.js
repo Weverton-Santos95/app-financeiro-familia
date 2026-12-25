@@ -1,7 +1,7 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v78';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/cofrinho.webp', '/cofrinho-base.webp', '/moeda.webp'];
+const CACHE = 'financas-v79';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/cofrinho.webp', '/cofrinho-base.webp', '/moeda.webp', '/icones/alerta.webp', '/icones/alfinete.webp', '/icones/alvo.webp', '/icones/aviao.webp', '/icones/barras.webp', '/icones/boia.webp', '/icones/bola-cristal.webp', '/icones/caixa.webp', '/icones/camera.webp', '/icones/capsula.webp', '/icones/carrinho.webp', '/icones/carro.webp', '/icones/cartao.webp', '/icones/casa.webp', '/icones/celular.webp', '/icones/coracao.webp', '/icones/dinheiro.webp', '/icones/engrenagem.webp', '/icones/escudo.webp', '/icones/formatura.webp', '/icones/gota.webp', '/icones/grafico-descendo.webp', '/icones/grafico-subindo.webp', '/icones/hamburguer.webp', '/icones/hospital.webp', '/icones/lampada.webp', '/icones/mais.webp', '/icones/pipoca.webp', '/icones/play.webp', '/icones/prancheta.webp', '/icones/sacola.webp', '/icones/wifi.webp'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
