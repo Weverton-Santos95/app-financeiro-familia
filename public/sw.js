@@ -1,7 +1,7 @@
 // Service worker do app Finanças da Família (PWA instalável).
 // Cache só da "casca" do app; dados (/api/) sempre vêm da rede, fresquinhos.
-const CACHE = 'financas-v79';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/cofrinho.webp', '/cofrinho-base.webp', '/moeda.webp', '/icones/alerta.webp', '/icones/alfinete.webp', '/icones/alvo.webp', '/icones/aviao.webp', '/icones/barras.webp', '/icones/boia.webp', '/icones/bola-cristal.webp', '/icones/caixa.webp', '/icones/camera.webp', '/icones/capsula.webp', '/icones/carrinho.webp', '/icones/carro.webp', '/icones/cartao.webp', '/icones/casa.webp', '/icones/celular.webp', '/icones/coracao.webp', '/icones/dinheiro.webp', '/icones/engrenagem.webp', '/icones/escudo.webp', '/icones/formatura.webp', '/icones/gota.webp', '/icones/grafico-descendo.webp', '/icones/grafico-subindo.webp', '/icones/hamburguer.webp', '/icones/hospital.webp', '/icones/lampada.webp', '/icones/mais.webp', '/icones/pipoca.webp', '/icones/play.webp', '/icones/prancheta.webp', '/icones/sacola.webp', '/icones/wifi.webp'];
+const CACHE = 'financas-v80';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/cofrinho.webp', '/cofrinho-base.webp', '/moeda.webp', '/icones/alerta.webp', '/icones/alfinete.webp', '/icones/alvo.webp', '/icones/aviao.webp', '/icones/barras.webp', '/icones/boia.webp', '/icones/bola-cristal.webp', '/icones/caixa.webp', '/icones/camera.webp', '/icones/capsula.webp', '/icones/carrinho.webp', '/icones/carro.webp', '/icones/cartao.webp', '/icones/casa.webp', '/icones/celular.webp', '/icones/coracao.webp', '/icones/dinheiro.webp', '/icones/engrenagem.webp', '/icones/escudo.webp', '/icones/formatura.webp', '/icones/gota.webp', '/icones/grafico-descendo.webp', '/icones/grafico-subindo.webp', '/icones/hamburguer.webp', '/icones/hospital.webp', '/icones/lampada.webp', '/icones/mais.webp', '/icones/pipoca.webp', '/icones/play.webp', '/icones/prancheta.webp', '/icones/sacola.webp', '/icones/wifi.webp', '/icones/menu.webp', '/icones/lapis.webp', '/icones/lixeira.webp', '/icones/cadeado.webp', '/icones/digital.webp', '/icones/sino.webp', '/icones/olho.webp', '/icones/calendario.webp', '/icones/relogio.webp', '/icones/chave.webp', '/icones/email.webp', '/icones/compartilhar.webp', '/icones/baixar.webp', '/icones/sair.webp', '/icones/globo.webp', '/icones/lua.webp', '/icones/sol.webp', '/icones/ajuda.webp', '/icones/foguete.webp', '/icones/trofeu.webp', '/icones/estrela.webp', '/icones/check.webp', '/icones/xis.webp', '/icones/seta-cima.webp', '/icones/seta-baixo.webp', '/icones/repetir.webp', '/icones/festa.webp', '/icones/mao.webp', '/icones/familia.webp', '/icones/etiqueta.webp', '/icones/lupa.webp', '/icones/offline.webp'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
@@ -64,7 +64,7 @@ async function checkReminders(){
     fresh.forEach(r=>{seen[r.name+'|'+r.diff]=todayKey;});
     await cache.put('/notified',new Response(JSON.stringify(seen),{headers:{'Content-Type':'application/json'}}));
     const lines=fresh.map(r=>(r.diff===0?'Vence hoje: ':'Vence em '+r.diff+(r.diff===1?' dia: ':' dias: '))+r.name+(r.amount?' — R$ '+Number(r.amount).toFixed(2).replace('.',','):''));
-    await self.registration.showNotification('⏰ Contas vencendo',{body:lines.join('\n'),icon:'/icon-192.png',tag:'ff-vencimentos'});
+    await self.registration.showNotification('Contas vencendo',{body:lines.join('\n'),icon:'/icones/sino.webp',tag:'ff-vencimentos'});
   }catch(err){}
 }
 self.addEventListener('periodicsync',e=>{if(e.tag==='ff-vencimentos')e.waitUntil(checkReminders());});

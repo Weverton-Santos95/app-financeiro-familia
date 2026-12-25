@@ -272,6 +272,27 @@ body.dark .insight{background:#0f2e20;border-color:#1d5c3d;color:#5eeaa0}
 .spark{flex:none;filter:drop-shadow(0 4px 10px #22c55e44)}
 th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:700}
 @media (prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+
+/* ===== v80: ícones 3D premium em tudo (zero emoji decorativo) ===== */
+.ic{width:21px;height:21px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:5px;filter:drop-shadow(0 2px 3px #0005)}
+.ic.sm{width:16px;height:16px;vertical-align:-3px;margin-right:3px}
+.ic.lg{width:27px;height:27px;vertical-align:-7px}
+.ic.solo{margin-right:0}
+h1 .ic,h2 .ic,h3 .ic{width:24px;height:24px;vertical-align:-5px}
+button .ic{width:20px;height:20px;vertical-align:-5px}
+button.sm .ic{width:16px;height:16px;vertical-align:-3px}
+.bigbtn .ic{width:23px;height:23px;vertical-align:-6px}
+.selo .ic{width:14px;height:14px;vertical-align:-3px;margin-right:2px}
+.iochip .ic{width:19px;height:19px;vertical-align:-5px}
+.eye .ic{width:18px;height:18px;vertical-align:-4px}
+.chk .ic{width:16px;height:16px;margin:0;vertical-align:0;filter:drop-shadow(0 1px 2px #0006)}
+.insight .ic{width:24px;height:24px;margin:0}
+label .ic{width:16px;height:16px;vertical-align:-3px}
+.spin{animation:icspin 1.1s linear infinite}
+@keyframes icspin{to{transform:rotate(360deg)}}
+.tutdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c9c2e8;margin:0 3px;vertical-align:middle}
+.tutdot.on{background:var(--purple);width:22px;border-radius:99px}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
 </head>
 <body>
@@ -285,7 +306,7 @@ th{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.4px;
 <noscript><style>#splash{display:none}</style></noscript>
 <div class="wrap" id="app"></div>
 <div id="syncBar" class="hidden" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);background:#fff;border:1px solid #ececf0;color:#191919;border-radius:99px;padding:7px 14px;font-size:13px;font-weight:700;z-index:20;box-shadow:0 8px 24px #0009;white-space:nowrap"></div>
-<button id="installBtn" class="hidden" style="position:fixed;right:14px;bottom:84px;width:auto;padding:12px 18px;border-radius:99px;z-index:10;box-shadow:0 8px 24px #0009">📲 Instalar app</button>
+<button id="installBtn" class="hidden" style="position:fixed;right:14px;bottom:84px;width:auto;padding:12px 18px;border-radius:99px;z-index:10;box-shadow:0 8px 24px #0009"><img class="ic sm" src="/icones/baixar.webp" alt="" onerror="this.remove()">Instalar app</button>
 <script>
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));}
 let deferredInstall=null;
@@ -346,13 +367,13 @@ const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platfor
 const isStandalone=()=>window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
 function iosInstallHint(){
   if(!isIOS()||isStandalone()||localStorage.getItem('ff_ios_hint'))return '';
-  return `<div class="card" style="border:2px solid var(--purple)"><h3>📱 Instalar no iPhone</h3>
+  return `<div class="card" style="border:2px solid var(--purple)"><h3>${ic('celular')}Instalar no iPhone</h3>
   <p class="mut">Toque em <b>Compartilhar → Adicionar à Tela de Início</b> e abra pelo ícone novo.</p>
   <div style="height:8px"></div><button class="ghost sm" onclick="localStorage.setItem('ff_ios_hint','1');render()">Entendi</button></div>`;
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=79;
+const APP_VERSION=80;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -403,7 +424,7 @@ function showPiggyFilling(){
     if(bar)bar.style.width=pct+'%';
     if(pctEl)pctEl.textContent=pct+'%';
     if(pct>=100){clearInterval(tick);
-      const t=document.getElementById('pigTitle');if(t)t.textContent='App atualizado! 🎉';
+      const t=document.getElementById('pigTitle');if(t)t.innerHTML='<img class="ic" src="/icones/festa.webp" alt="" onerror="this.remove()">App atualizado!';
       const msg=document.getElementById('pigMsg');if(msg)msg.textContent='O cofrinho encheu: você já está na versão mais nova, com todas as funções.';
       const b=document.getElementById('pigBtn');if(b)b.classList.remove('hidden');}
   },220);
@@ -412,7 +433,7 @@ function showPiggyDone(){
   if(document.getElementById('updBlock'))return;
   const m=document.createElement('div');m.className='modalbg';m.id='updBlock';m.style.zIndex='200';
   m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:center">
-    <h3>App atualizado! 🎉</h3>
+    <h3><img class="ic" src="/icones/festa.webp" alt="" onerror="this.remove()">App atualizado!</h3>
     ${pigImg()}
     <p class="mut">O cofrinho encheu: você já está na versão mais nova, com todas as funções.</p>
     <div style="height:8px"></div><button onclick="document.getElementById('updBlock').remove()">Continuar</button></div></div>`;
@@ -464,7 +485,7 @@ function cacheLocal(){try{localStorage.setItem('ff_cache',JSON.stringify({family
 function loadCache(){try{const c=JSON.parse(localStorage.getItem('ff_cache')||'null');if(c&&c.D){family=c.family;D=c.D;return true;}}catch(e){}return false;}
 function tombstones(){try{return JSON.parse(localStorage.getItem('ff_deleted')||'[]');}catch(e){return[];}}
 function addTombstone(id){const t=tombstones();if(!t.includes(id)){t.push(id);localStorage.setItem('ff_deleted',JSON.stringify(t));}}
-function syncBar(msg,show=true){const b=document.querySelector('#syncBar');if(!b)return;b.textContent=msg;b.classList.toggle('hidden',!show);}
+function syncBar(msg,show=true,icon=''){const b=document.querySelector('#syncBar');if(!b)return;b.innerHTML=(icon?'<img class="ic sm'+(icon==='repetir'?' spin':'')+'" src="/icones/'+icon+'.webp" alt="" onerror="this.remove()">':'')+msg;b.classList.toggle('hidden',!show);}
 /* ============================================================
    SINCRONIZAÇÃO E MESCLAGEM DE DADOS
    ============================================================ */
@@ -486,18 +507,18 @@ function mergeData(server,local){
 }
 async function syncNow(rerender){
   if(!token||!D||syncing)return;
-  if(!navigator.onLine){syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet');return;}
-  syncing=true;syncBar('⏳ Sincronizando…');
+  if(!navigator.onLine){syncBar('Offline — guardado no celular, sincroniza ao voltar a internet',true,'offline');return;}
+  syncing=true;syncBar('Sincronizando…',true,'repetir');
   try{
     const r=await api('/api/data');family=r.family;
     const merged=mergeData(r.data,D);
     if(JSON.stringify(merged)!==JSON.stringify(r.data))await api('/api/data','PUT',{data:merged});
     D=merged;localStorage.removeItem('ff_dirty');localStorage.removeItem('ff_deleted');cacheLocal();
-    syncBar('✅ Sincronizado');setTimeout(()=>{if(navigator.onLine)syncBar('',false);},2500);
+    syncBar('Sincronizado',true,'check');setTimeout(()=>{if(navigator.onLine)syncBar('',false);},2500);
     if(rerender)render();
   }catch(e){
     if(e.status===401){token='';D=null;family=null;localStorage.removeItem('ff_token');localStorage.removeItem('ff_cache');render();}
-    else syncBar('📴 Sem conexão — guardado no celular, sincroniza ao voltar a internet');
+    else syncBar('Sem conexão — guardado no celular, sincroniza ao voltar a internet',true,'offline');
   }finally{syncing=false;}
 }
 function markLaunch(){D.settings.lastLaunchAt=today();}
@@ -508,13 +529,13 @@ function nudgeCard(){const d=daysSinceLaunch();if(d<2)return'';
   if(localStorage.getItem('ff_nudge_dismiss')===today())return'';
   if(typeof Notification!=='undefined'&&Notification.permission==='granted'&&localStorage.getItem('ff_nudge_notif')!==today()){
     localStorage.setItem('ff_nudge_notif',today());
-    try{new Notification('🐷 Cofrinho chamando',{body:'Faz '+d+' dias que nada é lançado no Finanças da Família. Lança rapidinho?'});}catch(e){}}
-  return `<div class="tutwrap" style="position:static"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>Faz ${d} dias que nada é lançado por aqui 👀</h3><p class="mut">Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle.</p><div class="row"><button onclick="tab='lancar';render()">➕ Lançar agora</button><button class="ghost" onclick="localStorage.setItem('ff_nudge_dismiss',today());render()">Hoje não</button></div></div></div>`;}
+    try{new Notification('Cofrinho chamando',{icon:'/cofrinho.webp',body:'Faz '+d+' dias que nada é lançado no Finanças da Família. Lança rapidinho?'});}catch(e){}}
+  return `<div class="tutwrap" style="position:static"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>Faz ${d} dias que nada é lançado por aqui ${ic('olho','sm solo')}</h3><p class="mut">Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle.</p><div class="row"><button onclick="tab='lancar';render()">${ic('mais','sm')}Lançar agora</button><button class="ghost" onclick="localStorage.setItem('ff_nudge_dismiss',today());render()">Hoje não</button></div></div></div>`;}
 function save(){cacheLocal();localStorage.setItem('ff_dirty','1');
-  if(!navigator.onLine)syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet');
+  if(!navigator.onLine)syncBar('Offline — guardado no celular, sincroniza ao voltar a internet',true,'offline');
   clearTimeout(saveT);saveT=setTimeout(()=>syncNow(false),400);}
 window.addEventListener('online',()=>syncNow(true));
-window.addEventListener('offline',()=>syncBar('📴 Offline — guardado no celular, sincroniza ao voltar a internet'));
+window.addEventListener('offline',()=>syncBar('Offline — guardado no celular, sincroniza ao voltar a internet',true,'offline'));
 setInterval(()=>{if(token&&D&&navigator.onLine&&!document.hidden)syncNow(false);},60000);
 const SUBCATS={'Mercado':['Mercado','Feira','Açougue','Padaria','Bebidas','Limpeza'],
 'Alimentação':['Lanche','Pizza','Pastel','Cachorro-quente','Hambúrguer','Restaurante','Delivery','Café'],
@@ -529,12 +550,13 @@ const SUBCATS={'Mercado':['Mercado','Feira','Açougue','Padaria','Bebidas','Limp
 const KEYWORDS=[['pizza','Alimentação','Pizza'],['pastel','Alimentação','Pastel'],['cachorro','Alimentação','Cachorro-quente'],['lanche','Alimentação','Lanche'],['hambúrguer','Alimentação','Hambúrguer'],['hamburguer','Alimentação','Hambúrguer'],['ifood','Alimentação','Delivery'],['delivery','Alimentação','Delivery'],['restaurante','Alimentação','Restaurante'],['bebida','Mercado','Bebidas'],['mercado','Mercado','Mercado'],['feira','Mercado','Feira'],['açougue','Mercado','Açougue'],['padaria','Mercado','Padaria'],['combustível','Transporte','Combustível'],['combustivel','Transporte','Combustível'],['gasolina','Transporte','Combustível'],['óleo','Transporte','Troca de óleo'],['oleo','Transporte','Troca de óleo'],['pneu','Transporte','Pneu'],['estacionamento','Transporte','Estacionamento'],['pedágio','Transporte','Pedágio'],['pedagio','Transporte','Pedágio'],['remédio','Saúde','Remédios'],['remedio','Saúde','Remédios'],['farmácia','Saúde','Remédios'],['farmacia','Saúde','Remédios'],['médico','Saúde','Médico'],['medico','Saúde','Médico'],['exame','Saúde','Exames'],['dentista','Saúde','Dentista'],['energia','Contas da casa','Energia'],['água','Contas da casa','Água e esgoto'],['agua','Contas da casa','Água e esgoto'],['internet','Contas da casa','Internet'],['celular','Contas da casa','Celular'],['cabeleireiro','Lazer','Cabeleireiro'],['barbeiro','Lazer','Cabeleireiro'],['netflix','Assinaturas','Streaming'],['spotify','Assinaturas','Música'],['academia','Assinaturas','Academia'],['seguro','Transporte','Seguro do carro'],['carro','Transporte','Financiamento'],['casa','Moradia','Parcela da casa']];
 function autoCat(desc){const d=(desc||'').toLowerCase();for(const[k,c,sub]of KEYWORDS)if(d.includes(k))return[c,sub];return null;}
 function subOptions(cat,sel){return (SUBCATS[cat]||['Outros']).map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');}
-const ic3d=(nome,emoji)=>`<img class="ic3d" src="/icones/${nome}.webp" alt="" loading="lazy" onerror="this.outerHTML='${emoji}'">`;
-const CAT_STYLE={'Mercado':['🛒','#22c55e','carrinho'],'Moradia':['🏠','#38bdf8','casa'],'Transporte':['🚗','#f59e0b','carro'],'Saúde':['💊','#f472b6','coracao'],'Lazer':['🎉','#a855f7','pipoca'],'Alimentação':['🍔','#f97316','hamburguer'],'Assinaturas':['🔁','#6366f1','play'],'Contas da casa':['💡','#eab308','lampada'],'Imprevistos':['⚠️','#ef4444','alerta'],'Investimentos':['📈','#22c55e','grafico-subindo'],'Outros':['📦','#94a3b8','caixa']};
-const catIcon=c=>{const st=CAT_STYLE[c]||['📦','#94a3b8','caixa'];return `<span class="catic" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${ic3d(st[2],st[0])}</span>`;};
+const ic3d=nome=>`<img class="ic3d" src="/icones/${nome}.webp" alt="" loading="lazy" onerror="this.remove()">`;
+const ic=(nome,cls='')=>`<img class="ic ${cls}" src="/icones/${nome}.webp" alt="" loading="lazy" onerror="this.remove()">`;
+const CAT_STYLE={'Mercado':['#22c55e','carrinho'],'Moradia':['#38bdf8','casa'],'Transporte':['#f59e0b','carro'],'Saúde':['#f472b6','coracao'],'Lazer':['#a855f7','pipoca'],'Alimentação':['#f97316','hamburguer'],'Assinaturas':['#6366f1','play'],'Contas da casa':['#eab308','lampada'],'Imprevistos':['#ef4444','alerta'],'Investimentos':['#22c55e','grafico-subindo'],'Outros':['#94a3b8','caixa']};
+const catIcon=c=>{const st=CAT_STYLE[c]||['#94a3b8','caixa'];return `<span class="catic" style="background:linear-gradient(145deg,${st[0]}dd,${st[0]}77)">${ic3d(st[1])}</span>`;};
 const fixedIcon=f=>{const d=(f.desc||'').toLowerCase();
-  const m=[[/energia|luz|cpfl/,'💡','#eab308','lampada'],[/internet|wifi|wi-fi/,'📶','#38bdf8','wifi'],[/água|agua|esgoto/,'💧','#0ea5e9','gota'],[/reméd|remed|farm/,'💊','#f472b6','capsula'],[/carro|financiamento/,'🚗','#f59e0b','carro'],[/celular|telefone/,'📱','#a78bfa','celular'],[/casa|aluguel|condom|direcional|imóvel|imovel/,'🏠','#38bdf8','casa'],[/plano|saúde|saude|convênio|convenio/,'🏥','#34d399','hospital'],[/escola|faculdade|curso/,'🎓','#fb923c','formatura'],[/seguro/,'🛡️','#94a3b8','escudo']];
-  for(const[re,ic,cor,nome]of m)if(re.test(d))return `<span class="catic" style="background:linear-gradient(145deg,${cor}dd,${cor}77)">${ic3d(nome,ic)}</span>`;
+  const m=[[/energia|luz|cpfl/,'#eab308','lampada'],[/internet|wifi|wi-fi/,'#38bdf8','wifi'],[/água|agua|esgoto/,'#0ea5e9','gota'],[/reméd|remed|farm/,'#f472b6','capsula'],[/carro|financiamento/,'#f59e0b','carro'],[/celular|telefone/,'#a78bfa','celular'],[/casa|aluguel|condom|direcional|imóvel|imovel/,'#38bdf8','casa'],[/plano|saúde|saude|convênio|convenio/,'#34d399','hospital'],[/escola|faculdade|curso/,'#fb923c','formatura'],[/seguro/,'#94a3b8','escudo']];
+  for(const[re,cor,nome]of m)if(re.test(d))return `<span class="catic" style="background:linear-gradient(145deg,${cor}dd,${cor}77)">${ic3d(nome)}</span>`;
   return catIcon(f.category);};
 function brandStyle(name){const n=(name||'').toLowerCase();
   if(n.includes('nubank')||n.includes('nu '))return['linear-gradient(135deg,#820ad1,#5b2ee5)','nubank'];
@@ -550,7 +572,7 @@ function brandStyle(name){const n=(name||'').toLowerCase();
 const cardIcon=c=>{if(!c)return catIcon('Outros');const bs=brandStyle(c.name);
   const short=bs[1].replace(' · itaú','');
   return `<span class="cardic" title="${esc(c.name)}" style="background:${bs[0]}"><span class="cb">${esc(short)}</span><span class="cchip"></span></span>`;};
-const chkBox=(on,fn)=>`<button class="chk ${on?'on':''}" title="${on?'Pago — toque para desmarcar':'Toque para marcar como pago'}" onclick="${fn}">${on?'✓':''}</button>`;
+const chkBox=(on,fn)=>`<button class="chk ${on?'on':''}" title="${on?'Pago — toque para desmarcar':'Toque para marcar como pago'}" onclick="${fn}">${on?ic('check','solo'):''}</button>`;
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const monthKey=d=>{const x=new Date(d+'T12:00:00');return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
 const curMonth=()=>{const x=new Date();return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');};
@@ -642,8 +664,8 @@ function cardDetectUI(prefix,noFill){
   if(!name.trim()){box.innerHTML='';_lastDetect[prefix]='';return;}
   if(!d){box.innerHTML='<span class="mut">Não reconheci esse cartão — marque abaixo se ele pontua e informe quantos pontos ele gera.</span>';return;}
   box.innerHTML=d.points
-    ?`✅ <b>Pontua</b> no programa <b>${d.program}</b> (referência: ≈ ${d.rate} ${d.type==='dollar'?'pts/US$':'pts/R$'}). Informe abaixo quantos pontos o seu gera.`
-    :`ℹ️ <b>Não pontua</b> — ${d.note||'sem programa de pontos'}.`;
+    ?`${ic('check','sm')}<b>Pontua</b> no programa <b>${d.program}</b> (referência: ≈ ${d.rate} ${d.type==='dollar'?'pts/US$':'pts/R$'}). Informe abaixo quantos pontos o seu gera.`
+    :`${ic('ajuda','sm')}<b>Não pontua</b> — ${d.note||'sem programa de pontos'}.`;
   const key=d.program||d.note||'';
   const chk=$('#'+prefix+'_haspoints');if(chk&&_lastDetect[prefix]!==key){chk.checked=!!d.points;togglePointsFields(prefix);}
   if(d.points&&!noFill&&_lastDetect[prefix]!==key){
@@ -685,9 +707,9 @@ function render(){
   if(!token||!D)return authScreen();
   if(!profile(profileId))return profileScreen();
   $('#nav').classList.remove('hidden');
-  const tabs=[['inicio','🏠','casa','Início'],['lancar','➕','mais','Lançar'],['fixas','📌','alfinete','Contas'],['futuros','🔮','bola-cristal','Futuros'],['mais','☰','','Mais']];
+  const tabs=[['inicio','casa','Início'],['lancar','mais','Lançar'],['fixas','alfinete','Contas'],['futuros','bola-cristal','Futuros'],['mais','menu','Mais']];
   const noMais=['cartoes','renda','divida','simular','imprevistos','pontos','invest','graficos','relatorio','ajustes','mais','xray'];
-  $('#nav').innerHTML=tabs.map(([k,ic,nome,l])=>{const on=tab===k||(k==='mais'&&noMais.includes(tab));return `<button class="${on?'on':''}" onclick="tab='${k}';render()"><span class="nic">${nome?ic3d(nome,ic):ic}</span>${l}</button>`;}).join('');
+  $('#nav').innerHTML=tabs.map(([k,nome,l])=>{const on=tab===k||(k==='mais'&&noMais.includes(tab));return `<button class="${on?'on':''}" onclick="tab='${k}';render()"><span class="nic">${ic3d(nome)}</span>${l}</button>`;}).join('');
   ({inicio,lancar,fixas,cartoes,renda,futuros,divida,simular,relatorio,imprevistos,pontos,invest,graficos,ajustes,xray,mais}[tab]||inicio)();
   if(tutStep!==null)$('#app').insertAdjacentHTML('beforeend',tutCard());
   translateDOM();
@@ -695,8 +717,8 @@ function render(){
 function head(title){const p=profile(profileId);const ini=title.includes('Início');
   return `<div class="bankhead"><div class="row" style="align-items:center">
     <div class="havatar" style="background:${p.color}">${esc((p.name||'?')[0].toUpperCase())}</div>
-    <div style="flex:1;min-width:0">${ini?`<h1>Olá, ${esc(p.name)}! 👋</h1><div class="mut">${esc(family.name)}</div>`:`<div class="mut">Olá, ${esc(p.name)}! 👋</div><h1>${title}</h1>`}</div>
-    <button class="eye" onclick="profileId='';localStorage.removeItem('ff_profile');render()">⇄ Trocar Conta</button></div></div>`;}
+    <div style="flex:1;min-width:0">${ini?`<h1>Olá, ${esc(p.name)}! ${ic('mao','solo')}</h1><div class="mut">${esc(family.name)}</div>`:`<div class="mut">Olá, ${esc(p.name)}! ${ic('mao','sm solo')}</div><h1>${title}</h1>`}</div>
+    <button class="eye" onclick="profileId='';localStorage.removeItem('ff_profile');render()">${ic('repetir','sm')}Trocar Conta</button></div></div>`;}
 let pendingDel=null;
 function del(coll,id){const it=(D[coll]||[]).find(x=>x.id===id);pendingDel={coll,id};
   const name=it?(it.desc||it.name||'este item'):'este item';
@@ -705,21 +727,21 @@ function del(coll,id){const it=(D[coll]||[]).find(x=>x.id===id);pendingDel={coll
     <div class="warnsign">!</div><h2 style="color:#b91c1c">Excluir item?</h2>
     <p class="mut" style="font-size:15px">Você está prestes a excluir<br><b style="color:var(--txt)">“${esc(name)}”</b>.<br>Isso não tem volta.</p></div>
     <div class="modalbtns"><button class="btncancel" onclick="closeDel()">Cancelar</button>
-    <button class="btndel" onclick="confirmDel()">🗑️ Excluir</button></div><div class="stripes"></div></div>`;
+    <button class="btndel" onclick="confirmDel()">${ic('lixeira','sm')}Excluir</button></div><div class="stripes"></div></div>`;
   document.body.appendChild(m);}
 function closeDel(){const m=$('#delModal');if(m)m.remove();pendingDel=null;}
 function confirmDel(){if(!pendingDel)return;const{coll,id}=pendingDel;closeDel();
   addTombstone(id);D.deletedIds=D.deletedIds||[];if(!D.deletedIds.includes(id))D.deletedIds.push(id);
   D[coll]=D[coll].filter(x=>x.id!==id);save();render();}
 function delCategory(i){addTombstone('cat:'+D.categories[i]);D.deletedCats=D.deletedCats||[];D.deletedCats.push(D.categories[i]);D.categories.splice(i,1);save();render();}
-const delBtn=(coll,id)=>`<button class="danger sm" onclick="del('${coll}','${id}')">Excluir</button>`;
-const editBtn=(coll,id)=>`<button class="sec sm" onclick="startEdit('${coll}','${id}')">✏️ Editar</button>`;
+const delBtn=(coll,id)=>`<button class="danger sm" onclick="del('${coll}','${id}')">${ic('lixeira','sm')}Excluir</button>`;
+const editBtn=(coll,id)=>`<button class="sec sm" onclick="startEdit('${coll}','${id}')">${ic('lapis','sm')}Editar</button>`;
 
 let authFailed=false;
 function authScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto">
-  <div class="center"><div style="font-size:54px">💰</div><h1>Finanças da Família</h1>
+  <div class="center"><img src="/cofrinho.webp" alt="" style="height:104px;width:auto;object-fit:contain;filter:drop-shadow(0 10px 18px #0005)"><h1>Finanças da Família</h1>
   <p class="mut">Gastos, cartões e projeções da família, sincronizados.</p></div>
   ${iosInstallHint()}
   <div class="card"><h3>Entrar</h3>
@@ -731,9 +753,9 @@ function authScreen(){
     <label>Nome da família</label><input id="rg_name">
     <label>E-mail</label><input id="rg_email" type="email" autocomplete="email">
     <label>Senha (mín. 6 caracteres)</label><input id="rg_pw" type="password" autocomplete="new-password">
-    <div class="row"><div><label>🌎 Idioma / Language</label><select id="rg_lang">
+    <div class="row"><div><label>${ic('globo','sm')}Idioma / Language</label><select id="rg_lang">
       <option value="pt-BR">Português (Brasil)</option><option value="en">English</option><option value="es">Español</option></select></div>
-    <div><label>💱 Moeda / Currency</label><select id="rg_cur">
+    <div><label>${ic('dinheiro','sm')}Moeda / Currency</label><select id="rg_cur">
       ${['BRL','USD','EUR','GBP','ARS','MXN','COP','CLP','PEN','UYU','JPY','CAD','AUD'].map(c=>`<option>${c}</option>`).join('')}</select></div></div>
     <div style="height:10px"></div><button onclick="doRegister()">Cadastrar família</button>
     <p class="mut" style="margin-top:8px">Depois, crie um perfil para cada pessoa.</p></div></div>`;
@@ -751,7 +773,7 @@ async function doRegister(){try{const r=await api('/api/register','POST',{family
 function showRecoveryCode(code,after){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto"><div class="card">
-  <h3>🔑 Guarde seu código de recuperação</h3>
+  <h3>${ic('chave')}Guarde seu código de recuperação</h3>
   <p class="mut">Se esquecer a senha, é com ele que você volta. Ele aparece só agora — anote ou tire um print.</p>
   <div class="balance" style="text-align:center;letter-spacing:1px">${esc(code)}</div>
   <div style="height:10px"></div><button class="sec" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}').then(()=>alert('Código copiado.'))">Copiar código</button>
@@ -761,7 +783,7 @@ function showRecoveryCode(code,after){
 function recoveryScreen(){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto"><div class="card">
-  <h3>🔑 Esqueci minha senha</h3>
+  <h3>${ic('chave')}Esqueci minha senha</h3>
   <label>E-mail da família</label><input id="rc_email" type="email" autocomplete="email">
   <label>Código de recuperação</label><input id="rc_code" placeholder="XXXX-XXXX-XXXX" autocomplete="off">
   <label>Nova senha (mín. 6 caracteres)</label><input id="rc_pw" type="password" autocomplete="new-password">
@@ -771,7 +793,7 @@ function recoveryScreen(){
 }
 async function doResetPassword(){
   try{const r=await api('/api/reset-password','POST',{email:$('#rc_email').value,code:$('#rc_code').value,newPassword:$('#rc_pw').value});
-    alert('✅ Senha trocada. Entre com a nova senha.');
+    alert('Senha trocada. Entre com a nova senha.');
     if(r.recoveryCode)showRecoveryCode(r.recoveryCode,()=>authScreen());else authScreen();
   }catch(e){alert(e.message);}
 }
@@ -784,14 +806,14 @@ async function doForgotEmail(){
 function resetTokenScreen(tk){
   $('#nav').classList.add('hidden');
   $('#app').innerHTML=`<div style="max-width:420px;margin:5vh auto"><div class="card">
-  <h3>🔑 Nova senha</h3>
+  <h3>${ic('chave')}Nova senha</h3>
   <label>Nova senha (mín. 6 caracteres)</label><input id="rt_pw" type="password" autocomplete="new-password">
   <div style="height:10px"></div><button onclick="doResetToken('${esc(tk)}')">Salvar nova senha</button></div></div>`;
 }
 async function doResetToken(tk){
   try{const r=await api('/api/reset-password','POST',{token:tk,newPassword:$('#rt_pw').value});
     history.replaceState(null,'','/');
-    alert('✅ Senha trocada. Entre com a nova senha.');
+    alert('Senha trocada. Entre com a nova senha.');
     if(r.recoveryCode)showRecoveryCode(r.recoveryCode,()=>authScreen());else authScreen();
   }catch(e){alert(e.message);}
 }
@@ -840,7 +862,7 @@ async function importBackup(){
   const when=pack.exportedAt?new Date(pack.exportedAt).toLocaleDateString('pt-BR'):'data desconhecida';
   if(!confirm('Restaurar o backup de '+when+'? Isso substitui todos os dados atuais da família, em todos os celulares.'))return;
   D=data;save();render();
-  alert('✅ Backup restaurado.');
+  alert('Backup restaurado.');
 }
 function profileScreen(){
   $('#nav').classList.add('hidden');
@@ -902,9 +924,9 @@ function confirmAporte(type,id){
 }
 function aportesCard(){
   const list=aportesDue();if(!list.length)return '';
-  return `<div class="card" style="border:2px solid #22c55e"><h3>🎯 Aportes de ${monthName(curMonth())}</h3>
-  ${list.map(a=>`<div class="item"><div style="flex:1"><b>${esc(a.name)}</b><div class="mut">${BRL(a.amount)} · dia ${a.day}${a.done?' · ✅ feito':a.due?' · chegou o dia!':''}</div></div>
-  ${a.done?'<b style="color:#34d399">✅</b>':`<button class="sm" onclick="confirmAporte('${a.type}','${a.id}')">✅ Já fiz</button>`}</div>`).join('')}</div>`;
+  return `<div class="card" style="border:2px solid #22c55e"><h3>${ic('alvo')}Aportes de ${monthName(curMonth())}</h3>
+  ${list.map(a=>`<div class="item"><div style="flex:1"><b>${esc(a.name)}</b><div class="mut">${BRL(a.amount)} · dia ${a.day}${a.done?' · '+ic('check','sm')+'feito':a.due?' · chegou o dia!':''}</div></div>
+  ${a.done?ic('check','lg solo'):`<button class="sm" onclick="confirmAporte('${a.type}','${a.id}')">${ic('check','sm')}Já fiz</button>`}</div>`).join('')}</div>`;
 }
 function dueSoon(){
   const out=[];
@@ -939,32 +961,32 @@ async function checkRemindersNow(){
     localStorage.setItem('ff_notified',JSON.stringify(seen));
     const reg=await navigator.serviceWorker.ready;
     const lines=fresh.map(r=>(r.diff===0?'Vence hoje: ':'Vence em '+r.diff+(r.diff===1?' dia: ':' dias: '))+r.name+' — '+BRL(r.amount));
-    reg.showNotification('⏰ Contas vencendo',{body:lines.join('\n'),icon:'/icon-192.png',tag:'ff-vencimentos'});
+    reg.showNotification('Contas vencendo',{body:lines.join('\n'),icon:'/icones/sino.webp',tag:'ff-vencimentos'});
   }catch(e){}
 }
 function remindersStatusText(){
   if(typeof Notification==='undefined')return 'Este aparelho não aceita notificações do app. A lista "Vencendo" na tela inicial mostra o que está perto de vencer.';
-  if(Notification.permission==='granted')return '✅ Lembretes ativos neste celular: aviso 3 dias antes e no dia do vencimento.';
+  if(Notification.permission==='granted')return ic('check','sm')+'Lembretes ativos neste celular: aviso 3 dias antes e no dia do vencimento.';
   if(Notification.permission==='denied')return 'Notificações bloqueadas neste celular. A lista "Vencendo" na tela inicial mostra o que está perto de vencer.';
   return 'Toque em ativar para receber o aviso 3 dias antes e no dia do vencimento.';
 }
 async function setupDone(){localStorage.setItem('ff_setup_done','1');localStorage.setItem('ff_bio_dismiss','1');render();}
 /* Tutorial de primeira vez: passos curtos, um por tela. */
 const TUT=[
- ['inicio','👋 Bem-vindo ao Finanças da Família','Aqui no Início você vê as entradas, as saídas e o saldo do mês. Tudo que a família lança aparece nos celulares de todos.'],
- ['lancar','➕ Lançar um gasto','Na tela Lançar você registra um gasto em segundos. Se tiver o comprovante, toque em "📸 Enviar foto ou PDF" e o app preenche pra você — é só conferir e confirmar.'],
- ['fixas','📌 Contas fixas','Cadastre as contas que se repetem todo mês (aluguel, luz, internet...). Quando pagar, marque o quadradinho — ele fica verdinho.'],
- ['cartoes','💳 Cartões','Cadastre seus cartões e as compras parceladas. O app mostra a fatura de cada mês e avisa antes de vencer.'],
- ['futuros','🔮 Futuros e Dívida','Nos gráficos você vê a soma das contas mês a mês e quando elas diminuem. Dá pra ajustar quantos meses quer ver e abrir o detalhe de cada mês.'],
- ['ajustes','⚙️ Ajustes','Aqui você ativa a digital, os lembretes de vencimento e gera seu código de recuperação de senha. Pronto — bom uso!']];
+ ['inicio',ic('mao')+'Bem-vindo ao Finanças da Família','Aqui no Início você vê as entradas, as saídas e o saldo do mês. Tudo que a família lança aparece nos celulares de todos.'],
+ ['lancar',ic('mais')+'Lançar um gasto','Na tela Lançar você registra um gasto em segundos. Se tiver o comprovante, toque em "Enviar foto ou PDF" e o app preenche pra você — é só conferir e confirmar.'],
+ ['fixas',ic('alfinete')+'Contas fixas','Cadastre as contas que se repetem todo mês (aluguel, luz, internet...). Quando pagar, marque o quadradinho — ele fica verdinho.'],
+ ['cartoes',ic('cartao')+'Cartões','Cadastre seus cartões e as compras parceladas. O app mostra a fatura de cada mês e avisa antes de vencer.'],
+ ['futuros',ic('bola-cristal')+'Futuros e Dívida','Nos gráficos você vê a soma das contas mês a mês e quando elas diminuem. Dá pra ajustar quantos meses quer ver e abrir o detalhe de cada mês.'],
+ ['ajustes',ic('engrenagem')+'Ajustes','Aqui você ativa a digital, os lembretes de vencimento e gera seu código de recuperação de senha. Pronto — bom uso!']];
 let tutStep=null;
 function tutStart(){tutStep=0;tab=TUT[0][0];render();}
 function tutNext(){if(tutStep===null)return;if(tutStep>=TUT.length-1)return tutEnd();tutStep++;tab=TUT[tutStep][0];render();}
 function tutEnd(){tutStep=null;localStorage.setItem('ff_tutorial_done','1');render();}
 function tutCard(){if(tutStep===null)return'';const[t,title,txt]=TUT[tutStep];
- const dots=TUT.map((_,i)=>i===tutStep?'●':'○').join(' ');
+ const dots=TUT.map((_,i)=>`<span class="tutdot${i===tutStep?' on':''}"></span>`).join('');
  return `<div class="tutwrap"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>${title}</h3><p class="mut">${txt}</p>
- <p class="mut" style="letter-spacing:2px">${dots}</p>
+ <p style="margin:6px 0">${dots}</p>
  <div class="row"><button onclick="tutNext()">${tutStep>=TUT.length-1?'Concluir':'Próximo'}</button><button class="ghost" onclick="tutEnd()">Pular</button></div></div></div>`;}
 async function setupActivate(kind){
   if(kind==='bio'){await enableBio();}
@@ -980,8 +1002,8 @@ async function enableReminders(){
     await saveReminders();
     const reg=await navigator.serviceWorker.ready;
     if(reg.periodicSync){try{await reg.periodicSync.register('ff-vencimentos',{minInterval:12*60*60*1000});}catch(e){}}
-    reg.showNotification('⏰ Lembretes ativados',{body:'Vou avisar quando uma conta estiver vencendo.',icon:'/icon-192.png'});
-    alert('✅ Lembretes ativados neste celular.');
+    reg.showNotification('Lembretes ativados',{body:'Vou avisar quando uma conta estiver vencendo.',icon:'/icones/sino.webp'});
+    alert('Lembretes ativados neste celular.');
   }catch(e){alert('Não consegui ativar: '+e.message);}
 }
 /* ============================================================
@@ -992,47 +1014,47 @@ function inicio(){
   const mk=curMonth(),inc=incomeOf(mk),exp=expensesOf(mk),fix=fixedTotal();
   const committed=exp+fix,saldo=inc-committed;
   const sug=suggestion();
-  $('#app').innerHTML=head('🏠 Início')+`
+  $('#app').innerHTML=head(ic('casa')+'Início')+`
   ${iosInstallHint()}
   <div class="card balcard"><div class="row" style="align-items:center"><div class="mut balabel" style="flex:1">Saldo disponível · ${monthName(mk)}</div>
-    <button class="sec sm" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">🌙</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.textContent=document.body.classList.contains('hidevals')?'🙈 Mostrar':'👁️ Ocultar'">👁️ Ocultar</button></div>
+    <button class="sec sm" title="Tema claro/escuro" onclick="setTheme(document.body.classList.contains('dark')?'light':'dark')">${ic(document.body.classList.contains('dark')?'sol':'lua','sm solo')}</button> <button class="sec sm" onclick="document.body.classList.toggle('hidevals');this.innerHTML=document.body.classList.contains('hidevals')?ic('olho','sm')+'Mostrar':ic('olho','sm')+'Ocultar'">${ic('olho','sm')}Ocultar</button></div>
     <div class="balwrap"><span class="conf c1"></span><span class="conf c2"></span><span class="conf c3"></span><span class="conf c4"></span><div class="balance hv" style="color:${saldo<0?'var(--red)':'#22c55e'}">${BRL(saldo)}</div></div>
     <div class="mut" style="color:${saldo<0?'var(--red)':'var(--grn)'};font-weight:700;text-align:center">${saldoLabel(saldo)} depois de tudo</div>
     <div class="row" style="margin-top:12px">
-      <div class="iochip in">⬆️ Entradas: <b class="hv">${BRL(inc)}</b></div>
-      <div class="iochip out">⬇️ Saídas: <b class="hv">${BRL(committed)}</b></div>
+      <div class="iochip in">${ic('seta-cima','sm')}Entradas: <b class="hv">${BRL(inc)}</b></div>
+      <div class="iochip out">${ic('seta-baixo','sm')}Saídas: <b class="hv">${BRL(committed)}</b></div>
     </div></div>
-  ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>⏰ Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
-  <div class="row" style="margin:12px 0"><button class="bigbtn" style="flex:1.4" onclick="tab='lancar';render()">＋ Lançar gasto</button>
-  <button class="sec bigbtn" onclick="tab='relatorio';render()">📊 Ver relatório</button></div>
+  ${dueSoon().length?`<div class="card" style="border:2px solid #f59e0b"><h3>${ic('sino')}Vencendo</h3>${dueSoon().map(r=>`<div class="item"><div style="flex:1"><b>${esc(r.name)}</b><div class="mut">${r.diff===0?'vence hoje':r.diff===1?'vence amanhã':'vence em '+r.diff+' dias'} (dia ${r.day})</div></div><b class="hv">${BRL(r.amount)}</b></div>`).join('')}</div>`:''}
+  <div class="row" style="margin:12px 0"><button class="bigbtn" style="flex:1.4" onclick="tab='lancar';render()">${ic('mais')}Lançar gasto</button>
+  <button class="sec bigbtn" onclick="tab='relatorio';render()">${ic('barras')}Ver relatório</button></div>
   ${nudgeCard()}
   ${aportesCard()}
-  ${sug.saldo>0?`<button class="saveband" onclick="tab='invest';render()"><span>💡 Guardar ${BRL(sug.sug)}/mês</span><img src="/cofrinho.webp" alt=""></button>`:''}
-  ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="tutwrap" style="position:static"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>Oi! Eu sou o Cofrinho 💰</h3><p class="mut">Primeira vez por aqui? Deixa eu te mostrar rapidinho como o app funciona.</p><div class="row"><button onclick="tutStart()">Me mostra!</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div></div>`:''}
-  ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>👋 Bem-vindo! Quer ativar?</h3>
-    <p class="mut">🔐 <b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
-    <p class="mut">⏰ <b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
+  ${sug.saldo>0?`<button class="saveband" onclick="tab='invest';render()"><span>${ic('lampada')}Guardar ${BRL(sug.sug)}/mês</span><img src="/cofrinho.webp" alt=""></button>`:''}
+  ${!localStorage.getItem('ff_tutorial_done')&&tutStep===null?`<div class="tutwrap" style="position:static"><div class="tutav"><img src="/cofrinho.webp" alt=""></div><div class="tutbub"><h3>Oi! Eu sou o Cofrinho</h3><p class="mut">Primeira vez por aqui? Deixa eu te mostrar rapidinho como o app funciona.</p><div class="row"><button onclick="tutStart()">Me mostra!</button><button class="ghost" onclick="tutEnd()">Agora não</button></div></div></div>`:''}
+  ${!localStorage.getItem('ff_setup_done')?`<div class="card" style="border:2px solid var(--purple)"><h3>${ic('mao')}Bem-vindo! Quer ativar?</h3>
+    <p class="mut">${ic('digital','sm')}<b>Digital</b> — o app pede sua digital ao abrir, pra não ficar aberto pra qualquer um.</p>
+    <p class="mut">${ic('sino','sm')}<b>Notificações</b> — aviso quando uma conta estiver vencendo, pra não pagar juros.</p>
     ${typeof Notification==='undefined'?'<p class="mut">No iPhone, as notificações ativam depois de instalar pela Tela de Início.</p>':''}
     <div style="height:8px"></div>
-    <div class="row"><button onclick="setupActivate('bio')">👆 Ativar digital</button>${typeof Notification!=='undefined'?'<button class="sec" onclick="setupActivate(\'notif\')">⏰ Ativar notificações</button>':''}</div>
+    <div class="row"><button onclick="setupActivate('bio')">${ic('digital','sm')}Ativar digital</button>${typeof Notification!=='undefined'?'<button class="sec" onclick="setupActivate(\'notif\')">'+ic('sino','sm')+'Ativar notificações</button>':''}</div>
     <div style="height:8px"></div><button class="ghost sm" onclick="setupDone()">Agora não</button></div>`
-  :!localStorage.getItem('ff_bio')&&!localStorage.getItem('ff_bio_dismiss')?`<div class="card" style="border:2px solid #facc15"><h3>🔐 Proteja com sua digital</h3>
+  :!localStorage.getItem('ff_bio')&&!localStorage.getItem('ff_bio_dismiss')?`<div class="card" style="border:2px solid #facc15"><h3>${ic('cadeado')}Proteja com sua digital</h3>
     <p class="mut">Ative para travar o app com sua digital.</p>
-    <div style="height:8px"></div><div class="row"><button onclick="enableBio()">👆 Ativar digital agora</button>
+    <div style="height:8px"></div><div class="row"><button onclick="enableBio()">${ic('digital','sm')}Ativar digital agora</button>
     <button class="ghost" onclick="localStorage.setItem('ff_bio_dismiss','1');render()">Agora não</button></div></div>`:''}`;
 }
 
 function mais(){
-  const itens=[['cartoes','💳','Cartões','cartao'],['renda','💵','Renda','dinheiro'],['divida','📉','Dívida','grafico-descendo'],['simular','🤔','Posso comprar?','sacola'],['imprevistos','⚠️','Imprevistos','boia'],['pontos','✈️','Pontos','aviao'],['invest','📈','Investir','grafico-subindo'],['graficos','📊','Gráficos','barras'],['relatorio','📋','Relatório','prancheta'],['ajustes','⚙️','Ajustes','engrenagem']];
-  $('#app').innerHTML=head('☰ Mais')+`
+  const itens=[['cartoes','Cartões','cartao'],['renda','Renda','dinheiro'],['divida','Dívida','grafico-descendo'],['simular','Posso comprar?','sacola'],['imprevistos','Imprevistos','boia'],['pontos','Pontos','aviao'],['invest','Investir','grafico-subindo'],['graficos','Gráficos','barras'],['relatorio','Relatório','prancheta'],['ajustes','Ajustes','engrenagem']];
+  $('#app').innerHTML=head(ic('menu')+'Mais')+`
   <div class="card"><div class="maisgrid">
-    ${itens.map(([k,ic,l,nome])=>`<button class="sec" onclick="tab='${k}';render()"><span class="mic">${ic3d(nome,ic)}</span>${l}</button>`).join('')}
+    ${itens.map(([k,l,nome])=>`<button class="sec" onclick="tab='${k}';render()"><span class="mic">${ic3d(nome)}</span>${l}</button>`).join('')}
   </div></div>`;
 }
 function expItem(e){const p=profile(e.profileId),c=card(e.cardId);
   const n=Math.max(1,+e.installments||1);
-  const sub=[e.date.split('-').reverse().join('/'),c?esc(c.name):esc(e.category),n>1?n+'x de '+BRL(e.amount/n):'',e.recurring?'🔁 mensal':''].filter(Boolean).join(' · ');
-  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1;min-width:0"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?'⚠️':''}<div class="mut">${sub}</div></div>
+  const sub=[e.date.split('-').reverse().join('/'),c?esc(c.name):esc(e.category),n>1?n+'x de '+BRL(e.amount/n):'',e.recurring?ic('repetir','sm')+'mensal':''].filter(Boolean).join(' · ');
+  return `<div class="item">${chkBox(e.paid,`togglePaidExpense('${e.id}')`)}${c?cardIcon(c):catIcon(e.category)}<div style="flex:1;min-width:0"><b class="${e.paid?'paidtxt':''}">${esc(e.desc)}</b> ${e.unexpected?ic('alerta','sm solo'):''}<div class="mut">${sub}</div></div>
   <div class="valcol"><b class="hv" style="font-size:16px">${n>1?BRL(e.amount/n)+'<span class="mut" style="font-size:12px">/mês</span>':(e.amount<0?'<span style="color:#16a34a">'+BRL(e.amount)+'</span>':BRL(e.amount))}</b><div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>${editId.expenses===e.id?expEditForm(e):''}`;}
 let xrayCard='',xrayMonth='';
 function openXray(cardId){xrayCard=cardId;xrayMonth=curMonth();tab='xray';render();}
@@ -1043,14 +1065,14 @@ function xray(){
   const total=items.reduce((t,e)=>t+parcelInMonth(e,mk),0);
   const parcNum=e=>{const st=invoiceStart(e);const n=Math.max(1,+e.installments||1);
     for(let k=0;k<n;k++)if(addMonths(st,k)===mk)return k+1;return 0;};
-  $('#app').innerHTML=head('🔎 Raio X — '+esc(c.name))+`
+  $('#app').innerHTML=head(ic('lupa')+'Raio X — '+esc(c.name))+`
   <div class="card">
     <div class="row" style="align-items:center"><button class="sec sm" onclick="xrayMonth=addMonths('${mk}',-1);render()">‹</button>
     <div style="flex:1;text-align:center"><b style="font-size:18px">${monthName(mk)}</b><div class="mut">Fatura ${BRL(total)}${c.closing?' · fecha dia '+c.closing:''}${c.due?' · vence dia '+c.due:''}</div></div>
     <button class="sec sm" onclick="xrayMonth=addMonths('${mk}',1);render()">›</button></div>
     <div style="height:8px"></div>
     ${items.map(e=>{const n=Math.max(1,+e.installments||1);const k=parcNum(e);
-      return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(e.desc)}</b><div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${e.recurring?' · 🔁 mensal':''}</div></div>
+      return `<div class="item"><div style="flex:1;min-width:0"><b>${esc(e.desc)}</b><div class="mut">${e.date.split('-').reverse().join('/')} · ${esc(e.category)}${e.subcategory?' › '+esc(e.subcategory):''}${e.recurring?' · '+ic('repetir','sm')+'mensal':''}</div></div>
       <div class="valcol"><b class="hv" style="font-size:16px">${BRL(parcelInMonth(e,mk))}</b>${n>1?`<div class="mut">Parcela ${k} de ${n}</div>`:''}<div class="btns">${editBtn('expenses',e.id)}${delBtn('expenses',e.id)}</div></div></div>${editId.expenses===e.id?expEditForm(e):''}`;}).join('')||'<p class="mut">Nada cai nesta fatura.</p>'}
     <div style="height:8px"></div><button class="ghost" onclick="tab='cartoes';render()">← Voltar aos cartões</button></div>
   ${(()=>{const cm=curMonth();
@@ -1060,31 +1082,31 @@ function xray(){
       return{e,n,atual,end,parc:+e.amount/n,comeca:st};
     }).filter(x=>x.end>=cm).sort((a,b)=>a.end.localeCompare(b.end));
     if(!open.length)return '';
-    return `<div class="card"><h3>📆 Parcelas em aberto</h3>
+    return `<div class="card"><h3>${ic('calendario')}Parcelas em aberto</h3>
     ${open.map(x=>`<div class="item"><div style="flex:1;min-width:0"><b>${esc(x.e.desc)}</b><div class="mut">${x.atual?x.atual+'/'+x.n:'começa em '+monthName(x.comeca)} · última em ${monthName(payMonthOf(c,x.end))}</div></div><b class="hv">${BRL(x.parc)}/mês</b></div>`).join('')}</div>`;})()}`;
 }
 function togglePaidExpense(id){const e=D.expenses.find(x=>x.id===id);if(e){e.paid=!e.paid;save();render();}}
 function lancar(prefill={}){
-  $('#app').innerHTML=head('➕ Lançar gasto')+`
-  <div class="card"><h3>📷 Comprovante</h3>
+  $('#app').innerHTML=head(ic('mais')+'Lançar gasto')+`
+  <div class="card"><h3>${ic('camera')}Comprovante</h3>
     <input type="file" id="ocr_file" accept="image/*,.pdf" style="display:none" onchange="readFile(this)">
-    <button type="button" class="dropzone" onclick="document.getElementById('ocr_file').click()"><span class="dzic">${ic3d('camera','📸')}</span><b>Enviar foto ou PDF</b><span class="mut">Comprovante / recibo · leitura automática</span></button>
+    <button type="button" class="dropzone" onclick="document.getElementById('ocr_file').click()"><span class="dzic">${ic3d('camera')}</span><b>Enviar foto ou PDF</b><span class="mut">Comprovante / recibo · leitura automática</span></button>
     <label>Legenda (opcional)</label><input id="ocr_caption">
     <div id="ocr_status" class="mut" style="margin-top:6px"></div><div id="ocr_items"></div></div>
-  <div class="card"><button onclick="document.getElementById('gastoForm').classList.toggle('hidden')">➕ Novo gasto</button>
+  <div class="card"><button onclick="document.getElementById('gastoForm').classList.toggle('hidden')">${ic('mais','sm')}Novo gasto</button>
   <div id="gastoForm" class="${prefill.desc?'':'hidden'}">
     <label>Descrição</label><input id="e_desc" value="${esc(prefill.desc||'')}" oninput="autoFillCat()">
     <div class="row"><div><label>Valor (R$)</label><input id="e_amount" type="number" step="0.01" value="${prefill.amount||''}"></div>
     <div><label>Data</label><input id="e_date" type="date" value="${prefill.date||today()}"></div></div>
-    <div class="chiprow">${D.categories.map(c=>`<button type="button" class="catchip ${c===(prefill.category||D.categories[0])?'on':''}" onclick="chipCat(this,'${esc(c)}')">${ic3d((CAT_STYLE[c]||['📦','#94a3b8','caixa'])[2],(CAT_STYLE[c]||['📦'])[0])} ${esc(c)}</button>`).join('')}</div>
+    <div class="chiprow">${D.categories.map(c=>`<button type="button" class="catchip ${c===(prefill.category||D.categories[0])?'on':''}" onclick="chipCat(this,'${esc(c)}')">${ic3d((CAT_STYLE[c]||['#94a3b8','caixa'])[1])} ${esc(c)}</button>`).join('')}</div>
     <div class="row"><div><label>Categoria</label><select id="e_cat" onchange="document.querySelector('#e_sub').innerHTML=subOptions(this.value);document.querySelectorAll('.catchip').forEach(x=>x.classList.toggle('on',x.textContent.trim().endsWith(this.value)))">${D.categories.map(c=>`<option ${c===prefill.category?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     <div><label>Subcategoria</label><select id="e_sub">${subOptions(prefill.category||D.categories[0],prefill.subcategory)}</select></div></div>
     <div class="row">
     <div><label>Cartão (opcional)</label><select id="e_card"><option value="">Sem cartão / débito / pix</option>
       ${D.cards.map(c=>`<option value="${c.id}" ${c.id===prefill.cardId?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
-      <button type="button" class="ghost sm" style="margin-top:6px" onclick="toggleNewCard()">➕ Novo cartão</button></div></div>
+      <button type="button" class="ghost sm" style="margin-top:6px" onclick="toggleNewCard()">${ic('mais','sm')}Novo cartão</button></div></div>
     <div id="newcard" class="hidden" style="border:1px dashed var(--line);border-radius:12px;padding:12px;margin:6px 0">
-      <b>💳 Novo cartão</b>
+      <b>${ic('cartao','sm')}Novo cartão</b>
       <label>Nome do cartão</label><input id="nc_name" oninput="cardDetectUI('nc')">
       <div id="nc_detect" class="mut" style="margin:4px 0"></div>
       <label><input type="checkbox" id="nc_haspoints" style="width:auto" onchange="togglePointsFields('nc')"> Este cartão pontua (opcional)</label>
@@ -1099,27 +1121,27 @@ function lancar(prefill={}){
       <div style="height:6px"></div><button type="button" class="sm" onclick="saveNewCardInline()">Salvar cartão e continuar o lançamento</button>
       <button type="button" class="ghost sm" onclick="toggleNewCard()">Cancelar</button></div>
     <div class="row"><div><label>Parcelas (total)</label><input id="e_inst" type="number" min="1" max="48" value="${prefill.installments||1}"></div></div>
-    <button type="button" class="ghost" onclick="document.getElementById('e_more').classList.toggle('hidden')">⚙️ Mais opções (parcelas pagas, assinatura, imprevisto)</button>
+    <button type="button" class="ghost" onclick="document.getElementById('e_more').classList.toggle('hidden')">${ic('engrenagem','sm')}Mais opções (parcelas pagas, assinatura, imprevisto)</button>
     <div id="e_more" class="hidden">
     <div class="row"><div><label>Parcelas já pagas</label><input id="e_paidinst" type="number" min="0" max="48" value="${prefill.paidInstallments||0}"></div></div>
-    <label><input type="checkbox" id="e_rec" style="width:auto"> 🔁 Assinatura mensal neste cartão</label>
+    <label><input type="checkbox" id="e_rec" style="width:auto"> ${ic('repetir','sm')}Assinatura mensal neste cartão</label>
     <div class="row"><div><label>Recorrente até (opcional)</label><input id="e_recuntil" type="month"></div></div>
     <label><input type="checkbox" id="e_unexp" style="width:auto"> É imprevisto (gasto inevitável)</label></div>
     <label><input type="checkbox" id="e_paid" style="width:auto"> Já pago</label>
     <div style="height:10px"></div><button id="e_btn" onclick="addExpense()">Salvar gasto</button></div></div>
-  <div class="card"><button class="ghost" onclick="tab='fixas';render()">📌 Ir para as contas fixas</button></div>
+  <div class="card"><button class="ghost" onclick="tab='fixas';render()">${ic('alfinete','sm')}Ir para as contas fixas</button></div>
   ${(()=>{const mk=curMonth();const nmk=addMonths(mk,1);
     const invs=D.cards.map(c=>{const paid=!!(c.paidInvoices&&c.paidInvoices[mk]);
       const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,paid?nmk:mk),0);
       return{c,v,paid};}).filter(x=>x.v!==0||x.paid);
     if(!invs.length)return '';
     const total=invs.filter(x=>!x.paid).reduce((t,x)=>t+x.v,0);
-    return `<div class="card"><h3>💳 Contas variáveis — total ${BRL(total)}</h3>
+    return `<div class="card"><h3>${ic('cartao')}Contas variáveis — total ${BRL(total)}</h3>
     ${invs.map(x=>x.paid
-      ?`<div class="item"><div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b>Fatura ${esc(x.c.name)}</b><div class="mut">✅ paga este mês · próxima fatura em ${monthName(payMonthOf(x.c,nmk))}</div></div><b class="hv">${BRL(x.v)}</b></div>`
+      ?`<div class="item"><div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b>Fatura ${esc(x.c.name)}</b><div class="mut">${ic('check','sm')}paga este mês · próxima fatura em ${monthName(payMonthOf(x.c,nmk))}</div></div><b class="hv">${BRL(x.v)}</b></div>`
       :`<div class="item">${chkBox(false,`togglePaidInvoice('${x.c.id}')`)}<div style="flex:1;cursor:pointer" onclick="openXray('${x.c.id}')"><b>Fatura ${esc(x.c.name)}</b><div class="mut">vence dia ${x.c.due||'-'} · tocar pra ver o Raio X</div></div><b class="hv">${BRL(x.v)}</b></div>`).join('')}
     <div style="height:8px"></div><button class="ghost" onclick="tab='cartoes';render()">Ir para os cartões</button></div>`;})()}
-  <div class="card"><button class="sec" onclick="document.getElementById('ultimosGastos').classList.toggle('hidden')">🕘 Ver últimos gastos</button>
+  <div class="card"><button class="sec" onclick="document.getElementById('ultimosGastos').classList.toggle('hidden')">${ic('relogio','sm')}Ver últimos gastos</button>
     <div id="ultimosGastos" class="hidden" style="margin-top:10px">
     ${D.expenses.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum lançamento ainda.</p>'}</div></div>`;
 }
@@ -1285,15 +1307,15 @@ async function readFile(input,fileOverride){
   const caption=((document.querySelector('#ocr_caption')||{}).value||sharedCaption||'').trim();
   pendingFileHash=await fileHashOf(f);
   const st=$('#ocr_status');if(!st)return;
-  st.textContent='⏳ Carregando o leitor de foto/PDF (na primeira vez pode demorar um pouco)...';
+  st.innerHTML=ic('relogio','sm spin')+'Carregando o leitor de foto/PDF (na primeira vez pode demorar um pouco)...';
   try{await loadOCR();}catch(e){shareLog('leitura falhou: leitor não carregou');st.textContent='Não consegui carregar o leitor de foto/PDF. Verifique a internet e tente de novo.';return;}
-  st.textContent='⏳ Lendo arquivo...';
+  st.innerHTML=ic('relogio','sm spin')+'Lendo arquivo...';
   try{
     let text='';let lowConf=false;
     const ocrImg=async src=>{
       const r=await Tesseract.recognize(src,'por',{logger:m=>{
-        if(m.status==='recognizing text')st.textContent='⏳ Lendo a foto... '+Math.round((m.progress||0)*100)+'%';
-        else if(m.status&&m.status.includes('loading'))st.textContent='⏳ Preparando o leitor (primeira vez baixa o dicionário)...';}});
+        if(m.status==='recognizing text')st.innerHTML=ic('relogio','sm spin')+'Lendo a foto... '+Math.round((m.progress||0)*100)+'%';
+        else if(m.status&&m.status.includes('loading'))st.innerHTML=ic('relogio','sm spin')+'Preparando o leitor (primeira vez baixa o dicionário)...';}});
       if(r.data.confidence!==undefined&&r.data.confidence<55)lowConf=true;
       return r.data.text;};
     if(f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf')){
@@ -1303,7 +1325,7 @@ async function readFile(input,fileOverride){
         text+=tc.items.map(it=>it.str).join('\n')+'\n';}
       if(!/\d+[.,]\d{2}/.test(text)){
         /* PDF escaneado/foto: sem texto embutido, lê as páginas como imagem */
-        st.textContent='⏳ PDF sem texto — lendo as páginas como foto...';
+        st.innerHTML=ic('relogio','sm spin')+'PDF sem texto — lendo as páginas como foto...';
         text='';
         for(let i=1;i<=Math.min(pdf.numPages,5);i++){
           const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:2});
@@ -1313,13 +1335,13 @@ async function readFile(input,fileOverride){
       }
     }else if(/heic|heif/i.test(f.type)||/\.(heic|heif)$/i.test(f.name)){
       shareLog('leitura falhou: foto HEIC');
-      st.innerHTML='📷 Essa foto está em formato HEIC, que o leitor não abre. Tire um print da nota ou mude a câmera para JPG e tente de novo.';
+      st.innerHTML=ic('camera','sm')+'Essa foto está em formato HEIC, que o leitor não abre. Tire um print da nota ou mude a câmera para JPG e tente de novo.';
       pendingItems=[];$('#ocr_items').innerHTML='';return;
     }else{
       const sharp=await imageSharpness(f);
       if(sharp!==null&&sharp<90){
-        st.innerHTML='📷 <b>Foto tremida ou desfocada.</b> Não dá pra ler com segurança — tire outra foto, com boa luz e a nota bem reta, e tente de novo.';
-        const b=document.createElement('button');b.textContent='🔄 Tirar outra foto';b.style.marginTop='8px';
+        st.innerHTML=ic('camera','sm')+'<b>Foto tremida ou desfocada.</b> Não dá pra ler com segurança — tire outra foto, com boa luz e a nota bem reta, e tente de novo.';
+        const b=document.createElement('button');b.innerHTML=ic('repetir','sm')+'Tirar outra foto';b.style.marginTop='8px';
         b.onclick=()=>{const inp=input||document.getElementById('ocr_file');if(inp)inp.click();};st.appendChild(b);
         pendingItems=[];$('#ocr_items').innerHTML='';return;
       }
@@ -1344,7 +1366,7 @@ async function readFile(input,fileOverride){
       if(!it.category)it.category='Outros';
     });
     const payLabel=isPix?'Pix':isDebit?'débito':payCard?('cartão '+payCard.name):'sem cartão';
-    st.textContent=(lowConf?'⚠️ A foto estava difícil de ler — confira os valores com atenção. ':'')+`Encontrei ${pendingItems.length} item(ns) — já preenchi tudo. Confira e confirme pra salvar:`;
+    st.innerHTML=(lowConf?ic('alerta','sm')+'A foto estava difícil de ler — confira os valores com atenção. ':'')+`Encontrei ${pendingItems.length} item(ns) — já preenchi tudo. Confira e confirme pra salvar:`;
     $('#ocr_items').innerHTML=pendingItems.map((it,i)=>`
       <div style="border-bottom:1px solid var(--line);padding:10px 0">
       <div class="row"><div style="flex:2"><input id="pi_desc_${i}" value="${esc(it.desc)}"></div>
@@ -1354,17 +1376,17 @@ async function readFile(input,fileOverride){
       <div><label>Parcelas</label><input id="pi_inst_${i}" type="number" min="1" max="48" value="${it.installments||1}"></div>
       <div><label>Já pagas</label><input id="pi_paidinst_${i}" type="number" min="0" max="48" value="${it.paidInstallments||0}"></div></div>
       <input type="hidden" id="pi_date_${i}" value="${it.date}">
-      ${matchFixed(it.desc,it.amount)?`<div class="mut" style="color:var(--grn)">✓ Bate com a conta fixa <b>${esc(matchFixed(it.desc,it.amount).desc)}</b> — ao confirmar, ela é marcada como paga e atualizada (valor e vencimento), sem duplicar.</div>`:''}</div>`).join('')
-      +`<p class="mut">💳 Detectei: <b>${esc(payLabel)}</b> — já deixei selecionado abaixo.${(isPix||isDebit)?' Pix/débito entra como já pago.':''}</p>`
+      ${matchFixed(it.desc,it.amount)?`<div class="mut" style="color:var(--grn)">${ic('check','sm')}Bate com a conta fixa <b>${esc(matchFixed(it.desc,it.amount).desc)}</b> — ao confirmar, ela é marcada como paga e atualizada (valor e vencimento), sem duplicar.</div>`:''}</div>`).join('')
+       +`<p class="mut">${ic('cartao','sm')}Detectei: <b>${esc(payLabel)}</b> — já deixei selecionado abaixo.${(isPix||isDebit)?' Pix/débito entra como já pago.':''}</p>`
       +((pendingMeta&&(pendingMeta.dueDay||pendingMeta.closingDay||pendingMeta.bill))?`<div style="border:1px dashed var(--line);border-radius:12px;padding:10px;margin-top:10px">
-        <b>📅 Cadastro detectado no comprovante</b>
+        <b>${ic('calendario','sm')}Cadastro detectado no comprovante</b>
         ${pendingMeta.bill?`<div class="mut">Conta: ${esc(pendingMeta.bill.name)}</div>`:''}
         <div class="row"><div><label>Fecha dia</label><input id="pi_closing" type="number" min="1" max="31" value="${pendingMeta.closingDay||''}"></div>
         <div><label>Vence dia</label><input id="pi_due" type="number" min="1" max="31" value="${pendingMeta.dueDay||''}"></div></div>
         <label><input type="checkbox" id="pi_applydates" style="width:auto" checked> Atualizar o cadastro com essas datas</label></div>`:'')
       +`<div class="row" style="margin-top:10px"><div><label>Categoria</label><select id="pi_cat">${catOptions(pendingItems[0].category)}</select></div>
         <div><label>Cartão</label><select id="pi_card"><option value="">Sem cartão / débito / pix</option>${cardOptions(payCard?payCard.id:null)}</select></div></div>
-        <div style="height:10px"></div><button onclick="confirmItems()">✅ Confirmar e salvar ${pendingItems.length} item(ns)</button>
+        <div style="height:10px"></div><button onclick="confirmItems()">${ic('check','sm')}Confirmar e salvar ${pendingItems.length} item(ns)</button>
         <div style="height:8px"></div><button class="ghost" onclick="cancelOcr()">Cancelar</button>`;
   }catch(e){shareLog('leitura falhou: '+(e.message||e));st.textContent='Erro ao ler: '+e.message+'. Tente de novo ou preencha manualmente.';}
 }
@@ -1412,27 +1434,27 @@ function confirmItems(force){
   }
   const notes=applyMetaToRegistry(cid,pendingItems);
   pendingItems=[];pendingFileHash='';pendingMeta=null;save();tab='inicio';render();
-  if(confirmedFixed)alert('✅ '+confirmedFixed+' conta(s) fixa(s) confirmada(s) como paga(s) e atualizada(s), sem duplicar.');
-  if(skipped)alert('⚠️ '+skipped+' item(ns) repetido(s) não foram salvos pra não duplicar.');
-  if(notes.length)alert('✅ Cadastro arrumado: '+notes.join('; ')+'.');
+  if(confirmedFixed)alert(confirmedFixed+' conta(s) fixa(s) confirmada(s) como paga(s) e atualizada(s), sem duplicar.');
+  if(skipped)alert(skipped+' item(ns) repetido(s) não foram salvos pra não duplicar.');
+  if(notes.length)alert('Cadastro arrumado: '+notes.join('; ')+'.');
 }
 
 /* Fixas e cartões */
 let showForm={};
-function formBtn(key,label){return `<button class="ghost" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':'➕ '+label}</button>`;}
-function dashBtn(key,label){return `<button class="dashbtn" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':'➕ '+label}</button>`;}
+function formBtn(key,label){return `<button class="ghost" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':ic('mais','sm')+label}</button>`;}
+function dashBtn(key,label){return `<button class="dashbtn" onclick="showForm.${key}=!showForm.${key};render()">${showForm[key]?'Fechar':ic('mais','sm')+label}</button>`;}
 function renda(){
   const mk=curMonth();
   const serie=[-5,-4,-3,-2,-1,0].map(k=>incomeOf(addMonths(mk,k)));
   const smax=Math.max(1,...serie);
   const pts=serie.map((v,i)=>`${(i*24).toFixed(0)},${(42-v/smax*36).toFixed(1)}`).join(' ');
   const spark=`<svg class="spark" viewBox="0 0 120 46" width="120" height="46" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="120" cy="${(42-serie[5]/smax*36).toFixed(1)}" r="4.5" fill="#22c55e" stroke="#fff" stroke-width="2"/></svg>`;
-  $('#app').innerHTML=head('💵 Renda familiar')+`
+  $('#app').innerHTML=head(ic('dinheiro')+'Renda familiar')+`
   <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="mut">Entradas de ${monthName(mk)}</div><div class="big hv" style="color:var(--grn)">${BRL(incomeOf(mk))}</div></div>${spark}</div>
     <p class="mut">Renda fixa repete todo mês. Renda variável (bico, comissão, extra): cadastre sem marcar "Repete todo mês", no mês em que entra.</p>
     ${D.incomes.map(i=>{const p=profile(i.profileId);return `<div class="item"><span class="miniav" style="background:${p?p.color:'#94a3b8'}">${esc(((p?p.name:i.desc)||'?')[0].toUpperCase())}</span><div style="flex:1;min-width:0"><b>${esc(i.desc)}</b>
       <div class="mut">${p?esc(p.name):''} · ${i.recurring?'todo mês':monthName(i.month)}</div>
-      <div style="margin-top:5px">${i.recurring?'<span class="selo ok">✓ Recorrente</span>':'<span class="selo warn">Só em '+monthName(i.month)+'</span>'}</div></div>
+      <div style="margin-top:5px">${i.recurring?'<span class="selo ok">'+ic('check','sm')+'Recorrente</span>':'<span class="selo warn">Só em '+monthName(i.month)+'</span>'}</div></div>
       <div class="valcol"><b class="hv" style="font-size:17px">${BRL(i.amount)}</b><div class="btns">${editBtn('incomes',i.id)}${delBtn('incomes',i.id)}</div></div></div>${editId.incomes===i.id?incomeEditForm(i):''}`;}).join('')||'<p class="mut">Nenhuma renda cadastrada.</p>'}
     <div style="height:6px"></div>${dashBtn('income','Adicionar nova renda')}
     ${showForm.income?`<label>Descrição</label><input id="i_desc">
@@ -1448,12 +1470,12 @@ function fixas(){
   const pagas=D.fixed.filter(f=>f.paidMonth===mk).length;
   const vencendo=D.fixed.filter(f=>f.paidMonth!==mk).length;
   const lista=D.fixed.filter(f=>fixFilter==='todas'||(fixFilter==='pagas'?f.paidMonth===mk:f.paidMonth!==mk));
-  $('#app').innerHTML=head('📌 Contas fixas')+`
-  <div class="card totalcard"><div><div class="mut">📌 Contas fixas</div><div class="big hv">${BRL(fixedTotal())}<span class="mut" style="font-size:14px"> /mês</span></div></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
+  $('#app').innerHTML=head(ic('alfinete')+'Contas fixas')+`
+  <div class="card totalcard"><div><div class="mut">${ic('alfinete','sm')}Contas fixas</div><div class="big hv">${BRL(fixedTotal())}<span class="mut" style="font-size:14px"> /mês</span></div></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
   <div class="row" style="margin:2px 0 10px">${[['todas','Todas ('+D.fixed.length+')'],['pagas','Pagas ('+pagas+')'],['vencendo','Vencendo ('+vencendo+')']].map(([k,l])=>`<button class="${fixFilter===k?'':'ghost'} sm fpill" onclick="fixFilter='${k}';render()">${l}</button>`).join('')}</div>
   <div class="card">
     ${lista.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${fixedIcon(f)}<div style="flex:1;min-width:0"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div>
-      <div class="valcol">${f.paidMonth===mk?`<span class="selo ok">✓ Pago ${monthName(mk)}</span>`:(+f.day?`<span class="selo warn">⚠ Vence dia ${f.day}</span>`:'')}<b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||(D.fixed.length?'<p class="mut">Nenhuma conta neste filtro.</p>':'<p class="mut">Nenhuma conta fixa.</p>')}
+      <div class="valcol">${f.paidMonth===mk?`<span class="selo ok">${ic('check','sm')}Pago ${monthName(mk)}</span>`:(+f.day?`<span class="selo warn">${ic('alerta','sm')}Vence dia ${f.day}</span>`:'')}<b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||(D.fixed.length?'<p class="mut">Nenhuma conta neste filtro.</p>':'<p class="mut">Nenhuma conta fixa.</p>')}
     ${formBtn('fixed','Adicionar conta fixa')}
     ${showForm.fixed?`<label>Descrição</label><input id="f_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
@@ -1463,8 +1485,8 @@ function fixas(){
 }
 function cartoes(){
   const mk=curMonth();
-  $('#app').innerHTML=head('💳 Cartões')+`
-  <div class="card"><h3>💳 Cartões de crédito</h3>
+  $('#app').innerHTML=head(ic('cartao')+'Cartões')+`
+  <div class="card"><h3>${ic('cartao')}Cartões de crédito</h3>
     ${D.cards.map(c=>{const p=profile(c.ownerId),pts=cardPoints(c);
       const fatura=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);
       const items=D.expenses.filter(e=>e.cardId===c.id).sort((a,b)=>b.date.localeCompare(a.date));
@@ -1474,8 +1496,8 @@ function cartoes(){
         <div class="row" style="align-items:center"><div class="brand">${esc(bs[1])}</div><div style="text-align:right;font-size:20px">)))</div></div>
         <div><div class="chip"></div><div class="num">•••• •••• •••• ${esc(c.name)}</div></div>
         <div class="cfoot"><span>${p?esc(p.name).toUpperCase():''}</span><span>Fecha ${c.closing||'-'} · Vence ${c.due||'-'}</span></div></div>
-      <div class="row" style="margin:8px 0"><button class="sec sm" onclick="openXray('${c.id}')">Raio X</button>
-      <button class="sec sm" onclick="addToCard('${c.id}')">+ Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div>
+      <div class="row" style="margin:8px 0"><button class="sec sm" onclick="openXray('${c.id}')">${ic('lupa','sm')}Raio X</button>
+      <button class="sec sm" onclick="addToCard('${c.id}')">${ic('mais','sm')}Item</button>${editBtn('cards',c.id)}${delBtn('cards',c.id)}</div>
       ${editId.cards===c.id?editBox('<b>Editar cartão</b>'+cardFormHTML()):''}</div>`;}).join('')||'<p class="mut">Nenhum cartão cadastrado.</p>'}
     ${editId.cards?'':formBtn('card','Cadastrar cartão')}
     ${!editId.cards&&showForm.card?cardFormHTML():''}
@@ -1522,7 +1544,7 @@ function futuros(){
   const total=fixedTotal()+invs.reduce((t,x)=>t+x.v,0)+futs.reduce((t,f)=>t+ +f.amount,0)+avg;
   const sobra=inc-total;
   const isCur=mk===curMonth();
-  $('#app').innerHTML=head('🔮 Gastos futuros')+`
+  $('#app').innerHTML=head(ic('bola-cristal')+'Gastos futuros')+`
   <div class="card">
     <div class="row" style="align-items:center">
       <button class="ghost sm" ${isCur?'disabled style="opacity:.35"':''} onclick="futSel=addMonths(futSel,-1);render()">‹</button>
@@ -1537,15 +1559,15 @@ function futuros(){
     </div>
   </div>
   <div class="card">
-    <div class="row" style="align-items:center"><div style="flex:1"><h3 style="margin:0">🔮 Previsão do mês · ${monthName(mk)}</h3></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
-    <div class="item"><div style="flex:1">💵 Renda do mês</div><b class="hv">${BRL(inc)}</b></div>
-    <h3 style="margin-top:14px">📌 Contas fixas</h3>
-    ${D.fixed.length?D.fixed.map(f=>`<div class="item">${fixedIcon(f)}<div style="flex:1;min-width:0"><b>${esc(f.desc)}</b><div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${isCur&&f.paidMonth===mk?' · ✅ paga':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa cadastrada.</p>'}
-    ${invs.length?`<h3 style="margin-top:14px">💳 Faturas de cartão</h3>${invs.map(x=>`
-      <div class="item"><div style="flex:1"><b>Fatura ${esc(x.c.name)}</b><div class="mut">${+x.c.due?'vence dia '+x.c.due:''}${x.c.paidInvoices&&x.c.paidInvoices[addMonths(mk,-payOffset(x.c))]?' · ✅ paga':''}</div></div><b class="hv">${BRL(x.v)}</b></div>
+    <div class="row" style="align-items:center"><div style="flex:1"><h3 style="margin:0">${ic('bola-cristal')}Previsão do mês · ${monthName(mk)}</h3></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
+    <div class="item"><div style="flex:1">${ic('dinheiro','sm')}Renda do mês</div><b class="hv">${BRL(inc)}</b></div>
+    <h3 style="margin-top:14px">${ic('alfinete')}Contas fixas</h3>
+    ${D.fixed.length?D.fixed.map(f=>`<div class="item">${fixedIcon(f)}<div style="flex:1;min-width:0"><b>${esc(f.desc)}</b><div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${isCur&&f.paidMonth===mk?' · '+ic('check','sm')+'paga':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa cadastrada.</p>'}
+    ${invs.length?`<h3 style="margin-top:14px">${ic('cartao')}Faturas de cartão</h3>${invs.map(x=>`
+      <div class="item"><div style="flex:1"><b>Fatura ${esc(x.c.name)}</b><div class="mut">${+x.c.due?'vence dia '+x.c.due:''}${x.c.paidInvoices&&x.c.paidInvoices[addMonths(mk,-payOffset(x.c))]?' · '+ic('check','sm')+'paga':''}</div></div><b class="hv">${BRL(x.v)}</b></div>
       ${x.lines.map(l=>`<div class="item" style="padding-left:14px"><div style="flex:1">${esc(l.desc)}<div class="mut">${l.info}</div></div><b class="hv">${BRL(l.v)}</b></div>`).join('')}`).join('')}`:''}
-    ${futs.length?`<h3 style="margin-top:14px">🗓️ Planejados</h3>${futs.map(f=>`<div class="item"><div style="flex:1">${esc(f.desc)}</div><b class="hv">${BRL(f.amount)}</b></div>`).join('')}`:''}
-    <div class="item" style="margin-top:8px"><div style="flex:1">🛒 Gastos do dia a dia<div class="mut">média dos últimos meses</div></div><b class="hv">${BRL(avg)}</b></div>
+    ${futs.length?`<h3 style="margin-top:14px">${ic('calendario')}Planejados</h3>${futs.map(f=>`<div class="item"><div style="flex:1">${esc(f.desc)}</div><b class="hv">${BRL(f.amount)}</b></div>`).join('')}`:''}
+    <div class="item" style="margin-top:8px"><div style="flex:1">${ic('carrinho','sm')}Gastos do dia a dia<div class="mut">média dos últimos meses</div></div><b class="hv">${BRL(avg)}</b></div>
     <div class="item"><div style="flex:1"><b>Total de contas</b></div><b class="hv">${BRL(total)}</b></div>
     <div class="item"><div style="flex:1"><b>${sobra>=0?'Sobra no mês':'Falta no mês'}</b></div><b class="hv" style="color:${sobra>=0?'#34d399':'#f87171'};font-size:18px">${BRL(Math.abs(sobra))}</b></div>
   </div>
@@ -1558,7 +1580,7 @@ function futuros(){
       const yInc=H-26-rows[0].inc/max*(H-44);
       const drops=[];rows.forEach((r,i)=>{if(i>0&&r.proj<rows[i-1].proj-0.005)drops.push(`cai em ${monthName(r.mk)}: ${BRL(r.proj)}`);});
       return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}<line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="6" stroke-dasharray="6 4" opacity="0.22"/><line x1="0" x2="${W}" y1="${yInc}" y2="${yInc}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>${labels}</svg>
-      <p class="mut">${drops.length?'📉 '+drops.join(' · '):'As contas ficam no mesmo nível nesse período.'}</p>`;})()}
+      <p class="mut">${drops.length?ic('grafico-descendo','sm')+drops.join(' · '):'As contas ficam no mesmo nível nesse período.'}</p>`;})()}
   </div>`;
 }
 function addFuture(){const a=parseFloat($('#fu_amount').value);if(!$('#fu_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
@@ -1577,8 +1599,8 @@ function divida(){
     return{e,n,parc,end,faltam,restante:parc*faltam};
   }).filter(x=>x.faltam>0).sort((a,b)=>a.end.localeCompare(b.end));
   if(!items.length){
-    $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
-    <div class="card"><h3>🎉 Nenhuma parcela de cartão em aberto</h3>
+    $('#app').innerHTML=head(ic('grafico-descendo')+'Quando a dívida acaba')+`
+    <div class="card"><h3>${ic('festa')}Nenhuma parcela de cartão em aberto</h3>
     <p class="mut">Cadastre uma compra parcelada em "Cartões" → "+ Item" para ver o mês a mês aqui.</p></div>`;
     return;
   }
@@ -1599,10 +1621,10 @@ function divida(){
     bars+=bar3d(x+3,H-26-h,Math.max(4,bw-9),h,i===rows.length-1?'#22c55e':'#f59e0b',null,Math.min(i*0.03,0.5));
     if(i===0||r.val<rows[i-1].val-0.005)bars+=`<text x="${x+bw/2}" y="${H-38-h}" fill="#e5e7eb" font-size="11" font-weight="bold" text-anchor="middle">${Math.round(r.val)}</text>`;
     if(rows.length<=18||i%2===0)labels+=`<text x="${x+bw/2}" y="${H-8}" fill="#a7abd0" font-size="10" text-anchor="middle">${monthName(r.mk)}</text>`;});
-  $('#app').innerHTML=head('📉 Quando a dívida acaba')+`
+  $('#app').innerHTML=head(ic('grafico-descendo')+'Quando a dívida acaba')+`
   <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><div class="mut">Parcelas de cartão que ainda vão cair</div>
     <div class="big hv" style="color:#f59e0b">${BRL(totalRest)}</div>
-    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div><span class="heroic">${ic3d('grafico-descendo','📉')}</span></div></div>
+    <div class="mut">Total restante a partir de ${monthName(start)}, sem novas compras parceladas. A última parcela cai em <b style="color:var(--txt)">${monthName(endAll)}</b>.</div></div><span class="heroic">${ic3d('grafico-descendo')}</span></div></div>
   <div class="card"><h3>Parcelas por mês (R$)</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">${bars}${labels}</svg>
     <div class="row" style="margin-top:8px">${[[6,'6 meses'],[12,'1 ano'],[0,'Até acabar']].map(([n,l])=>`<button class="${debtMonths===n?'':'ghost'} sm fpill" onclick="debtMonths=${n};render()">${l}</button>`).join('')}</div>
@@ -1622,8 +1644,8 @@ function divida(){
 /* Simulador: posso comprar? */
 let simResult=null;
 function simular(){
-  $('#app').innerHTML=head('🤔 Posso comprar?')+`
-  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Simular antes de passar o cartão</h3><div class="mut">Veja se a parcela cabe no orçamento</div></div><span class="heroic">${ic3d('carrinho','🛒')}</span></div>
+  $('#app').innerHTML=head(ic('ajuda')+'Posso comprar?')+`
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Simular antes de passar o cartão</h3><div class="mut">Veja se a parcela cabe no orçamento</div></div><span class="heroic">${ic3d('carrinho')}</span></div>
     <label>O que vocês querem comprar?</label><input id="s_desc" placeholder="Ex.: Viagem, TV nova, Geladeira...">
     <div class="row"><div><label>Valor total (R$)</label><input id="s_amount" type="number" step="0.01" min="0"></div>
     <div><label>Entrada (R$, opcional)</label><input id="s_down" type="number" step="0.01" min="0" value="0"></div>
@@ -1631,7 +1653,7 @@ function simular(){
     <div class="row"><div><label>Cartão</label><select id="s_card"><option value="">Sem cartão / à vista</option>
       ${D.cards.map(c=>`<option value="${c.id}">${esc(c.name)}${+c.closing?' (fecha dia '+c.closing+')':''}</option>`).join('')}</select></div>
     <div><label>Data da compra</label><input id="s_date" type="date" value="${today()}"></div></div>
-    <div style="height:12px"></div><button class="bigbtn" onclick="runSim()">🚀 Simular compra</button>
+    <div style="height:12px"></div><button class="bigbtn" onclick="runSim()">${ic('foguete')}Simular compra</button>
     <p class="mut" style="margin-top:6px">A parcela entra mês a mês, já com tudo que vocês têm cadastrado. Depois do fechamento, começa no mês seguinte.</p></div>
   <div id="sim_out">${simResult||''}</div>`;
 }
@@ -1653,10 +1675,10 @@ function runSim(){
     const row={mk,inc,base,total,pct,sobra:inc-total};
     rows.push(row);if(!worst||pct>worst.pct)worst=row;
   }
-  const verdict=worst.pct>100?['🚨 Não cabe','a-red',`Em ${monthName(worst.mk)} vocês passariam da renda: ${worst.pct.toFixed(0)}% comprometida, faltando ${BRL(-worst.sobra)}.`]
-    :worst.pct>=a2?['🔴 Cabe, mas apertado','a-red',`No mês mais pesado (${monthName(worst.mk)}) a renda fica ${worst.pct.toFixed(0)}% comprometida e sobram só ${BRL(worst.sobra)}.`]
-    :worst.pct>=a1?['🟡 Cabe, com atenção','a-yel',`No mês mais pesado (${monthName(worst.mk)}) a renda fica ${worst.pct.toFixed(0)}% comprometida, sobrando ${BRL(worst.sobra)}.`]
-    :['🟢 Cabe folgado','a-grn',`Mesmo no mês mais pesado (${monthName(worst.mk)}) sobram ${BRL(worst.sobra)} (${worst.pct.toFixed(0)}% da renda comprometida).`];
+  const verdict=worst.pct>100?[ic('alerta')+'Não cabe','a-red',`Em ${monthName(worst.mk)} vocês passariam da renda: ${worst.pct.toFixed(0)}% comprometida, faltando ${BRL(-worst.sobra)}.`]
+    :worst.pct>=a2?[ic('xis')+'Cabe, mas apertado','a-red',`No mês mais pesado (${monthName(worst.mk)}) a renda fica ${worst.pct.toFixed(0)}% comprometida e sobram só ${BRL(worst.sobra)}.`]
+    :worst.pct>=a1?[ic('alerta')+'Cabe, com atenção','a-yel',`No mês mais pesado (${monthName(worst.mk)}) a renda fica ${worst.pct.toFixed(0)}% comprometida, sobrando ${BRL(worst.sobra)}.`]
+    :[ic('check')+'Cabe folgado','a-grn',`Mesmo no mês mais pesado (${monthName(worst.mk)}) sobram ${BRL(worst.sobra)} (${worst.pct.toFixed(0)}% da renda comprometida).`];
   const maxParcel=Math.max(0,worst.inc*a2/100-(worst.base+(rows[0]===worst?down:0)));
   const needDown=Math.max(0,amount-maxParcel*inst);
   simResult=`<div class="card"><h3>${esc(desc)} — ${BRL(amount)}${down?' (entrada '+BRL(down)+')':''} em ${inst}x de ${BRL(parcel)}</h3>
@@ -1668,7 +1690,7 @@ function runSim(){
       <td style="color:${r.pct>100||r.pct>=a2?'#f87171':r.pct>=a1?'#f59e0b':'#34d399'}">${r.pct.toFixed(0)}%</td>
       <td style="color:${r.sobra<0?'#f87171':'#34d399'}">${BRL(r.sobra)}</td></tr>`).join('')}</table>
     <div style="height:10px"></div>
-    <button onclick="simToExpense('${esc(desc).replace(/'/g,'')}')">✅ Decidimos comprar — lançar no app</button></div>`;
+    <button onclick="simToExpense('${esc(desc).replace(/'/g,'')}')">${ic('check','sm')}Decidimos comprar — lançar no app</button></div>`;
   window._sim={desc,amount:amount-down,inst,cardId,date};
   $('#sim_out').innerHTML=simResult;
 }
@@ -1689,7 +1711,7 @@ function relatorio(){
   const byCat={},bySub={};for(const e of D.expenses){const v=e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0);if(v>0){byCat[e.category]=(byCat[e.category]||0)+v;const sk=e.category+' › '+(e.subcategory||'Outros');bySub[sk]=(bySub[sk]||0)+v;}}
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const maxCat=cats.length?cats[0][1]:1;
   const paidFixed=D.fixed.filter(f=>f.paidMonth===mk).reduce((s,f)=>s+ +f.amount,0);
-  $('#app').innerHTML=head('📋 Relatório do mês')+`
+  $('#app').innerHTML=head(ic('prancheta')+'Relatório do mês')+`
   <div class="card"><label>Mês do relatório</label><input type="month" value="${mk}" onchange="relMonth=this.value;render()">
     <div class="grid" style="margin-top:10px">
       <div class="kpi" style="border-left-color:#38bdf8"><small>Renda</small><b class="hv">${BRL(inc)}</b></div>
@@ -1701,21 +1723,21 @@ function relatorio(){
     </div>
     <div class="bar"><div style="width:${inc?Math.min(100,committed/inc*100):0}%;background:${committed/inc>=.85?'#ef4444':committed/inc>=.7?'#f59e0b':'#22c55e'}"></div></div>
     <p class="mut">Fixas pagas: ${BRL(paidFixed)} de ${BRL(fix)} · faltam ${BRL(fix-paidFixed)}</p></div>
-  <div class="card"><h3>📊 Pra onde foi o dinheiro</h3>
-    ${cats.map(([c,v])=>{const st=CAT_STYLE[c]||['📦','#94a3b8'];
+  <div class="card"><h3>${ic('barras')}Pra onde foi o dinheiro</h3>
+    ${cats.map(([c,v])=>{const st=CAT_STYLE[c]||['#94a3b8','caixa'];
       const subs=Object.entries(bySub).filter(([k])=>k.startsWith(c+' › ')).sort((a,b)=>b[1]-a[1]);
-      return `<div style="margin:12px 0"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${ic3d(st[2]||'caixa',st[0])}</span><span style="flex:1;min-width:0"><b>${esc(c)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none">${exp?(v/exp*100).toFixed(0):0}%</span></div>
+      return `<div style="margin:12px 0"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[0]}dd,${st[0]}77)">${ic3d(st[1]||'caixa')}</span><span style="flex:1;min-width:0"><b>${esc(c)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none">${exp?(v/exp*100).toFixed(0):0}%</span></div>
       <div class="bar"><div style="width:${v/maxCat*100}%;background:${st[1]}"></div></div>
-      ${(subs.length>1||(subs.length===1&&subs[0][0].split(' › ')[1]!=='Outros'))?subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>↳ ${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join(''):''}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
-  <div class="card"><button class="sec" onclick="document.getElementById('relFixas').classList.toggle('hidden')">🧾 Contas fixas do mês</button>
+      ${(subs.length>1||(subs.length===1&&subs[0][0].split(' › ')[1]!=='Outros'))?subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>${ic('etiqueta','sm')}${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join(''):''}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
+  <div class="card"><button class="sec" onclick="document.getElementById('relFixas').classList.toggle('hidden')">${ic('prancheta','sm')}Contas fixas do mês</button>
     <div id="relFixas" class="hidden" style="margin-top:10px">
     ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div></div>
-  <div class="card"><button class="sec" onclick="document.getElementById('relFaturas').classList.toggle('hidden')">💳 Faturas dos cartões</button>
+  <div class="card"><button class="sec" onclick="document.getElementById('relFaturas').classList.toggle('hidden')">${ic('cartao','sm')}Faturas dos cartões</button>
     <div id="relFaturas" class="hidden" style="margin-top:10px">
     ${D.cards.map(c=>{const fat=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);const bs=brandStyle(c.name);
       return `<div class="item">${cardIcon(c)}
       <div style="flex:1"><b>${esc(c.name)}</b><div class="mut">fecha dia ${c.closing||'-'} · vence dia ${c.due||'-'}</div></div><b class="hv">${BRL(fat)}</b></div>`;}).join('')||'<p class="mut">Nenhum cartão.</p>'}</div></div>
-  <div class="card"><button class="sec" onclick="document.getElementById('relGastos').classList.toggle('hidden')">🕘 Lançamentos do mês</button>
+  <div class="card"><button class="sec" onclick="document.getElementById('relGastos').classList.toggle('hidden')">${ic('relogio','sm')}Lançamentos do mês</button>
     <div id="relGastos" class="hidden" style="margin-top:10px">
     ${D.expenses.filter(e=>!e.cardId&&monthKey(e.date)===mk).sort((a,b)=>b.date.localeCompare(a.date)).map(e=>expItem(e)).join('')||'<p class="mut">Nenhum gasto sem cartão neste mês.</p>'}</div></div>`;
 }
@@ -1730,9 +1752,9 @@ function imprevistos(){
   const mk=curMonth();const reserveTarget=avgExpenses()*3+(fixedTotal()*3);
   const have=(+D.settings.saved||0)+D.investments.reduce((s,i)=>s+ +i.amount,0);
   const pct=reserveTarget?Math.min(100,have/reserveTarget*100):0;
-  $('#app').innerHTML=head('🚨 Imprevistos & reserva')+`
+  $('#app').innerHTML=head(ic('alerta')+'Imprevistos & reserva')+`
   <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="font-size:17px;margin:0">Reserva de emergência</h3>
-    <p class="mut" style="margin-top:3px">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p></div><span class="heroic">${ic3d('boia','🛟')}</span></div>
+    <p class="mut" style="margin-top:3px">Meta de 3 meses: <b style="color:var(--txt)">${BRL(reserveTarget)}</b>. Vocês têm ${BRL(have)}.</p></div><span class="heroic">${ic3d('boia')}</span></div>
     <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#f59e0b,#22c55e)"></div></div>
     <div class="mut">${pct.toFixed(0)}% da reserva · faltam ${BRL(Math.max(0,reserveTarget-have))}</div>
     <label>Guardar mais (valor guardado, editável, R$)</label>
@@ -1743,9 +1765,9 @@ function imprevistos(){
     <div><label>Dia do aporte (1–31)</label><input id="res_day" type="number" min="1" max="31" value="${D.settings.reserveDay||''}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.reserveAporte=parseFloat(document.querySelector('#res_amount').value)||0;D.settings.reserveDay=parseInt(document.querySelector('#res_day').value)||0;showForm.res=false;save();render()">Salvar compromisso</button>
     <p class="mut" style="margin-top:6px">No dia, o app lembra por notificação e pede o check "Já fiz" — confirmando, o valor entra na reserva.</p>`:''}
-    ${+D.settings.reserveAporte>0?`<p class="mut" style="margin-top:8px">🎯 Compromisso: ${BRL(D.settings.reserveAporte)} todo dia ${D.settings.reserveDay}${D.settings.reserveLast===mk?' · ✅ feito este mês':''}</p>`:''}</div>
-  <div class="card"><div class="row" style="align-items:center"><h3 style="flex:1;margin:0">Imprevistos de ${monthName(mk)} · <span class="hv">${BRL(expensesOf(mk,true))}</span></h3>${expensesOf(mk,true)===0?'<span class="selo ok">😌 Tudo tranquilo este mês</span>':''}</div>
-    <div style="height:10px"></div><button class="bigbtn" onclick="showUnexpForm=!showUnexpForm;render()">${showUnexpForm?'Fechar':'⚠️ Lançar imprevisto'}</button>
+    ${+D.settings.reserveAporte>0?`<p class="mut" style="margin-top:8px">${ic('alvo','sm')}Compromisso: ${BRL(D.settings.reserveAporte)} todo dia ${D.settings.reserveDay}${D.settings.reserveLast===mk?' · '+ic('check','sm')+'feito este mês':''}</p>`:''}</div>
+  <div class="card"><div class="row" style="align-items:center"><h3 style="flex:1;margin:0">Imprevistos de ${monthName(mk)} · <span class="hv">${BRL(expensesOf(mk,true))}</span></h3>${expensesOf(mk,true)===0?'<span class="selo ok">'+ic('check','sm')+'Tudo tranquilo este mês</span>':''}</div>
+    <div style="height:10px"></div><button class="bigbtn" onclick="showUnexpForm=!showUnexpForm;render()">${showUnexpForm?'Fechar':ic('alerta','sm')+'Lançar imprevisto'}</button>
     ${showUnexpForm?`<div style="margin-top:10px">
       <label>O que aconteceu</label><input id="ux_desc" placeholder="Ex.: conserto do carro">
       <div class="row"><div><label>Valor (R$)</label><input id="ux_amount" type="number" step="0.01"></div>
@@ -1757,12 +1779,12 @@ function imprevistos(){
 
 /* Pontos */
 function pontos(){
-  $('#app').innerHTML=head('✈️ Pontos e metas')+`
-  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><div class="row" style="align-items:center">${cardIcon(c)}<div style="flex:1;min-width:0"><b style="font-size:16px">${esc(c.name)}</b><div class="mut">Acúmulo de pontos${c.pointsProgram?' · '+esc(c.pointsProgram):''}</div></div><span class="heroic">${ic3d('alvo','🎯')}</span></div>
-    <div class="bigpts hv">${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
+  $('#app').innerHTML=head(ic('aviao')+'Pontos e metas')+`
+  ${D.cards.filter(c=>c.hasPoints!==false&&(+c.pointsRate>0||c.hasPoints===true)).map(c=>{const p=cardPoints(c);return `<div class="card"><div class="row" style="align-items:center">${cardIcon(c)}<div style="flex:1;min-width:0"><b style="font-size:16px">${esc(c.name)}</b><div class="mut">Acúmulo de pontos${c.pointsProgram?' · '+esc(c.pointsProgram):''}</div></div><span class="heroic">${ic3d('alvo')}</span></div>
+    <div class="bigpts hv">${ic('estrela','lg')}${Math.floor(p.total).toLocaleString('pt-BR')} pts</div>
     <div class="mut">Saldo inicial ${(+c.pointsBalance||0).toLocaleString('pt-BR')} + ${Math.floor(p.gen).toLocaleString('pt-BR')} gerados de ${BRL(p.spent)} em compras
     (${c.hasPoints===false?'não pontua':(c.pointsProgram?esc(c.pointsProgram)+' · ':'')+c.pointsRate+' pts por '+(c.pointsType==='dollar'?'dólar':'real')+(c.pointsType==='dollar'?', dólar a '+BRL(c.dollarRate):'')})</div></div>`;}).join('')||'<div class="card"><p class="mut">Nenhum cartão que pontua cadastrado. Em "Cartões", edite um cartão e marque "Este cartão pontua".</p><div style="height:8px"></div><button class="sec" onclick="tab=\'cartoes\';render()">Ir para os cartões</button></div>'}
-  <div class="card"><h3>🎯 Metas de sonho</h3>
+  <div class="card"><h3>${ic('alvo')}Metas de sonho</h3>
     ${D.goals.map(g=>{const c=card(g.cardId);const have=c?cardPoints(c).total:0;
       const pct=Math.min(100,have/g.points*100);
       const monthlyGen=c?cardPoints(c).gen/Math.max(1,new Set(D.expenses.filter(e=>e.cardId===c.id).map(e=>monthKey(e.date))).size):0;
@@ -1770,7 +1792,7 @@ function pontos(){
       return `<div class="item"><div style="flex:1"><b>${esc(g.name)}</b>
         <div class="bar"><div style="width:${pct}%;background:linear-gradient(90deg,#38bdf8,#a78bfa)"></div></div>
         <div class="mut">${Math.floor(have).toLocaleString('pt-BR')} de ${(+g.points).toLocaleString('pt-BR')} pts (${pct.toFixed(0)}%)
-        ${have>=g.points?'· 🎉 meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
+        ${have>=g.points?'· '+ic('trofeu','sm')+'meta atingida!':months?`· no ritmo atual, atinge em ~${months} mês(es)`:'· lance gastos no cartão para estimar o prazo'}
         ${g.deadline?'· prazo '+g.deadline.split('-').reverse().join('/'):''}</div></div>${editBtn('goals',g.id)}${delBtn('goals',g.id)}</div>${editId.goals===g.id?goalEditForm(g):''}`;}).join('')||'<p class="mut">Nenhuma meta ainda.</p>'}
     <div style="height:6px"></div>${dashBtn('goal','Criar nova meta')}
     ${showForm.goal?`<label>Nome da meta</label><input id="g_name">
@@ -1789,16 +1811,16 @@ function addGoal(){const pts=parseFloat($('#g_points').value);if(!$('#g_name').v
 function invest(){
   const sug=suggestion();
   const years=[1,2,5,10];
-  $('#app').innerHTML=head('📈 Investimentos')+`
-  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="margin:0">💡 Quanto guardar?</h3>
+  $('#app').innerHTML=head(ic('grafico-subindo')+'Investimentos')+`
+  <div class="card"><div class="row" style="align-items:center"><div style="flex:1;min-width:0"><h3 style="margin:0">${ic('lampada')}Quanto guardar?</h3>
     <p class="mut" style="margin-top:3px">${sug.saldo>0?`Investir <b style="color:var(--grn)">${BRL(sug.sug)}/mês</b>`:'Sem saldo pra investir este mês.'}</p></div><img class="pigmini" src="/cofrinho.webp" alt=""></div></div>
   ${D.investments.map(inv=>`<div class="card"><div class="item" style="border:none;padding:0">
     <div><h3>${esc(inv.name)}</h3><div class="mut">${esc(inv.where||'')} · taxa ${inv.rate}% ao ${inv.ratePeriod} · aporte ${BRL(inv.monthly)}/mês</div></div>
     ${editBtn('investments',inv.id)}${delBtn('investments',inv.id)}</div>
     <div class="big" style="color:var(--grn)">${BRL(inv.amount)}</div>
     <div style="height:8px"></div>
-    <div class="row"><button onclick="projId=projId==='${inv.id}'?'':'${inv.id}';render()">${projId===inv.id?'Fechar projeção':'📈 Ver projeção'}</button>
-    <button class="sec" onclick="aporteFor=aporteFor==='${inv.id}'?'':'${inv.id}';render()">💰 Fazer aporte</button></div>
+    <div class="row"><button onclick="projId=projId==='${inv.id}'?'':'${inv.id}';render()">${projId===inv.id?'Fechar projeção':ic('grafico-subindo','sm')+'Ver projeção'}</button>
+    <button class="sec" onclick="aporteFor=aporteFor==='${inv.id}'?'':'${inv.id}';render()">${ic('dinheiro','sm')}Fazer aporte</button></div>
     ${aporteFor===inv.id?`<div style="margin-top:8px"><label>Valor do aporte (R$)</label>
       <div class="row"><input id="ap_val" type="number" step="0.01" placeholder="Ex.: 250">
       <button onclick="manualAporte('${inv.id}')">Confirmar aporte</button></div>
@@ -1817,7 +1839,7 @@ function invest(){
     <div><label>Taxa de juros (%)</label><input id="inv_rate" type="number" step="0.01"></div>
     <div><label>Período da taxa</label><select id="inv_period"><option value="mes">ao mês</option><option value="ano">ao ano</option></select></div></div>
     <div class="row"><div><label>Dia do aporte (1–31)</label><input id="inv_aday" type="number" min="1" max="31"></div></div>
-    <label><input type="checkbox" id="inv_remind" checked style="width:auto"> ⏰ Me lembrar no dia do aporte (notificação + check no app)</label>
+    <label><input type="checkbox" id="inv_remind" checked style="width:auto"> ${ic('sino','sm')}Me lembrar no dia do aporte (notificação + check no app)</label>
     <div style="height:8px"></div><button id="inv_btn" onclick="addInvestment()">Salvar investimento</button>`:''}</div>`;
 }
 let projId='',projMonths=60,projAportes=true,aporteFor='';
@@ -1876,7 +1898,7 @@ function outflowModal(amount,label,after){
   pendingOutflow=after;
   const m=document.createElement('div');m.className='modalbg';m.id='outflowModal';
   m.innerHTML=`<div class="modal"><div class="modalbody" style="text-align:left">
-    <h2 style="color:var(--txt)">💸 Saiu do saldo de ${monthName(curMonth())}?</h2>
+    <h2 style="color:var(--txt)">${ic('dinheiro','lg')}Saiu do saldo de ${monthName(curMonth())}?</h2>
     <p class="mut" style="font-size:15px">${esc(label)} de <b style="color:var(--txt)">${BRL(amount)}</b>: esse dinheiro saiu do saldo líquido deste mês? Se sim, lanço nas saídas do mês. Se já estava guardado de antes, não lanço.</p></div>
     <div class="modalbtns"><button class="btncancel" onclick="closeOutflow(false)">Não, já estava guardado</button>
     <button onclick="closeOutflow(true)">Sim, lançar nas saídas</button></div></div>`;
@@ -1931,14 +1953,14 @@ function graficos(){
     slices+=`<defs><radialGradient id="${gid}" cx="38%" cy="30%" r="85%"><stop offset="0" stop-color="${shade(c,.34)}"/><stop offset=".65" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,-.16)}"/></radialGradient></defs>`
       +(tot===v?`<circle cx="110" cy="104" r="92" fill="url(#${gid})"/>`
       :`<path d="${d}" fill="url(#${gid})" stroke="#ffffff" stroke-width="1.6" stroke-linejoin="round"/>`);
-    const st=CAT_STYLE[cat]||['📦',c];
-    legend+=`<div class="catline"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[1]}dd,${st[1]}77)">${ic3d(st[2]||'caixa',st[0])}</span><span style="flex:1;min-width:0"><b>${esc(cat)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none;width:38px;text-align:right">${(v/tot*100).toFixed(0)}%</span></div><div class="bar"><div style="width:${(v/tot*100).toFixed(1)}%;background:${c}"></div></div></div>`;
+    const st=CAT_STYLE[cat]||[c,'caixa'];
+    legend+=`<div class="catline"><div class="row" style="align-items:center"><span class="catic sm" style="background:linear-gradient(145deg,${st[0]}dd,${st[0]}77)">${ic3d(st[1]||'caixa')}</span><span style="flex:1;min-width:0"><b>${esc(cat)}</b></span><b class="hv">${BRL(v)}</b><span class="mut" style="flex:none;width:38px;text-align:right">${(v/tot*100).toFixed(0)}%</span></div><div class="bar"><div style="width:${(v/tot*100).toFixed(1)}%;background:${c}"></div></div></div>`;
     ang=a2;});
   slices=`<defs><mask id="donutHole"><rect x="0" y="0" width="220" height="220" fill="#fff"/><circle cx="110" cy="104" r="54" fill="#000"/></mask></defs><ellipse cx="110" cy="212" rx="88" ry="7" fill="#000" opacity="0.16"/><g mask="url(#donutHole)">${sides}${slices}</g><ellipse cx="76" cy="52" rx="46" ry="22" fill="#fff" opacity="0.20" transform="rotate(-18 76 52)"/><text x="110" y="102" text-anchor="middle" font-size="19" font-weight="800" fill="currentColor">${BRL(tot)}</text><text x="110" y="122" text-anchor="middle" font-size="11" fill="#a7abd0">Total gasto</text>`;
   const cur=data[5],prev=data[4];
   const insight=(prev&&prev.val>0&&cur.val>0&&Math.abs(cur.val-prev.val)/prev.val>=0.01)
-    ?`<div class="insight">💡<span>Você gastou <b>${Math.abs((cur.val-prev.val)/prev.val*100).toFixed(0)}% ${cur.val<prev.val?'a menos':'a mais'}</b> em ${monthName(cur.mk)} que em ${monthName(prev.mk)} (${BRL(cur.val)} contra ${BRL(prev.val)}).</span></div>`:'';
-  $('#app').innerHTML=head('📊 Gráficos & insights')+`
+    ?`<div class="insight">${ic('lampada','solo')}<span>Você gastou <b>${Math.abs((cur.val-prev.val)/prev.val*100).toFixed(0)}% ${cur.val<prev.val?'a menos':'a mais'}</b> em ${monthName(cur.mk)} que em ${monthName(prev.mk)} (${BRL(cur.val)} contra ${BRL(prev.val)}).</span></div>`:'';
+  $('#app').innerHTML=head(ic('barras')+'Gráficos & insights')+`
   <div class="card"><h3>Renda x gastos · comparativo</h3>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%">${bars}${labels}</svg>
     <div class="legend"><span><span class="dot" style="background:#38bdf8"></span>Renda</span>
@@ -1950,17 +1972,17 @@ function graficos(){
     <div>${legend}</div>`:'<p class="mut">Sem gastos neste mês ainda.</p>'}</div>
   <div class="card"><button class="ghost" onclick="showChartTable=!showChartTable;render()">${showChartTable?'Fechar números':'Ver os números mês a mês'}</button>
     ${showChartTable?`<table style="margin-top:8px"><tr><th>Mês</th><th>Gastos</th><th>Sobra</th></tr>
-    ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' 🔮':''}</td>
+    ${data.map(d=>`<tr><td>${monthName(d.mk)}${d.future?' '+ic('bola-cristal','sm solo'):''}</td>
     <td>${BRL(d.val)}</td><td style="color:${d.inc-d.val>=0?'#34d399':'#f87171'}"><b>${BRL(d.inc-d.val)}</b></td></tr>`).join('')}</table>
-    <p class="mut">Renda de ${BRL(data[0].inc)}/mês. 🔮 = projeção.</p>`:''}</div>`;
+    <p class="mut">Renda de ${BRL(data[0].inc)}/mês. ${ic('bola-cristal','sm')} = projeção.</p>`:''}</div>`;
 }
 
 /* Ajustes */
 function shareDiagHTML(){
   let log=[];try{log=JSON.parse(localStorage.getItem('ff_share_log')||'[]');}catch(e){}
-  return `<div class="card"><h3>📤 Compartilhamento de comprovantes</h3>
+  return `<div class="card"><h3>${ic('compartilhar')}Compartilhamento de comprovantes</h3>
   <p class="mut">Compartilhe uma foto ou PDF do WhatsApp ou do banco para o Finanças: ele lê e preenche o lançamento pra você confirmar.</p>
-  <button class="sec" onclick="testShareRead()">🧪 Testar a leitura agora</button>
+  <button class="sec" onclick="testShareRead()">${ic('lupa','sm')}Testar a leitura agora</button>
   <div id="share_test" class="mut" style="margin-top:8px"></div>
   ${log.length?`<p class="mut" style="margin-top:10px"><b>Últimos compartilhamentos neste celular:</b><br>${log.map(esc).join('<br>')}</p>`:'<p class="mut" style="margin-top:10px">Nenhum compartilhamento recebido neste celular ainda.</p>'}
   </div>`;
@@ -1968,31 +1990,31 @@ function shareDiagHTML(){
 function testShareRead(){
   const items=extractItems('Comprovante de pagamento\nPix enviado\nValor: R$ 280,69\nCPFL Energia\n13/12/2026');
   const el=document.querySelector('#share_test');
-  if(el)el.innerHTML=items.length?`✅ Leitura funcionando: detectei <b>${esc(items[0].desc)}</b> de <b>${BRL(items[0].amount)}</b> (Pix). Se o compartilhamento do WhatsApp não chegar, o problema está na entrega do Android, não na leitura.`:'❌ A leitura falhou neste aparelho.';
+  if(el)el.innerHTML=items.length?ic('check','sm')+`Leitura funcionando: detectei <b>${esc(items[0].desc)}</b> de <b>${BRL(items[0].amount)}</b> (Pix). Se o compartilhamento do WhatsApp não chegar, o problema está na entrega do Android, não na leitura.`:ic('xis','sm')+'A leitura falhou neste aparelho.';
 }
 function ajustes(){
-  $('#app').innerHTML=head('⚙️ Ajustes')+shareDiagHTML()+`
-  <div class="card"><h3>👨‍👩‍👧 Perfis da família</h3>
+  $('#app').innerHTML=head(ic('engrenagem')+'Ajustes')+shareDiagHTML()+`
+  <div class="card"><h3>${ic('familia')}Perfis da família</h3>
     ${D.profiles.map(p=>`<div class="item"><div><span class="dot" style="background:${p.color}"></span><b>${esc(p.name)}</b></div>
       ${D.profiles.length>1?`<button class="danger sm" onclick="del('profiles','${p.id}')">Excluir</button>`:''}</div>`).join('')}
     <p class="mut">Para adicionar perfil, toque em "Trocar perfil" no topo.</p></div>
-  <div class="card"><h3>🏷️ Categorias</h3>
+  <div class="card"><h3>${ic('etiqueta')}Categorias</h3>
     ${D.categories.map((c,i)=>`<div class="item"><div>${esc(c)}</div>
       <button class="danger sm" onclick="delCategory(${i})">Excluir</button></div>`).join('')}
     <div class="row"><input id="new_cat" placeholder="Nova categoria">
     <button class="sm" onclick="const v=document.querySelector('#new_cat').value.trim();if(v){D.categories.push(v);save();render();}">Adicionar</button></div></div>
-  <div class="card"><h3>🚦 Alertas de renda comprometida</h3>
+  <div class="card"><h3>${ic('alerta')}Alertas de renda comprometida</h3>
     <div class="row"><div><label>Aviso leve (%)</label><input id="al1" type="number" value="${D.settings.alert1}"></div>
     <div><label>Aviso forte (%)</label><input id="al2" type="number" value="${D.settings.alert2}"></div></div>
     <div style="height:8px"></div><button onclick="D.settings.alert1=+document.querySelector('#al1').value||70;D.settings.alert2=+document.querySelector('#al2').value||85;save();render()">Salvar alertas</button></div>
-  <div class="card"><h3>🌙 Aparência</h3><label>Tema</label><select onchange="setTheme(this.value)"><option value="auto" ${(localStorage.getItem('ff_theme')||'auto')==='auto'?'selected':''}>Automático (segue o celular)</option><option value="light" ${localStorage.getItem('ff_theme')==='light'?'selected':''}>Claro</option><option value="dark" ${localStorage.getItem('ff_theme')==='dark'?'selected':''}>Escuro</option></select><div style="height:10px"></div><h3>⏰ Lembretes de vencimento</h3><p class="mut">${remindersStatusText()}</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>🔐 Travar com a digital</h3>
-    <p class="mut">${localStorage.getItem('ff_bio')?'✅ Digital ativada neste celular: ao abrir o app — e toda vez que você volta pra ele depois de usar outro app — ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir e ao voltar pra ele — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
+  <div class="card"><h3>${ic('lua')}Aparência</h3><label>Tema</label><select onchange="setTheme(this.value)"><option value="auto" ${(localStorage.getItem('ff_theme')||'auto')==='auto'?'selected':''}>Automático (segue o celular)</option><option value="light" ${localStorage.getItem('ff_theme')==='light'?'selected':''}>Claro</option><option value="dark" ${localStorage.getItem('ff_theme')==='dark'?'selected':''}>Escuro</option></select><div style="height:10px"></div><h3>${ic('sino')}Lembretes de vencimento</h3><p class="mut">${remindersStatusText()}</p><button class="sec" onclick="enableReminders()">Ativar lembretes neste celular</button><div style="height:10px"></div><h3>${ic('cadeado')}Travar com a digital</h3>
+    <p class="mut">${localStorage.getItem('ff_bio')?ic('check','sm')+'Digital ativada neste celular: ao abrir o app — e toda vez que você volta pra ele depois de usar outro app — ele pede sua digital (ou o PIN do aparelho) antes de mostrar as finanças.':'Ative pra o app pedir sua digital ao abrir e ao voltar pra ele — assim ele não fica aberto pra qualquer um que pegue o celular.'}</p>
     <div style="height:8px"></div>
     ${localStorage.getItem('ff_bio')
       ?'<button class="sec" onclick="localStorage.removeItem(\'ff_bio\');render()">Desativar a digital neste celular</button>'
-      :'<button onclick="enableBio()">👆 Ativar digital neste celular</button>'}
+      :'<button onclick="enableBio()">'+ic('digital','sm')+'Ativar digital neste celular</button>'}
     <p class="mut" style="margin-top:6px">Ative em cada celular. Se falhar, entra com a senha da família.</p></div>
-  <div class="card"><h3>🌎 Idioma e moeda</h3>
+  <div class="card"><h3>${ic('globo')}Idioma e moeda</h3>
     <div class="row"><div><label>Idioma</label><select id="set_lang">
       <option value="pt-BR" ${!D.settings.lang||D.settings.lang==='pt-BR'?'selected':''}>Português (Brasil)</option>
       <option value="en" ${D.settings.lang==='en'?'selected':''}>English</option>
@@ -2002,29 +2024,29 @@ function ajustes(){
     <div style="height:8px"></div><button onclick="D.settings.lang=document.querySelector('#set_lang').value;D.settings.currency=document.querySelector('#set_cur').value;save();render()">Salvar</button>
     <p class="mut" style="margin-top:6px">Muda só a exibição. Os valores não são convertidos.</p></div>
   <div class="card"><h3>Conta</h3><p class="mut">${esc(family.name)} · ${esc(family.email)}</p>
-    <div style="height:8px"></div><button class="sec" onclick="logout()">Sair da conta</button>
-    <div style="height:8px"></div><button class="ghost" onclick="window.open('/privacidade.html','_blank')">🔒 Política de Privacidade</button></div>
-  <div class="card"><h3>🎓 Tutorial</h3>
+    <div style="height:8px"></div><button class="sec" onclick="logout()">${ic('sair','sm')}Sair da conta</button>
+    <div style="height:8px"></div><button class="ghost" onclick="window.open('/privacidade.html','_blank')">${ic('cadeado','sm')}Política de Privacidade</button></div>
+  <div class="card"><h3>${ic('formatura')}Tutorial</h3>
     <p class="mut">Reveja o passo a passo de como usar o app.</p>
     <button class="sec" onclick="tutStart()">Ver o tutorial</button></div>
-  <div class="card"><h3>📧 Lembretes por e-mail</h3>
+  <div class="card"><h3>${ic('email')}Lembretes por e-mail</h3>
     <p class="mut">Receba um e-mail 3 dias antes e no dia do vencimento das contas cadastradas.</p>
     <div class="row"><button class="${D.settings.emailReminders===false?'ghost':''}" onclick="D.settings.emailReminders=true;save();render()">Ativado</button><button class="${D.settings.emailReminders===false?'':'ghost'}" onclick="D.settings.emailReminders=false;save();render()">Desativado</button></div></div>
-  <div class="card"><h3>🔑 Código de recuperação</h3>
+  <div class="card"><h3>${ic('chave')}Código de recuperação</h3>
     <p class="mut">É com ele que você troca a senha se esquecer. Gere um novo se perdeu o seu.</p>
     <label>Senha da família</label><input id="rc_new_pw" type="password" autocomplete="current-password">
     <div style="height:8px"></div><button class="sec" onclick="regenRecoveryCode()">Gerar novo código</button></div>
-  <div class="card"><h3>💾 Backup dos dados</h3>
+  <div class="card"><h3>${ic('baixar')}Backup dos dados</h3>
     <p class="mut">Guarde uma cópia dos dados da família ou restaure de uma cópia.</p>
-    <button class="sec" onclick="exportBackup()">Exportar meus dados</button>
-    <div style="height:8px"></div><button class="sec" onclick="exportCSV()">Exportar lançamentos (CSV)</button>
+    <button class="sec" onclick="exportBackup()">${ic('baixar','sm')}Exportar meus dados</button>
+    <div style="height:8px"></div><button class="sec" onclick="exportCSV()">${ic('baixar','sm')}Exportar lançamentos (CSV)</button>
     <div style="height:8px"></div><label>Importar backup</label>
     <input id="bk_file" type="file" accept=".json,application/json">
     <div style="height:8px"></div><button onclick="importBackup()">Restaurar deste arquivo</button></div>
-  <div class="card"><h3>🗑️ Excluir conta e dados</h3>
+  <div class="card"><h3>${ic('lixeira')}Excluir conta e dados</h3>
     <p class="mut">Apaga a conta da família e todos os dados (rendas, gastos, cartões, investimentos e perfis) de forma definitiva, em todos os celulares. Não tem como desfazer.</p>
     <label>Senha da família para confirmar</label><input id="del_pw" type="password" autocomplete="current-password">
-    <div style="height:8px"></div><button class="danger" onclick="deleteAccount()">Excluir minha conta e todos os dados</button></div>`;
+    <div style="height:8px"></div><button class="danger" onclick="deleteAccount()">${ic('lixeira','sm')}Excluir minha conta e todos os dados</button></div>`;
 }
 
 /* edição: preenche o formulário da tela certa com os dados do item */
@@ -2044,7 +2066,7 @@ const opt=(v,label,sel)=>`<option value="${v}" ${sel?'selected':''}>${esc(label)
 const catOptions=cur=>D.categories.map(c=>opt(c,c,c===cur)).join('');
 const cardOptions=cur=>D.cards.map(c=>opt(c.id,c.name,c.id===cur)).join('');
 const profileOptions=cur=>D.profiles.map(p=>opt(p.id,p.name,p.id===cur)).join('');
-const editActions=(coll,saveFn,id)=>`<div style="height:10px"></div><button onclick="${saveFn}('${id}')">💾 Salvar alterações</button>
+const editActions=(coll,saveFn,id)=>`<div style="height:10px"></div><button onclick="${saveFn}('${id}')">${ic('check','sm')}Salvar alterações</button>
   <div style="height:8px"></div><button class="ghost" onclick="cancelEdit('${coll}')">Cancelar</button>`;
 const chkFld=(id,label,on)=>`<label><input type="checkbox" id="${id}" style="width:auto" ${on?'checked':''}> ${label}</label>`;
 
@@ -2059,7 +2081,7 @@ function expEditForm(e){
   ${selFld('Subcategoria','ex_sub',subOptions(e.category,e.subcategory))}</div>
   <label>Cartão</label><select id="ex_card"><option value="">Sem cartão</option>${cardOptions(e.cardId)}</select>
   <div class="row">${numFld('Parcelas','ex_inst',e.installments||1,'min="1" max="48"')}${numFld('Já pagas','ex_paidinst',e.paidInstallments||0,'min="0" max="48"')}</div>
-  ${chkFld('ex_rec','🔁 Assinatura mensal neste cartão',e.recurring)}
+  ${chkFld('ex_rec',ic('repetir','sm')+'Assinatura mensal neste cartão',e.recurring)}
   ${chkFld('ex_paid','Já pago',e.paid)}
   ${editActions('expenses','saveExpEdit',e.id)}`);
 }
@@ -2174,7 +2196,7 @@ function startEdit(coll,id){
   render();
   const set=(sel,v)=>{const el=$(sel);if(el)el.value=v??'';};
   const chk=(sel,v)=>{const el=$(sel);if(el)el.checked=!!v;};
-  const btn=(sel)=>{const el=$(sel);if(el)el.textContent='💾 Salvar alterações';};
+  const btn=(sel)=>{const el=$(sel);if(el)el.innerHTML=ic('check','sm')+'Salvar alterações';};
   if(coll==='expenses'){/* edição inline no próprio item */}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
   if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
@@ -2202,7 +2224,7 @@ async function enableBio(){
       authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
       timeout:60000}});
     localStorage.setItem('ff_bio',b64url(cred.rawId));
-    alert('✅ Digital ativada! Na próxima vez que abrir o app, ele vai pedir sua digital.');
+    alert('Digital ativada! Na próxima vez que abrir o app, ele vai pedir sua digital.');
     render();
   }catch(e){alert('Não consegui ativar: '+e.message);}
 }
@@ -2227,13 +2249,13 @@ function lockScreen(){
     <p class="mut" style="margin:10px 0 2px">Confirme que é você pra ver as finanças.</p>
     <p id="lock_msg" class="lockmsg" style="color:${lockMsgOk?'var(--grn)':'var(--red)'}">${esc(lockMsg)}</p>
     <p id="lock_shared" class="mut" style="margin:0 0 12px"></p>
-    <button id="unlockBtn" onclick="unlockBio()">👆 Desbloquear com a digital</button>
+    <button id="unlockBtn" onclick="unlockBio()">${ic('digital','sm')}Desbloquear com a digital</button>
     <div style="height:10px"></div>
     <button class="sec" onclick="logout()">Entrar com a senha da família</button>
     ${bioFailed?`<div style="height:8px"></div><button class="ghost" onclick="recoveryScreen()">Esqueci minha senha</button>`:''}
   </div></div>`;
   if(lockShake){lockShake=false;const r=$('#lockRing');if(r)r.classList.add('shake');}
-  try{caches.open('ff-shared').then(async c=>{const f=await c.match('/shared-file');const el=document.querySelector('#lock_shared');if(f&&el)el.innerHTML='📎 <b>Comprovante recebido!</b> Desbloqueie pra lançar.';});}catch(e){}
+  try{caches.open('ff-shared').then(async c=>{const f=await c.match('/shared-file');const el=document.querySelector('#lock_shared');if(f&&el)el.innerHTML=ic('camera','sm')+'<b>Comprovante recebido!</b> Desbloqueie pra lançar.';});}catch(e){}
 }
 async function unlockBio(){
   if(unlocking)return;unlocking=true;
@@ -2290,7 +2312,7 @@ async function handleShared(){
       sharedCaption=((j.text||j.title||'')+'').trim();
       tab='lancar';render();
       const cap=document.querySelector('#ocr_caption');if(cap)cap.value=sharedCaption;
-      const st0=document.querySelector('#ocr_status');if(st0)st0.textContent='📥 Comprovante recebido ('+Math.max(1,Math.round(arr.length/1024))+' KB) — lendo...';
+      const st0=document.querySelector('#ocr_status');if(st0)st0.innerHTML=ic('baixar','sm')+'Comprovante recebido ('+Math.max(1,Math.round(arr.length/1024))+' KB) — lendo...';
       await readFile(null,file);
     }catch(e){tab='lancar';render();const st=document.querySelector('#ocr_status');if(st)st.textContent='O arquivo compartilhado expirou. Compartilhe de novo ou use o botão abaixo pra escolher a foto/PDF.';}
     return;
@@ -2319,7 +2341,7 @@ async function handleShared(){
     sharedCaption=(meta.text||meta.title||'').trim();
     tab='lancar';render();
     const cap=document.querySelector('#ocr_caption');if(cap)cap.value=sharedCaption;
-    const st0=document.querySelector('#ocr_status');if(st0)st0.textContent='📥 Comprovante recebido ('+Math.max(1,Math.round(blob.size/1024))+' KB) — lendo...';
+    const st0=document.querySelector('#ocr_status');if(st0)st0.innerHTML=ic('baixar','sm')+'Comprovante recebido ('+Math.max(1,Math.round(blob.size/1024))+' KB) — lendo...';
     await readFile(null,file);
   }catch(e){}
 }

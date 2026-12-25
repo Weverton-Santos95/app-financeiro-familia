@@ -6,7 +6,7 @@
 </head><body>
 <h1>Excluir conta e dados</h1>
 <p>Esta página exclui a conta da sua família no <strong>Finanças da Família</strong> e todos os dados associados: rendas, gastos, contas fixas, cartões cadastrados, investimentos, metas e perfis.</p>
-<div class="warn">⚠️ <strong>A exclusão é definitiva e não pode ser desfeita.</strong> Todos os celulares da família perderão o acesso aos dados.</div>
+<div class="warn"><img src="/icones/alerta.webp" alt="" style="width:22px;height:22px;object-fit:contain;vertical-align:-5px;margin-right:5px" onerror="this.remove()"><strong>A exclusão é definitiva e não pode ser desfeita.</strong> Todos os celulares da família perderão o acesso aos dados.</div>
 <label>E-mail da família</label><input id="em" type="email" autocomplete="email">
 <label>Senha da família</label><input id="pw" type="password" autocomplete="current-password">
 <button onclick="excluir()">Excluir minha conta e todos os dados</button>
@@ -17,7 +17,7 @@ async function excluir(){
   if(!confirm('Tem certeza? A conta e todos os dados serão apagados para sempre.'))return;
   const r=await fetch('/api/delete-account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.querySelector('#em').value,password:document.querySelector('#pw').value})});
   const d=await r.json().catch(()=>({}));
-  document.querySelector('#msg').textContent=r.ok?'✅ Conta e dados excluídos. Obrigado por usar o Finanças da Família.':('❌ '+(d.error||'Não foi possível excluir. Confira o e-mail e a senha.'));
+  document.querySelector('#msg').innerHTML=r.ok?'<img src="/icones/check.webp" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:5px" onerror="this.remove()">Conta e dados excluídos. Obrigado por usar o Finanças da Família.':('<img src="/icones/xis.webp" alt="" style="width:20px;height:20px;object-fit:contain;vertical-align:-4px;margin-right:5px" onerror="this.remove()">'+(d.error||'Não foi possível excluir. Confira o e-mail e a senha.'));
   if(r.ok){localStorage.clear();sessionStorage.clear();}
 }
 </script>
