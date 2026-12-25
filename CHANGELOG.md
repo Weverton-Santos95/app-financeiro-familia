@@ -1,8 +1,24 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v74**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v75**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 24/12/2026 — Porquinho 3D de verdade, sem fundo branco (v75)
+
+- **v75** — Ele enviou uma imagem 3D do porquinho (rosa, moedas
+  douradas caindo) e pediu: "colocar o porquinho sem estar com o
+  fundo branco por trás de um jeito que ele fique 3D mesmo". Fundo
+  branco removido com transparência de verdade (flood-fill a partir
+  das bordas protegendo o rosa claro do corpo e o dourado das
+  moedas/estrelinhas, alpha suave, descontaminação de borda e erosão
+  de 1px contra halo; conferido sobre roxo e fundo escuro).
+  Otimizada para 480×715 em `public/cofrinho.webp` (~57 KB, no cache
+  offline do service worker). Entrou no lugar do Cofrinho desenhado
+  (`piggySVG` removido): tela de abertura em destaque sobre o
+  gradiente roxo, avatar do tutorial/balões e modal de atualização
+  (progresso agora em barra dourada + %, fluxo de atualização
+  obrigatória intacto). Só visual, nenhum comportamento mudou.
 
 ## 24/12/2026 — Cofrinho 3D e gráficos 3D (v74)
 
