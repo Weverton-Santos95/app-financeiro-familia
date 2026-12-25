@@ -1,8 +1,35 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v79**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v80**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 25/12/2026 — Ícones 3D premium em tudo, zero emoji (v80)
+
+- **v80** — Ele apontou que ainda havia ícones antigos no app e
+  pediu os novos em todos, nada com aparência desatualizada.
+  Auditoria completa da interface e mais 32 ícones 3D gerados no
+  mesmo estilo (menu, lápis, lixeira, cadeado, digital, sino,
+  olho, calendário, relógio, chave, e-mail, compartilhar,
+  baixar, sair, globo, lua, sol, ajuda, foguete, troféu,
+  estrela, check, xis, setas, repetir, festa, mão, família,
+  etiqueta, lupa e offline), fatiados sem halo em WebP 192px
+  (~345 KB) em `public/icones/`, no cache offline. Aplicados em
+  todos os lugares onde ainda havia emoji: barra inferior
+  (incl. o "Mais"), títulos das telas, botões (editar/excluir/
+  salvar/novo), selos, chips de entradas/saídas, Vencendo,
+  tutorial e balões do Cofrinho, login/cadastro/recuperação,
+  comprovante e status da leitura, Futuros/Dívida/Simular/
+  Relatório/Imprevistos/Pontos/Investir/Gráficos, Ajustes
+  inteiro, bloqueio (botão da digital; o cadeado animado segue
+  igual), atualização, admin e página de excluir conta.
+  Alertas, notificações e e-mails (que não aceitam imagem)
+  ficaram com texto limpo, sem emoji, e as notificações usam
+  o ícone 3D do sino/cofrinho. Ícone do app (192/512/maskable/
+  Apple) regenerado com o porquinho 3D sobre gradiente premium.
+  Restam só símbolos tipográficos funcionais (setas de navegação,
+  separadores e o "!" da plaquinha de exclusão). Só visual,
+  nenhum dado ou regra mudou.
 
 ## 24/12/2026 — Ícones 3D premium gerados (v79)
 

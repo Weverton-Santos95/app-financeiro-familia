@@ -179,7 +179,7 @@ async function runReminders(dry) {
       const t = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + offset));
       const items = dueItemsFor(fam, t);
       if (!items.length) continue;
-      const subject = (offset === 0 ? '⏰ Conta vencendo hoje' : '⏰ Conta vencendo em 3 dias') + ' — Finanças da Família';
+      const subject = (offset === 0 ? 'Conta vencendo hoje' : 'Conta vencendo em 3 dias') + ' — Finanças da Família';
       const text = 'Olá, família ' + fam.name + '!\n\nEstas contas ' + label + ':\n\n' + items.map(i => '• ' + i.name + ' — ' + fmt(i.amount)).join('\n') + '\n\nAbra o app para marcar como pago: ' + base + '\n\nPara não receber estes e-mails, desligue em Ajustes → Lembretes por e-mail.';
       out.push({ email: fam.email, offset, items: items.length });
       if (!dry) await sendEmail(fam.email, subject, text);
@@ -193,7 +193,7 @@ async function runReminders(dry) {
       if (diff >= 2 && fam.lastNudgeAt !== todayStr) {
         out.push({ email: fam.email, nudge: diff });
         if (!dry) {
-          await sendEmail(fam.email, '🐷 Faz ' + diff + ' dias que nada é lançado — Finanças da Família',
+          await sendEmail(fam.email, 'Faz ' + diff + ' dias que nada é lançado — Finanças da Família',
             'Olá, família ' + fam.name + '!\n\nFaz ' + diff + ' dias que nenhum gasto é lançado no Finanças da Família. Gastou alguma coisa nesses dias? Lança rapidinho pra não perder o controle:\n' + base + '\n\nDica: dá pra enviar a foto do comprovante e o app preenche pra você.\n\nPara não receber estes e-mails, desligue em Ajustes → Lembretes por e-mail.');
           fam.lastNudgeAt = todayStr; dirty = true;
         }
