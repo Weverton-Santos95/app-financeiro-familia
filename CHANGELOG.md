@@ -1,8 +1,31 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v77**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v78**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 24/12/2026 — Porquinho sem achatar + premium nas telas restantes (v78)
+
+- **v78** — Ele mandou print da tela Futuros com o porquinho 3D
+  achatado (esticado na horizontal) e novas referências de visual.
+  Causa do achatamento: a regra `.row>*{flex:1}` forçava a imagem a
+  crescer na largura com altura fixa; corrigido com `flex:none` +
+  `object-fit:contain` em todos os usos do porquinho (Futuros,
+  Contas, faixa "Guardar", avatar do tutorial, abertura e
+  atualização) — proporção sempre preservada. Visual premium levado
+  às telas restantes no espírito das referências: "Posso comprar?"
+  com cartão de simulação, resultado em destaque e botão grande;
+  Renda com total do mês, mini gráfico de linha, avatar de inicial
+  por pessoa, selo "Recorrente" e botão tracejado de nova renda;
+  Imprevistos & reserva com ícone de boia, selo "Tudo tranquilo"
+  quando o mês está zerado e botões no padrão; Pontos com pontos
+  grandes dourados, "Metas de sonho" e botão tracejado de nova
+  meta; Gráficos & insights com legenda curta, faixa de insight
+  só com fato calculado (mês atual contra o anterior) e rosca com
+  total no centro e lista por categoria com ícone, barrinha e %;
+  Dívida, Investir e Relatório no mesmo padrão. Textos velhos
+  "Fixas e cartões" corrigidos para "Cartões". Só visual, nenhum
+  dado ou regra mudou.
 
 ## 24/12/2026 — Visual premium das referências (v77)
 
