@@ -5,7 +5,7 @@
 // Precache enxuto: casca + barra inferior + essenciais do Início. Os demais
 // ícones entram no cache ao usar (runtime), então offline fica completo
 // depois de navegar pelas telas.
-const CACHE = 'financas-v81';
+const CACHE = 'financas-v82';
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icon-192.png", "/apple-touch-icon.png", "/cofrinho.webp", "/cofrinho-base.webp", "/moeda.webp", "/icones/casa.webp", "/icones/mais.webp", "/icones/alfinete.webp", "/icones/bola-cristal.webp", "/icones/menu.webp", "/icones/mao.webp", "/icones/repetir.webp", "/icones/sino.webp", "/icones/alerta.webp", "/icones/check.webp", "/icones/olho.webp", "/icones/festa.webp"];
 self.addEventListener('install', e => {
   // cache:'reload' — o precache da versão nova busca sempre da rede, nunca

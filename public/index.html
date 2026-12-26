@@ -373,7 +373,7 @@ function iosInstallHint(){
 }
 let token=localStorage.getItem('ff_token')||'';
 let editId={},openCardId='';
-const APP_VERSION=81;
+const APP_VERSION=82;
 /* ============================================================
    ATUALIZAÇÃO DO APP (versão + cofrinho)
    ============================================================ */
@@ -486,7 +486,20 @@ function mergeData(server,local){
   for(const c of COLLS){
     const map=new Map();
     for(const it of (server&&server[c])||[])if(it&&it.id&&!dead.has(it.id))map.set(it.id,it);
-    for(const it of (local&&local[c])||[])if(it&&it.id&&!dead.has(it.id))map.set(it.id,it); // local vence no mesmo item
+    for(const it of (local&&local[c])||[])if(it&&it.id&&!dead.has(it.id)){
+      const sv=map.get(it.id);
+      if(c==='fixed'&&sv){
+        /* Conta fixa: além do item local vencer, une os valores por mês
+           (amounts) e os pagos por mês (paidMonths) dos dois aparelhos,
+           para um celular não apagar o ajuste de mês feito no outro. */
+        const merged={...sv,...it,
+          amounts:{...(sv.amounts||{}),...(it.amounts||{})},
+          paidMonths:{...(sv.paidMonths||{}),...(it.paidMonths||{})}};
+        const pagos=Object.keys(merged.paidMonths).filter(k=>merged.paidMonths[k]===true).sort();
+        merged.paidMonth=pagos.length?pagos[pagos.length-1]:(it.paidMonth||sv.paidMonth||'');
+        map.set(it.id,merged);
+      }else map.set(it.id,it); // local vence no mesmo item
+    }
     out[c]=[...map.values()];
   }
   const deadCats=new Set([...[...dead].filter(x=>String(x).startsWith('cat:')).map(x=>String(x).slice(4)),...deadCatsAll]);
@@ -594,7 +607,31 @@ function parcelInMonth(e,mk){const start=invoiceStart(e);
   for(let k=0;k<n;k++)if(addMonths(start,k)===mk)return +e.amount/n;return 0;}
 function expensesOf(mk,unexpected){return D.expenses.filter(e=>unexpected===undefined||!!e.unexpected===unexpected)
   .reduce((s,e)=>s+(e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0)),0);}
-function fixedTotal(){return D.fixed.reduce((s,f)=>s+ +f.amount,0);}
+/* Conta fixa por mês: sem startMonth/months repete todo mês (como sempre).
+   Com startMonth + months (ex.: IPVA jan/27 por 5 meses) só aparece nos
+   meses certos. amounts[mk] é o valor ajustado só daquele mês (null limpa
+   o ajuste); paidMonths[mk] marca o pago de cada mês sem apagar os outros.
+   paidMonth continua existindo por compatibilidade. */
+function fixedInMonth(f,mk){
+  if(f.startMonth&&mk<f.startMonth)return false;
+  const n=+f.months||0;
+  if(n>0&&f.startMonth&&mk>addMonths(f.startMonth,n-1))return false;
+  return true;
+}
+function fixedAmount(f,mk){const v=f.amounts?f.amounts[mk]:undefined;return (v===undefined||v===null)?+f.amount:+v;}
+function fixedHasOverride(f,mk){return !!(f.amounts&&f.amounts[mk]!==undefined&&f.amounts[mk]!==null);}
+function fixedPaid(f,mk){return (f.paidMonths&&f.paidMonths[mk]===true)||f.paidMonth===mk;}
+function setFixedPaid(f,mk,on){
+  f.paidMonths=f.paidMonths||{};
+  if(f.paidMonth&&f.paidMonths[f.paidMonth]===undefined)f.paidMonths[f.paidMonth]=true;
+  f.paidMonths[mk]=!!on;
+  if(on)f.paidMonth=mk;
+  else if(f.paidMonth===mk){const rest=Object.keys(f.paidMonths).filter(k=>f.paidMonths[k]===true).sort();f.paidMonth=rest.length?rest[rest.length-1]:'';}
+}
+function fixedList(mk){return D.fixed.filter(f=>fixedInMonth(f,mk));}
+function fixedPart(f,mk){const n=+f.months||0;if(!n||!f.startMonth)return '';
+  const k=monthDiff(f.startMonth,mk)+1;return (k>=1&&k<=n)?'parcela '+k+' de '+n:'';}
+function fixedTotal(mk){mk=mk||curMonth();return fixedList(mk).reduce((s,f)=>s+fixedAmount(f,mk),0);}
 function installmentsOf(mk){return D.expenses.filter(e=>e.cardId&&(+e.installments||1)>1)
   .reduce((s,e)=>s+parcelInMonth(e,mk),0);}
 function futureOf(mk){return D.future.filter(f=>f.month===mk).reduce((s,f)=>s+ +f.amount,0);}
@@ -929,7 +966,11 @@ function dueSoon(){
   const out=[];
   const add=(name,day,amount,paid)=>{if(!day||paid)return;const diff=dueInDays(+day);
     if(diff<=3)out.push({name,day:+day,amount,diff});};
-  D.fixed.forEach(f=>add(f.desc,+f.day,f.amount,f.paidMonth===curMonth()));
+  D.fixed.forEach(f=>{const mk=curMonth();if(!fixedInMonth(f,mk))return;
+    /* se o vencimento já passou e a conta não existe no mês seguinte
+       (ex.: última parcela do IPVA), não lembra de um mês que não tem conta */
+    if(+f.day&&dueInDays(+f.day)>0&&monthKey(nextDueDate(+f.day).toISOString().slice(0,10))!==mk&&!fixedInMonth(f,addMonths(mk,1)))return;
+    add(f.desc,+f.day,fixedAmount(f,mk),fixedPaid(f,mk));});
   D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);add('Fatura '+c.name,+c.due,v,false);});
   aportesDue().forEach(a=>{if(!a.done)add('Aporte: '+a.name,a.day,a.amount,false);});
   return out.sort((a,b)=>a.diff-b.diff);
@@ -937,7 +978,7 @@ function dueSoon(){
 async function saveReminders(){
   try{const list=[];
     const push=(name,day,amount)=>{if(!day)return;list.push({name,day:+day,amount,nextDue:nextDueDate(+day).toISOString().slice(0,10)});};
-    D.fixed.forEach(f=>{if(f.paidMonth!==curMonth())push(f.desc,+f.day,f.amount);});
+    D.fixed.forEach(f=>{const mk=curMonth();if(fixedInMonth(f,mk)&&!fixedPaid(f,mk))push(f.desc,+f.day,fixedAmount(f,mk));});
     D.cards.forEach(c=>{const v=D.expenses.filter(e=>e.cardId===c.id).reduce((t,e)=>t+parcelInMonth(e,curMonth()),0);if(v>0)push('Fatura '+c.name,+c.due,v);});
     aportesDue().forEach(a=>{if(!a.done)push('Aporte: '+a.name,a.day,a.amount);});
     const cache=await caches.open('ff-reminders');
@@ -1396,7 +1437,7 @@ function matchFixed(desc,amount){
     const toks=nf.split(' ').filter(t=>t.length>3);
     const distinctive=['energia','celular','internet','agua','gas','condominio','aluguel','seguro','carro','casa','remedio','remedios'];
     if(toks.some(t=>distinctive.includes(t)&&nd.includes(t)))return true;
-    return Math.abs(+f.amount-amount)<0.01&&toks.some(t=>nd.includes(t));
+    return Math.abs(fixedAmount(f,curMonth())-amount)<0.01&&toks.some(t=>nd.includes(t));
   })||null;
 }
 function confirmItems(force){
@@ -1409,7 +1450,8 @@ function confirmItems(force){
     const desc=$('#pi_desc_'+i).value.trim(),amount=parseFloat($('#pi_amt_'+i).value);
     const fx=!$('#pi_card').value?matchFixed(desc,amount):null;
     if(fx&&desc&&amount>0){
-      fx.amount=amount;fx.paidMonth=monthKey($('#pi_date_'+i).value)||curMonth();
+      const fxMk=monthKey($('#pi_date_'+i).value)||curMonth();
+      fx.amounts=fx.amounts||{};fx.amounts[fxMk]=amount;setFixedPaid(fx,fxMk,true);
       const dueEl=$('#pi_due');if(dueEl&&dueEl.value)fx.day=+dueEl.value;
       else if(pendingMeta&&pendingMeta.dueDay)fx.day=+pendingMeta.dueDay;
       confirmedFixed++;return;
@@ -1461,23 +1503,35 @@ function renda(){
     <label><input type="checkbox" id="i_rec" checked style="width:auto"> Repete todo mês</label>
     <div style="height:8px"></div><button id="i_btn" onclick="addIncome()">Salvar renda</button>`:''}</div>`;
 }
-let fixFilter='todas';
+let fixFilter='todas',fixMonth='';
 function fixas(){
-  const mk=curMonth();
-  const pagas=D.fixed.filter(f=>f.paidMonth===mk).length;
-  const vencendo=D.fixed.filter(f=>f.paidMonth!==mk).length;
-  const lista=D.fixed.filter(f=>fixFilter==='todas'||(fixFilter==='pagas'?f.paidMonth===mk:f.paidMonth!==mk));
+  const mk=fixMonth||curMonth(),isCur=mk===curMonth();
+  const doMes=fixedList(mk);
+  const pagas=doMes.filter(f=>fixedPaid(f,mk)).length;
+  const vencendo=doMes.length-pagas;
+  const lista=doMes.filter(f=>fixFilter==='todas'||(fixFilter==='pagas'?fixedPaid(f,mk):!fixedPaid(f,mk)));
   $('#app').innerHTML=head(ic('alfinete')+'Contas fixas')+`
-  <div class="card totalcard"><div><div class="mut">${ic('alfinete','sm')}Contas fixas</div><div class="big hv">${BRL(fixedTotal())}<span class="mut" style="font-size:14px"> /mês</span></div></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
-  <div class="row" style="margin:2px 0 10px">${[['todas','Todas ('+D.fixed.length+')'],['pagas','Pagas ('+pagas+')'],['vencendo','Vencendo ('+vencendo+')']].map(([k,l])=>`<button class="${fixFilter===k?'':'ghost'} sm fpill" onclick="fixFilter='${k}';render()">${l}</button>`).join('')}</div>
   <div class="card">
-    ${lista.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${fixedIcon(f)}<div style="flex:1;min-width:0"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div>
-      <div class="valcol">${f.paidMonth===mk?`<span class="selo ok">${ic('check','sm')}Pago ${monthName(mk)}</span>`:(+f.day?`<span class="selo warn">${ic('alerta','sm')}Vence dia ${f.day}</span>`:'')}<b class="hv" style="font-size:17px">${BRL(f.amount)}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`).join('')||(D.fixed.length?'<p class="mut">Nenhuma conta neste filtro.</p>':'<p class="mut">Nenhuma conta fixa.</p>')}
+    <div class="row" style="align-items:center">
+      <button class="ghost sm" onclick="fixMonth=addMonths('${mk}',-1);render()">‹</button>
+      <div style="flex:2;text-align:center"><b style="font-size:19px">${monthName(mk)}</b>${isCur?'<div class="mut">mês atual</div>':''}</div>
+      <button class="ghost sm" onclick="fixMonth=addMonths('${mk}',1);render()">›</button>
+    </div>
+  </div>
+  <div class="card totalcard"><div><div class="mut">${ic('alfinete','sm')}Contas fixas · ${monthName(mk)}</div><div class="big hv">${BRL(fixedTotal(mk))}<span class="mut" style="font-size:14px"> /mês</span></div></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
+  <div class="row" style="margin:2px 0 10px">${[['todas','Todas ('+doMes.length+')'],['pagas','Pagas ('+pagas+')'],['vencendo','Vencendo ('+vencendo+')']].map(([k,l])=>`<button class="${fixFilter===k?'':'ghost'} sm fpill" onclick="fixFilter='${k}';render()">${l}</button>`).join('')}</div>
+  <div class="card">
+    ${lista.map(f=>{const pago=fixedPaid(f,mk),parte=fixedPart(f,mk);
+      return `<div class="item">${chkBox(pago,`togglePaidFixed('${f.id}','${mk}')`)}${fixedIcon(f)}<div style="flex:1;min-width:0"><b class="${pago?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${parte?' · '+parte:''}${fixedHasOverride(f,mk)?' · valor deste mês':''}</div></div>
+      <div class="valcol">${pago?`<span class="selo ok">${ic('check','sm')}Pago ${monthName(mk)}</span>`:(+f.day?`<span class="selo warn">${ic('alerta','sm')}Vence dia ${f.day}</span>`:'')}<b class="hv" style="font-size:17px">${BRL(fixedAmount(f,mk))}</b><div class="btns">${editBtn('fixed',f.id)}${delBtn('fixed',f.id)}</div></div></div>${editId.fixed===f.id?fixedEditForm(f):''}`;}).join('')||(D.fixed.length?(doMes.length?'<p class="mut">Nenhuma conta neste filtro.</p>':'<p class="mut">Nenhuma conta fixa neste mês.</p>'):'<p class="mut">Nenhuma conta fixa.</p>')}
     ${formBtn('fixed','Adicionar conta fixa')}
     ${showForm.fixed?`<label>Descrição</label><input id="f_desc">
     <div class="row"><div><label>Valor (R$)</label><input id="f_amount" type="number" step="0.01"></div>
     <div><label>Dia do vencimento</label><input id="f_day" type="number" min="1" max="31"></div>
     <div><label>Categoria</label><select id="f_cat">${D.categories.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>Começa em</label><input id="f_start" type="month" value="${mk}"></div>
+    <div><label>Quantos meses</label><input id="f_months" type="number" min="1" max="60" placeholder="vazio = todo mês"></div></div>
+    <p class="mut" style="margin-top:6px">Conta com fim (ex.: IPVA): começa em jan/27 e dura 5 meses. Sem preencher "quantos meses", repete todo mês.</p>
     <div style="height:8px"></div><button id="f_btn" onclick="addFixed()">Salvar conta fixa</button>`:''}</div>`;
 }
 function cartoes(){
@@ -1504,11 +1558,17 @@ function addIncome(){const a=parseFloat($('#i_amount').value);if(!$('#i_desc').v
   const data={desc:$('#i_desc').value.trim(),amount:a,profileId:$('#i_profile').value,month:$('#i_month').value||curMonth(),recurring:$('#i_rec').checked};
   if(editId.incomes){Object.assign(D.incomes.find(x=>x.id===editId.incomes)||{},data);editId.incomes=null;}else D.incomes.push({id:uid(),...data});
   showForm.income=false;save();render();}
-function togglePaidFixed(id){const f=D.fixed.find(x=>x.id===id);if(f){f.paidMonth=f.paidMonth===curMonth()?'':curMonth();if(f.paidMonth)markLaunch();save();render();}}
+function togglePaidFixed(id,mk){const f=D.fixed.find(x=>x.id===id);if(f){mk=mk||curMonth();const on=!fixedPaid(f,mk);setFixedPaid(f,mk,on);if(on)markLaunch();save();render();}}
 function togglePaidInvoice(cardId){const c=D.cards.find(x=>x.id===cardId);if(!c)return;c.paidInvoices=c.paidInvoices||{};const mk=curMonth();c.paidInvoices[mk]=!c.paidInvoices[mk];save();render();}
 function addFixed(){const a=parseFloat($('#f_amount').value);if(!$('#f_desc').value.trim()||!(a>0))return alert('Preencha descrição e valor.');
+  const mk=fixMonth||curMonth();
+  const start=($('#f_start')&&$('#f_start').value)||mk;
+  const meses=parseInt($('#f_months')&&$('#f_months').value)||0;
   const data={desc:$('#f_desc').value.trim(),amount:a,day:$('#f_day').value,category:$('#f_cat').value};
-  if(editId.fixed){Object.assign(D.fixed.find(x=>x.id===editId.fixed)||{},data);editId.fixed=null;}else D.fixed.push({id:uid(),...data});
+  if(meses>0){data.startMonth=start;data.months=meses;}
+  else if(start>curMonth())data.startMonth=start; // começa num mês futuro e segue todo mês
+  if(editId.fixed){const f=D.fixed.find(x=>x.id===editId.fixed);if(f){Object.assign(f,data);if(!meses)delete f.months;if(!data.startMonth)delete f.startMonth;}editId.fixed=null;}
+  else D.fixed.push({id:uid(),...data});
   showForm.fixed=false;save();render();}
 function addCard(){if(!$('#c_name').value.trim())return alert('Digite o nome do cartão.');
   const data={name:$('#c_name').value.trim(),ownerId:$('#c_owner').value,limit:0,
@@ -1526,7 +1586,7 @@ function futuros(){
   if(!futSel||futSel<curMonth())futSel=curMonth();
   const mk=futSel,inc=incomeOf(mk),avg=avgExpenses();
   const rows=[];for(let k=0;k<futMonths;k++){const m2=addMonths(curMonth(),k);
-    const i2=incomeOf(m2),proj=fixedTotal()+installmentsOf(m2)+futureOf(m2)+avg;
+    const i2=incomeOf(m2),proj=fixedTotal(m2)+installmentsOf(m2)+futureOf(m2)+avg;
     rows.push({mk:m2,inc:i2,proj,ok:proj<=i2});}
   const invs=D.cards.map(c=>{
     const lines=D.expenses.filter(e=>e.cardId===c.id).map(e=>{
@@ -1538,7 +1598,7 @@ function futuros(){
     return {c,lines,v:lines.reduce((t,l)=>t+l.v,0)};
   }).filter(x=>x.v>0.005);
   const futs=D.future.filter(f=>f.month===mk);
-  const total=fixedTotal()+invs.reduce((t,x)=>t+x.v,0)+futs.reduce((t,f)=>t+ +f.amount,0)+avg;
+  const total=fixedTotal(mk)+invs.reduce((t,x)=>t+x.v,0)+futs.reduce((t,f)=>t+ +f.amount,0)+avg;
   const sobra=inc-total;
   const isCur=mk===curMonth();
   $('#app').innerHTML=head(ic('bola-cristal')+'Gastos futuros')+`
@@ -1559,7 +1619,7 @@ function futuros(){
     <div class="row" style="align-items:center"><div style="flex:1"><h3 style="margin:0">${ic('bola-cristal')}Previsão do mês · ${monthName(mk)}</h3></div><img class="pigmini" src="/cofrinho.webp" alt=""></div>
     <div class="item"><div style="flex:1">${ic('dinheiro','sm')}Renda do mês</div><b class="hv">${BRL(inc)}</b></div>
     <h3 style="margin-top:14px">${ic('alfinete')}Contas fixas</h3>
-    ${D.fixed.length?D.fixed.map(f=>`<div class="item">${fixedIcon(f)}<div style="flex:1;min-width:0"><b>${esc(f.desc)}</b><div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${isCur&&f.paidMonth===mk?' · '+ic('check','sm')+'paga':''}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa cadastrada.</p>'}
+    ${fixedList(mk).length?fixedList(mk).map(f=>`<div class="item">${fixedIcon(f)}<div style="flex:1;min-width:0"><b>${esc(f.desc)}</b><div class="mut">${+f.day?'vence dia '+f.day:'sem dia de vencimento'}${fixedPart(f,mk)?' · '+fixedPart(f,mk):''}${fixedPaid(f,mk)?' · '+ic('check','sm')+'paga':''}</div></div><b class="hv">${BRL(fixedAmount(f,mk))}</b></div>`).join(''):'<p class="mut">Nenhuma conta fixa neste mês.</p>'}
     ${invs.length?`<h3 style="margin-top:14px">${ic('cartao')}Faturas de cartão</h3>${invs.map(x=>`
       <div class="item"><div style="flex:1"><b>Fatura ${esc(x.c.name)}</b><div class="mut">${+x.c.due?'vence dia '+x.c.due:''}${x.c.paidInvoices&&x.c.paidInvoices[addMonths(mk,-payOffset(x.c))]?' · '+ic('check','sm')+'paga':''}</div></div><b class="hv">${BRL(x.v)}</b></div>
       ${x.lines.map(l=>`<div class="item" style="padding-left:14px"><div style="flex:1">${esc(l.desc)}<div class="mut">${l.info}</div></div><b class="hv">${BRL(l.v)}</b></div>`).join('')}`).join('')}`:''}
@@ -1662,7 +1722,7 @@ function runSim(){
   const rows=[];let worst=null;
   for(let k=0;k<inst;k++){
     const mk=addMonths(start,k),inc=incomeOf(mk);
-    const base=fixedTotal()+expensesOf(mk)+futureOf(mk);
+    const base=fixedTotal(mk)+expensesOf(mk)+futureOf(mk);
     const total=base+parcel+(k===0?down:0);
     const pct=inc?total/inc*100:0;
     const row={mk,inc,base,total,pct,sobra:inc-total};
@@ -1699,11 +1759,11 @@ function simToExpense(){
 let relMonth='';
 function relatorio(){
   const mk=relMonth||curMonth();
-  const inc=incomeOf(mk),fix=fixedTotal(),exp=expensesOf(mk),unexp=expensesOf(mk,true);
+  const inc=incomeOf(mk),fix=fixedTotal(mk),exp=expensesOf(mk),unexp=expensesOf(mk,true);
   const committed=fix+exp,sobra=inc-committed;
   const byCat={},bySub={};for(const e of D.expenses){const v=e.cardId?parcelInMonth(e,mk):(monthKey(e.date)===mk?+e.amount:0);if(v>0){byCat[e.category]=(byCat[e.category]||0)+v;const sk=e.category+' › '+(e.subcategory||'Outros');bySub[sk]=(bySub[sk]||0)+v;}}
   const cats=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);const maxCat=cats.length?cats[0][1]:1;
-  const paidFixed=D.fixed.filter(f=>f.paidMonth===mk).reduce((s,f)=>s+ +f.amount,0);
+  const paidFixed=fixedList(mk).filter(f=>fixedPaid(f,mk)).reduce((s,f)=>s+fixedAmount(f,mk),0);
   $('#app').innerHTML=head(ic('prancheta')+'Relatório do mês')+`
   <div class="card"><label>Mês do relatório</label><input type="month" value="${mk}" onchange="relMonth=this.value;render()">
     <div class="grid" style="margin-top:10px">
@@ -1724,7 +1784,7 @@ function relatorio(){
       ${(subs.length>1||(subs.length===1&&subs[0][0].split(' › ')[1]!=='Outros'))?subs.map(([k,sv])=>`<div class="row mut" style="padding-left:26px"><span>${ic('etiqueta','sm')}${esc(k.split(' › ')[1])}</span><span class="hv" style="text-align:right">${BRL(sv)}</span></div>`).join(''):''}</div>`;}).join('')||'<p class="mut">Sem gastos neste mês.</p>'}</div>
   <div class="card"><button class="sec" onclick="document.getElementById('relFixas').classList.toggle('hidden')">${ic('prancheta','sm')}Contas fixas do mês</button>
     <div id="relFixas" class="hidden" style="margin-top:10px">
-    ${D.fixed.map(f=>`<div class="item">${chkBox(f.paidMonth===mk,`togglePaidFixed('${f.id}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${f.paidMonth===mk?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}</div></div><b class="hv">${BRL(f.amount)}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa.</p>'}</div></div>
+    ${fixedList(mk).map(f=>`<div class="item">${chkBox(fixedPaid(f,mk),`togglePaidFixed('${f.id}','${mk}')`)}${catIcon(f.category)}<div style="flex:1"><b class="${fixedPaid(f,mk)?'paidtxt':''}">${esc(f.desc)}</b><div class="mut">${esc(f.category)} · vence dia ${f.day||'-'}${fixedPart(f,mk)?' · '+fixedPart(f,mk):''}</div></div><b class="hv">${BRL(fixedAmount(f,mk))}</b></div>`).join('')||'<p class="mut">Nenhuma conta fixa neste mês.</p>'}</div></div>
   <div class="card"><button class="sec" onclick="document.getElementById('relFaturas').classList.toggle('hidden')">${ic('cartao','sm')}Faturas dos cartões</button>
     <div id="relFaturas" class="hidden" style="margin-top:10px">
     ${D.cards.map(c=>{const fat=D.expenses.filter(e=>e.cardId===c.id).reduce((s,e)=>s+parcelInMonth(e,mk),0);const bs=brandStyle(c.name);
@@ -1921,7 +1981,7 @@ let showChartTable=false;
 function graficos(){
   const months=[];for(let k=-5;k<=6;k++)months.push(addMonths(curMonth(),k));
   const data=months.map(mk=>({mk,inc:incomeOf(mk),
-    val:mk<=curMonth()?expensesOf(mk)+fixedTotal():fixedTotal()+installmentsOf(mk)+futureOf(mk)+avgExpenses(),
+    val:mk<=curMonth()?expensesOf(mk)+fixedTotal(mk):fixedTotal(mk)+installmentsOf(mk)+futureOf(mk)+avgExpenses(),
     future:mk>curMonth()}));
   const max=Math.max(1,...data.map(d=>Math.max(d.inc,d.val)));
   const W=720,H=260,bw=(W-8)/months.length;
@@ -2108,17 +2168,30 @@ function saveIncomeEdit(id){
   finishEdit('incomes');
 }
 function fixedEditForm(f){
-  return editBox(`<b>Editar conta fixa</b>
+  const mk=fixMonth||curMonth(),isCur=mk===curMonth();
+  return editBox(`<b>Editar conta fixa · ${monthName(mk)}</b>
   <label>Descrição</label><input id="ef_desc" value="${esc(f.desc)}">
-  <div class="row">${numFld('Valor (R$)','ef_amount',f.amount)}${numFld('Dia do vencimento','ef_day',f.day||'','min="1" max="31"')}
+  <div class="row">${numFld('Valor (R$)','ef_amount',fixedAmount(f,mk))}${numFld('Dia do vencimento','ef_day',f.day||'','min="1" max="31"')}
   ${selFld('Categoria','ef_cat',catOptions(f.category))}</div>
+  <div class="row">${fld('Começa em',`<input id="ef_start" type="month" value="${f.startMonth||''}">`)}
+  ${numFld('Quantos meses','ef_months',f.months||'','min="1" max="60" placeholder="vazio = todo mês"')}</div>
+  ${chkFld('ef_all','Vale para todos os meses',isCur)}
+  <p class="mut" style="margin-top:6px">${isCur
+    ?'Marcado: o valor novo vale para todos os meses. Desmarque para mudar só '+monthName(mk)+'.'
+    :'Desmarcado: o valor novo vale só para '+monthName(mk)+', sem mexer nos outros meses. Marque para valer para todos.'}</p>
   ${editActions('fixed','saveFixedEdit',f.id)}`);
 }
 function saveFixedEdit(id){
   const f=findItem('fixed',id);if(!f)return;
   const a=num('#ef_amount');
   if(!val('#ef_desc').trim()||!(a>0))return alert('Preencha descrição e valor.');
-  Object.assign(f,{desc:val('#ef_desc').trim(),amount:a,day:val('#ef_day'),category:val('#ef_cat')});
+  const mk=fixMonth||curMonth();
+  Object.assign(f,{desc:val('#ef_desc').trim(),day:val('#ef_day'),category:val('#ef_cat')});
+  const start=val('#ef_start'),meses=parseInt(val('#ef_months'))||0;
+  if(meses>0){f.startMonth=start||mk;f.months=meses;}
+  else{delete f.months;if(start)f.startMonth=start;else delete f.startMonth;}
+  if(chkVal('#ef_all')){f.amount=a;if(f.amounts&&f.amounts[mk]!==undefined)f.amounts[mk]=null;}
+  else{f.amounts=f.amounts||{};f.amounts[mk]=a;}
   finishEdit('fixed');
 }
 function saveFutureEdit(id){
@@ -2186,7 +2259,7 @@ function startEdit(coll,id){
   const btn=(sel)=>{const el=$(sel);if(el)el.innerHTML=ic('check','sm')+'Salvar alterações';};
   if(coll==='expenses'){/* edição inline no próprio item */}
   if(coll==='incomes'){set('#i_desc',it.desc);set('#i_amount',it.amount);set('#i_profile',it.profileId);set('#i_month',it.month);chk('#i_rec',it.recurring);btn('#i_btn');}
-  if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',it.amount);set('#f_day',it.day);set('#f_cat',it.category);btn('#f_btn');}
+  if(coll==='fixed'){set('#f_desc',it.desc);set('#f_amount',fixedAmount(it,fixMonth||curMonth()));set('#f_day',it.day);set('#f_cat',it.category);set('#f_start',it.startMonth||fixMonth||curMonth());set('#f_months',it.months||'');btn('#f_btn');}
   if(coll==='cards'){set('#c_name',it.name);set('#c_owner',it.ownerId);set('#c_closing',it.closing);chk('#c_paynext',it.payNextMonth!==false);
     set('#c_due',it.due);set('#c_ptype',it.pointsType||'real');set('#c_prate',it.pointsRate);set('#c_dollar',it.dollarRate||5.7);set('#c_pbal',it.pointsBalance||0);set('#c_program',it.pointsProgram||'');const hp=$('#c_haspoints');if(hp){hp.checked=it.hasPoints!==false&&(it.hasPoints===true||+it.pointsRate>0);togglePointsFields('c');}cardDetectUI('c',true);if((it.pointsType||'real')==='dollar')fetchDollar('c');btn('#c_btn');}
   if(coll==='future'){set('#fu_desc',it.desc);set('#fu_amount',it.amount);set('#fu_month',it.month);btn('#fu_btn');}
