@@ -1,8 +1,37 @@
 # Histórico de versões
 
 Cada versão abaixo foi publicada na branch `main` (deploy automático na
-Vercel) e conferida no ar. A versão atual do app web é a **v81**; o APK
+Vercel) e conferida no ar. A versão atual do app web é a **v82**; o APK
 Android atual é a **1.0.1** (versionCode 2).
+
+## 26/12/2026 — Contas fixas por mês, com IPVA/IPTU (v82)
+
+- **v82** — Ele apontou que nas contas fixas não conseguia mudar
+  as contas de janeiro: deveria conseguir ver e editar as contas
+  do mês seguinte, ainda mais com IPVA e IPTU chegando. A tela
+  Contas fixas ganhou navegação de mês (setas ‹ ›, no padrão dos
+  Futuros; abre no mês atual, vai para meses passados e futuros):
+  lista, total, selo pago/vence e filtros são do mês escolhido, e
+  marcar pago vale só para aquele mês (pago de janeiro não marca
+  dezembro). Editar uma conta num mês futuro grava o valor só
+  daquele mês (`amounts[mk]`), sem quebrar os outros; o formulário
+  tem a opção clara "Vale para todos os meses" (marcada por padrão
+  no mês atual, desmarcada nos outros meses) e diz em uma linha o
+  que acontece. Conta fixa com início e duração (`startMonth` +
+  `months`, ex.: IPVA começa jan/27 e dura 5 meses, IPTU 10
+  meses): campos opcionais "Começa em" e "Quantos meses" no
+  cadastro e na edição; aparece só nos meses certos, com
+  "parcela X de Y", na tela de fixas, nos Futuros, no
+  Início/Vencendo, nos lembretes do aparelho e nos e-mails de
+  vencimento do servidor. Sem duração, repete todo mês como
+  sempre — famílias existentes não perdem nada. Pago por mês em
+  `paidMonths[mk]` (com `paidMonth` mantido por compatibilidade)
+  e a mesclagem offline une `amounts`/`paidMonths` dos dois
+  aparelhos, para um celular não apagar o ajuste feito no outro.
+  Futuros, Relatório, Simular e Gráficos passaram a somar as
+  fixas do mês de cada um (valor e presença daquele mês).
+  Comprovante que confirma conta fixa marca paga e grava o valor
+  daquele mês, sem trocar o valor base.
 
 ## 25/12/2026 — Mais rápido, mais leve, menos redundante (v81)
 

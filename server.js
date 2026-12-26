@@ -153,7 +153,14 @@ function dueItemsFor(fam, targetDate) {
   const mk = targetDate.getUTCFullYear() + '-' + String(targetDate.getUTCMonth() + 1).padStart(2, '0');
   const items = [];
   for (const f of (d.fixed || [])) {
-    if (+f.day === day && f.paidMonth !== mk) items.push({ name: f.desc, amount: +f.amount });
+    if (+f.day !== day) continue;
+    // Conta com início/duração (ex.: IPVA jan/27 por 5 meses) só lembra nos meses certos.
+    if (f.startMonth && mk < f.startMonth) continue;
+    if (+f.months > 0 && f.startMonth && mk > addMonthsS(f.startMonth, +f.months - 1)) continue;
+    const paid = (f.paidMonths && f.paidMonths[mk] === true) || f.paidMonth === mk;
+    if (paid) continue;
+    const amt = f.amounts && f.amounts[mk] != null ? +f.amounts[mk] : +f.amount;
+    items.push({ name: f.desc, amount: amt });
   }
   for (const c of (d.cards || [])) {
     if (+c.due !== day) continue;
